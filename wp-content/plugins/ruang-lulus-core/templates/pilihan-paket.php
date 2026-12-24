@@ -26,6 +26,7 @@ $civilIn = static function (Tier $tier) use ($civil, $packets): array {
 [$proOnly, $proNumbers, $proReady] = $civilIn(Tier::Pro);
 $hasOlympiad = array_any($packets, static fn (object $exam): bool => (int) $exam->free_questions > 0);
 $hasLessons = Lessons::exist();
+$lessonsOpen = (bool) Settings::get('lessons_open');
 $showsExplanations = (bool) Settings::get('free_full_explanations');
 
 // Tiap baris: manfaat, dan apakah sudah bisa dipakai sekarang.
@@ -33,7 +34,7 @@ $plans = [
     [Tier::Free, 'Gratis', 'Untuk mencoba dan mengukur kemampuan awal.', [
         ['1 paket CPNS lengkap', isset($packets['cpns-01'])],
         ['Separuh pertama paket OSN', $hasOlympiad],
-        ['Bagian awal setiap materi', $hasLessons],
+        [$lessonsOpen ? 'Semua materi, terbuka penuh' : 'Bagian awal setiap materi', $hasLessons],
         ['Latihan ' . Settings::get('free_daily_questions') . ' soal per hari', true],
         ['Simulasi ' . Settings::get('free_weekly_simulations') . ' kali per 7 hari', true],
         [$showsExplanations ? 'Kunci dan pembahasan' : 'Kunci dan skor', true],
@@ -41,7 +42,7 @@ $plans = [
     [Tier::Premium, 'Premium', 'Untuk fokus pada satu ujian yang kamu pilih.', [
         ["{$premiumTotal} paket CPNS: {$premiumNumbers}", $premiumReady],
         ['Paket OSN utuh sampai soal terakhir', $hasOlympiad],
-        ['Semua materi ujian itu sampai selesai', $hasLessons],
+        ...($lessonsOpen ? [] : [['Semua materi ujian itu sampai selesai', $hasLessons]]),
         ['Latihan tanpa batas harian di semua tingkat kesulitan', true],
         ['Simulasi bisa diulang tanpa batas mingguan', true],
         ['Pembahasan lengkap dan analisis materi terlemah', true],
@@ -58,7 +59,7 @@ $plans = [
 ?>
 <section class="rl-banding" aria-labelledby="rl-banding">
     <h2 id="rl-banding">Pilih cara belajarmu</h2>
-    <p class="rl-lead">Mulai dari yang gratis. Berlangganan kalau kamu butuh soal dan materi lebih banyak.</p>
+    <p class="rl-lead">Mulai dari yang gratis. Berlangganan kalau kamu butuh lebih banyak paket soal.</p>
     <div>
         <?php foreach ($plans as [$tier, $name, $text, $benefits]) : ?>
             <article class="is-<?php echo esc_attr(strtolower($tier->name)); ?>">

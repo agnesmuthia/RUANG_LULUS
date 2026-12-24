@@ -64,6 +64,17 @@ final class SettingsPage
                             <p class="description">Bila dimatikan, akun gratis tetap melihat kunci dan skornya. Uraian dan analisisnya hanya untuk Premium.</p>
                         </td>
                     </tr>
+                    <tr>
+                        <th scope="row">Materi</th>
+                        <td>
+                            <label>
+                                <input type="checkbox" name="<?php echo esc_attr(Settings::OPTION . '[lessons_open]'); ?>" value="1"
+                                    <?php checked(Settings::get('lessons_open'), 1); ?>>
+                                Buka semua materi untuk semua orang
+                            </label>
+                            <p class="description">Bila dimatikan, tanda member dan batas <strong>More</strong> di setiap materi berlaku lagi.</p>
+                        </td>
+                    </tr>
                     <?php
                     ?>
                 </table>

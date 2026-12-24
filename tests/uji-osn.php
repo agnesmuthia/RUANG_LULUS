@@ -21,6 +21,7 @@ use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Knowledge\LessonImporter;
 use RuangLulus\Core\Knowledge\Lessons;
+use RuangLulus\Core\Support\Settings;
 use RuangLulus\Core\Learning\PracticeCatalog;
 use RuangLulus\Core\Questions\QuestionCsv;
 use RuangLulus\Core\Questions\QuestionImporter;
@@ -180,9 +181,16 @@ $check('masuk sebagai draf, skrip dibuang, kode utuh', array_unique(array_column
     && str_contains($posts[0]->post_content, "a &lt; b &amp;&amp; c)\n    kunci();") && ! str_contains($posts[0]->post_content, '<script'));
 array_walk($posts, static fn (WP_Post $post) => wp_publish_post($post));
 $posts = array_map(get_post(...), array_column($posts, 'ID'));
+$saved = get_option(Settings::OPTION);
+delete_option(Settings::OPTION);
+$rest = static fn (WP_Post $post): string => (string) wp_json_encode(rest_do_request(new WP_REST_Request('GET', "/wp/v2/rl_ilmu/{$post->ID}"))->get_data());
+wp_set_current_user(0);
+$check('bawaannya semua materi terbuka untuk pengunjung', str_contains($rest($posts[0]), 'kunci()') && str_contains($rest($posts[1]), 'Isi member')
+    && ! LessonAccess::isLocked($posts[1]) && ! str_contains(LessonAccess::html($posts[0]), 'untuk member'));
+wp_set_current_user($admin);
+update_option(Settings::OPTION, ['lessons_open' => 0]);
 $check('jenis akses terbaca', array_map(LessonAccess::kind(...), $posts) === ['sebagian', 'member']);
 $check('daftar materi dikelompokkan per bidang', array_column(array_column(array_filter(Lessons::outline(Catalog::find($level)), static fn (array $group): bool => $group['lessons'] !== []), 'category'), 'id') === [$field]);
-$rest = static fn (WP_Post $post): string => (string) wp_json_encode(rest_do_request(new WP_REST_Request('GET', "/wp/v2/rl_ilmu/{$post->ID}"))->get_data());
 wp_set_current_user(0);
 $partial = $rest($posts[0]);
 $check('pengunjung hanya menerima bagian gratis', str_contains($partial, 'Bagian terbuka') && ! str_contains($partial, 'kunci()') && ! str_contains($partial, 'Lanjutan'));
@@ -192,6 +200,7 @@ $check('akun gratis tetap dibatasi', LessonAccess::isLocked($posts[0]) && Lesson
 wp_set_current_user($member);
 $check('member membaca sampai selesai', str_contains($rest($posts[0]), 'kunci()') && str_contains($rest($posts[1]), 'Isi member'));
 wp_set_current_user($admin);
+$saved === false ? delete_option(Settings::OPTION) : update_option(Settings::OPTION, $saved);
 
 WP_CLI::log('Membersihkan');
 array_walk($posts, static fn (WP_Post $post) => wp_delete_post($post->ID, true));

@@ -10,10 +10,13 @@ declare(strict_types=1);
 
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Knowledge\LessonAccess;
+use RuangLulus\Core\Support\Settings;
 
 defined('ABSPATH') || exit;
 
 $lock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+// Bila semuanya gratis, tanda di setiap materi tidak memberi tahu apa-apa.
+$isOpen = (bool) Settings::get('lessons_open');
 ?>
 <div class="rl-pelajaran">
     <?php foreach ($data['lessons'] as $lesson) : ?>
@@ -29,7 +32,9 @@ $lock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
         ?>
         <article id="materi-<?php echo esc_attr((string) $lesson->ID); ?>">
             <h2><?php echo esc_html(get_the_title($lesson)); ?></h2>
+            <?php if (! $isOpen) : ?>
             <p class="rl-tanda is-<?php echo esc_attr($class); ?>"><?php echo $isLocked ? $lock : ''; ?><?php echo esc_html($label); ?></p>
+            <?php endif; ?>
             <div class="rl-konten">
                 <?php if ($isLocked && $kind === 'member') : ?>
                     <p><?php echo esc_html(get_the_excerpt($lesson)); ?></p>

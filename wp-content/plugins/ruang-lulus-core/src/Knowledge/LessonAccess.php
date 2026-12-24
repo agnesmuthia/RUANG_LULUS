@@ -9,10 +9,11 @@ use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Support\Settings;
 use WP_Post;
 
 /**
- * Batas baca materi. Isi setelah tanda "Selengkapnya" (<!--more-->) hanya dikirim ke member,
+ * Batas baca materi. Bawaannya semua materi terbuka (Pengaturan > Materi). Bila pengaturan itu dimatikan, isi setelah tanda "Selengkapnya" (<!--more-->) hanya dikirim ke member,
  * dan tulisan bertanda "Khusus member" terkunci seluruhnya. Pemeriksaannya di server, termasuk untuk RSS dan REST API.
  */
 final class LessonAccess
@@ -36,6 +37,7 @@ final class LessonAccess
     public static function kind(WP_Post $post): string
     {
         return match (true) {
+            (bool) Settings::get('lessons_open') => 'gratis',
             (bool) get_post_meta($post->ID, self::META, true) => 'member',
             preg_match(self::MARKER, $post->post_content) === 1 => 'sebagian',
             default => 'gratis',
@@ -120,6 +122,10 @@ final class LessonAccess
     {
         add_meta_box('rl-akses', 'Akses', static function (WP_Post $post): void {
             wp_nonce_field('rl_lesson_access', 'rl_lesson_access');
+            if (Settings::get('lessons_open')) {
+                echo '<p>Semua materi sedang terbuka untuk semua orang. Batas di bawah ini baru berlaku bila pengaturannya diubah di RUANG LULUS, Pengaturan.</p>';
+            }
+
             printf(
                 '<p><label><input type="checkbox" name="%s" value="1"%s> Khusus member</label></p>'
                 . '<p>Untuk membuka sebagian saja, biarkan kosong lalu sisipkan blok <strong>More</strong> (Selengkapnya) di tempat batasnya. Semua setelah blok itu hanya tampil untuk member.</p>',

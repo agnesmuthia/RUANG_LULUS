@@ -16,6 +16,8 @@ ZIP berisi `materi.csv` dan satu HTML per materi. Kolomnya `kode`, `judul`, `rin
 
 ## Menulis sendiri dan mengatur bagian yang terkunci
 
+Semua materi sekarang gratis dan terbuka penuh untuk semua orang. Batas di langkah 3 baru berlaku bila **RUANG LULUS > Pengaturan > Buka semua materi untuk semua orang** dimatikan.
+
 1. **Materi > Tulis materi**, isi judul dan isinya. Teks abu-abu yang tidak diisi tidak tampil.
 2. Di panel kanan, centang **Kategori Ujian**, misalnya Pancasila. Tanpa kategori, materinya tidak muncul di halaman Materi.
 3. Atur batas bacanya:
@@ -24,7 +26,7 @@ ZIP berisi `materi.csv` dan satu HTML per materi. Kolomnya `kode`, `judul`, `rin
    - Terkunci semua: centang **Khusus member** di kotak **Akses**.
 4. Tulis sumbernya di bagian akhir, lalu **Publish**.
 
-Bagian terkunci tidak dikirim ke browser pengunjung, jadi tidak bisa dibuka lewat kode halaman, RSS, atau REST API. Admin dan editor selalu melihat semuanya. Untuk melihat tampilan pengunjung, buka situsnya di jendela Incognito.
+Bila batasnya berlaku, bagian terkunci tidak dikirim ke browser pengunjung, jadi tidak bisa dibuka lewat kode halaman, RSS, atau REST API. Admin dan editor selalu melihat semuanya. Untuk melihat tampilan pengunjung, buka situsnya di jendela Incognito.
 
 Materi juga tampil di halaman hasil latihan pada bagian **Pelajari setelah ini**, dimulai dari materi yang nilai siswanya paling rendah.
 

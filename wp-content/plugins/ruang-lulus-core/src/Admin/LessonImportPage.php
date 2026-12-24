@@ -34,7 +34,7 @@ final class LessonImportPage
             <ul class="ul-disc">
                 <li>Satu file CSV dengan kolom <code><?php echo esc_html(implode(', ', LessonImporter::COLUMNS)); ?></code>.</li>
                 <li>Satu file HTML untuk setiap materi, namanya ditulis di kolom <code>file</code>.</li>
-                <li>Kolom <code>akses</code> berisi <code>gratis</code> atau <code>member</code>. Pada materi gratis, isi setelah tanda <code>&lt;!--more--&gt;</code> hanya tampil untuk member.</li>
+                <li>Kolom <code>akses</code> berisi <code>gratis</code> atau <code>member</code>. Pada materi gratis, isi setelah tanda <code>&lt;!--more--&gt;</code> hanya tampil untuk member. Keduanya baru berlaku bila <strong>Buka semua materi untuk semua orang</strong> dimatikan di Pengaturan.</li>
                 <li>Gambar yang dipakai, dirujuk dengan nama filenya saja.</li>
                 <li>kategori memakai alamat kategori, misalnya <code>osn/osn-sma</code> atau <code>asn/cpns/twk</code>.</li>
             </ul>

@@ -40,18 +40,20 @@ $premiumTotal = $count(Tier::Premium);
 $proTotal = $count(Tier::Pro);
 $proOnly = $proTotal - $premiumTotal;
 $freeTotal = count($exams) - $proTotal;
+$lessonsOpen = (bool) Settings::get('lessons_open');
 $groups = array_filter([
-    [Tier::Free, 'Gratis', $freeTotal, 'Cukup daftar, tanpa bayar.', [
+    [Tier::Free, 'Gratis', $freeTotal, 'Cukup daftar, tanpa bayar.', array_filter([
         'Simulasi lengkap dengan batas waktu',
         'Bisa dikerjakan ' . Settings::get('free_weekly_simulations') . ' kali dalam 7 hari',
         Settings::get('free_full_explanations') ? 'Nilai, kunci, dan pembahasan setiap soal' : 'Nilai dan kunci setiap soal',
-    ]],
-    [Tier::Premium, 'Premium', $premiumTotal, 'Untuk satu ujian yang kamu pilih.', [
+        $lessonsOpen ? 'Semua materi terbuka penuh' : '',
+    ])],
+    [Tier::Premium, 'Premium', $premiumTotal, 'Untuk satu ujian yang kamu pilih.', array_filter([
         'Soal di setiap paket berbeda, juga dari paket gratis',
         'Simulasi bisa diulang tanpa batas',
-        'Semua materi ujian itu terbuka sampai selesai',
+        $lessonsOpen ? '' : 'Semua materi ujian itu terbuka sampai selesai',
         'Pembahasan lengkap dan analisis materi terlemah',
-    ]],
+    ])],
     [Tier::Pro, 'Pro', $proTotal, 'Untuk yang ingin latihan paling banyak atau menyiapkan lebih dari satu ujian.', [
         $proOnly > 0 && $premiumTotal > 0 ? "Semua paket Premium, ditambah {$proOnly} paket khusus Pro" : 'Semua paket Premium',
         'Semua manfaat Premium',

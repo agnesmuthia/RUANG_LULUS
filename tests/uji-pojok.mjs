@@ -71,8 +71,19 @@ await tamu.getByRole('heading', { name: 'Materi PPPK sedang disiapkan' }).waitFo
 await tamu.locator('.rl-pilah a', { hasText: 'CPNS' }).click();
 await tamu.locator('.rl-bidang a', { hasText: 'TIU' }).click();
 await tamu.getByRole('heading', { name: 'Materi CPNS TIU sedang disiapkan' }).waitFor();
-// Klik TWK langsung menampilkan isi semua materinya, sebatas bagian gratis.
+// Klik TWK langsung menampilkan isi semua materinya. Bawaannya terbuka penuh, tanpa ajakan menjadi member.
 await tamu.locator('.rl-bidang a', { hasText: 'TWK' }).click();
+await tamu.getByText('Isi rahasia member.').waitFor();
+assert.equal(await tamu.locator('.rl-tanda, .rl-pelajaran-kunci').count(), 0);
+await potret(tamu, 'materi-terbuka');
+const bukaMateri = async (buka) => {
+  await admin.goto(`${ALAMAT}/wp-admin/admin.php?page=rl-pengaturan`);
+  await admin.getByLabel('Buka semua materi untuk semua orang').setChecked(buka);
+  await admin.locator('#submit').click();
+  await admin.waitForLoadState();
+};
+await bukaMateri(false);
+await tamu.reload();
 await tamu.locator('.rl-tanda', { hasText: 'Sebagian gratis' }).waitFor();
 await tamu.getByText('Pembuka materi uji.').waitFor();
 await tamu.getByText('Lanjutannya untuk member.').waitFor();
@@ -88,7 +99,10 @@ await tamu.goto(`${ALAMAT}/pojok-ilmu/materi-uji-pancasila/`);
 assert.ok(!(await tamu.content()).includes('Isi rahasia member.'));
 assert.equal(await tamu.locator('.rl-konten > :is(p, h2):empty:visible').count(), 0);
 await tamu.getByText('Pembuka materi uji.').waitFor();
-lulus('menu, pilihan ujian, dan batas gratis materi');
+await bukaMateri(true);
+await tamu.reload();
+await tamu.getByText('Isi rahasia member.').waitFor();
+lulus('menu, pilihan ujian, materi terbuka, dan batas member bila dinyalakan lagi');
 
 await potret(tamu, 'tulisan');
 
