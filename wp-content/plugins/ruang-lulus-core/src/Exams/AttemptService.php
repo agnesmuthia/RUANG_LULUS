@@ -204,7 +204,7 @@ final class AttemptService
             throw new ExamError('Latihan memakai tombol Periksa.');
         }
 
-        $answers = self::resolveShort($answers);
+        $answers = self::resolveShort($answers, $attempt->started_at);
 
         foreach ($answers as $answer) {
             // Pilihan harus milik soalnya, dan soalnya harus bagian dari pengerjaan ini.
@@ -244,9 +244,9 @@ final class AttemptService
      * @param list<array{soal: int, opsi: int|null, ragu: bool, isian?: string|null}> $answers
      * @return list<array{soal: int, opsi: int|null, ragu: bool, isian: string}>
      */
-    private static function resolveShort(array $answers): array
+    private static function resolveShort(array $answers, string $startedAt): array
     {
-        $questions = QuestionRepository::findMany(array_column($answers, 'soal'));
+        $questions = QuestionRepository::findManyAt(array_column($answers, 'soal'), $startedAt);
 
         return array_map(static function (array $answer) use ($questions): array {
             $question = $questions[$answer['soal']] ?? null;
@@ -277,7 +277,7 @@ final class AttemptService
                 throw new ExamError('Kuota latihan gratis hari ini sudah habis. Kuota baru tersedia besok.');
             }
 
-            [['opsi' => $optionId, 'isian' => $response]] = self::resolveShort([['soal' => $questionId, 'opsi' => $optionId, 'ragu' => false, 'isian' => $response]]);
+            [['opsi' => $optionId, 'isian' => $response]] = self::resolveShort([['soal' => $questionId, 'opsi' => $optionId, 'ragu' => false, 'isian' => $response]], $attempt->started_at);
             $wpdb->query($wpdb->prepare(
                 "UPDATE %i a LEFT JOIN %i o ON o.id = %d AND o.question_id = a.question_id
                  SET a.option_id = o.id, a.response = %s, a.answered_at = %s
@@ -451,6 +451,31 @@ final class AttemptService
             $questionId,
             $questionId,
         ));
+
+        self::gradeEarlierVersions($attemptId);
+    }
+
+    /** Soal yang diganti setelah sesi dimulai dinilai dengan kunci yang berlaku saat siswa mengerjakannya. */
+    private static function gradeEarlierVersions(int $attemptId): void
+    {
+        global $wpdb;
+
+        $answers = $wpdb->get_results($wpdb->prepare(
+            'SELECT a.question_id, a.option_id, t.started_at FROM %i a INNER JOIN %i t ON t.id = a.attempt_id WHERE a.attempt_id = %d',
+            Table::AttemptAnswers->name(),
+            Table::Attempts->name(),
+            $attemptId,
+        ));
+        $chosen = array_column($answers, 'option_id', 'question_id');
+
+        foreach (QuestionRepository::earlierVersions(array_keys($chosen), $answers[0]->started_at ?? '') as $id => $question) {
+            $score = (int) (array_column($question->options, 'weight', 'id')[$chosen[$id] ?? 0] ?? 0);
+            $wpdb->update(
+                Table::AttemptAnswers->name(),
+                ['score' => $score, 'is_correct' => $question->type === 'weighted' ? null : (int) ($score > 0)],
+                ['attempt_id' => $attemptId, 'question_id' => $id],
+            );
+        }
     }
 
     /**

@@ -50,7 +50,7 @@ Untuk menyusun menu sendiri, buat menu di **Appearance > Menus** dan pilih lokas
 6. **RUANG LULUS > Simulasi > Ubah** pada Paket 1, ganti status menjadi **Terbit**, lalu simpan. Bila soal terbitnya belum 110, sistem menolak dan menyebutkan kekurangannya.
 7. **RUANG LULUS > Kategori Ujian**, ubah CPNS, TWK, TIU, TKP, dan materinya menjadi **Sudah dibuka**.
 
-Soal terbit yang isinya diubah kembali ke antrean tinjauan. Memindahkan soal ke paket lain tidak.
+Soal terbit yang isinya diubah kembali ke antrean tinjauan. Selama ada soal yang belum terbit ulang, simulasi paket itu belum bisa dimulai. Riwayat dan sesi yang sudah berjalan tetap memakai soal dan kunci yang lama. Memindahkan soal ke paket lain tidak.
 
 ## Format file soal
 

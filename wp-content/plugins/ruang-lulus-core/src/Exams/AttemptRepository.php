@@ -69,7 +69,8 @@ final class AttemptRepository
             Table::AttemptAnswers->name(),
             $attemptId,
         ));
-        $questions = QuestionRepository::findMany(array_map(intval(...), array_column($answers, 'question_id')));
+        $startedAt = (string) $wpdb->get_var($wpdb->prepare('SELECT started_at FROM %i WHERE id = %d', Table::Attempts->name(), $attemptId));
+        $questions = QuestionRepository::findManyAt(array_map(intval(...), array_column($answers, 'question_id')), $startedAt);
         $items = [];
 
         foreach ($answers as $answer) {

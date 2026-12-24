@@ -95,7 +95,7 @@ final class AttemptApi
             AttemptService::check($attempt, $request['soal'], $request['opsi'], $request['isian']);
             // Dibaca ulang dari database: yang berlaku adalah jawaban pertama yang terkunci.
             $answer = AttemptRepository::answered((int) $attempt->id, $request['soal']);
-            $question = QuestionRepository::find($request['soal']);
+            $question = QuestionRepository::findManyAt([$request['soal']], $attempt->started_at)[$request['soal']] ?? null;
 
             if ($answer === null || $question === null) {
                 throw new ExamError('Jawaban ini tidak cocok dengan soalnya.');

@@ -260,6 +260,29 @@ $check('jawaban terbaik mendapat poin penuh', array_sum(array_column($reply['nil
 $wpdb->update(Table::Exams->name(), ['status' => 'draft'], ['id' => $paidExam]);
 $check('simulasi singkat dari paket draf tertutup untuk pengunjung', $ask([])->get_status() === 404);
 
+WP_CLI::log('Soal diganti saat sesi berjalan');
+wp_set_current_user($admin);
+$session = AttemptService::startExam($admin, $examId);
+$wpdb->update(Table::Attempts->name(), ['started_at' => Time::now('-1 minute')], ['id' => $session]);
+$old = AttemptRepository::items($session)[0]['question'];
+$oldBest = (int) array_find($old->options, static fn (object $row): bool => (int) $row->weight === 5)->id;
+$wpdb->update(Table::QuestionRevisions->name(), ['created_at' => Time::now('-2 minutes')], ['question_id' => $old->id]);
+$now = QuestionRepository::find((int) $old->id);
+$weights = [0, 0, 0, 0, 0];
+$weights[(array_search($oldBest, array_map(intval(...), array_column($now->options, 'id')), true) + 1) % count($now->options)] = 5;
+QuestionWorkflow::save([...(array) $now, 'body' => 'Soal pengganti', 'options' => array_map(
+    static fn (object $row, int $index): array => ['body' => $row->body, 'image_id' => null, 'weight' => $weights[$index]],
+    $now->options,
+    array_keys($now->options),
+)], (int) $old->id);
+AttemptService::save(AttemptRepository::findOwned($session, $admin), [['soal' => (int) $old->id, 'opsi' => $oldBest, 'ragu' => false]]);
+AttemptService::finish($session);
+$item = AttemptRepository::items($session)[0];
+$check('sesi lama tetap menampilkan soal lama', $item['question']->body === $old->body && QuestionRepository::find((int) $old->id)->body === 'Soal pengganti');
+$check('sesi lama dinilai dengan kunci lama', (int) $item['answer']->score === 5 && (int) $item['answer']->is_correct === 1);
+$wpdb->delete(Table::AttemptAnswers->name(), ['attempt_id' => $session]);
+$wpdb->delete(Table::Attempts->name(), ['id' => $session]);
+
 WP_CLI::log('Data pribadi');
 $export = apply_filters('wp_privacy_personal_data_exporters', [])['ruang-lulus']['callback'](get_userdata($user)->user_email, 1);
 $groups = array_column($export['data'], 'group_id');

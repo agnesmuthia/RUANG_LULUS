@@ -57,6 +57,47 @@ final class QuestionRepository
         return $questions;
     }
 
+    /**
+     * Soal seperti saat sebuah sesi dimulai. Soal yang diganti sesudahnya diambil dari riwayat perubahannya,
+     * supaya sesi yang berjalan dan hasil lama tetap cocok dengan yang dikerjakan siswa.
+     *
+     * @param list<int> $ids
+     * @return array<int, object>
+     */
+    public static function findManyAt(array $ids, string $time): array
+    {
+        return self::earlierVersions($ids, $time) + self::findMany($ids);
+    }
+
+    /**
+     * Hanya soal yang tersimpan ulang sesudah waktu itu.
+     *
+     * @param list<int> $ids
+     * @return array<int, object>
+     */
+    public static function earlierVersions(array $ids, string $time): array
+    {
+        global $wpdb;
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $in = implode(',', array_fill(0, count($ids), '%d'));
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT r.question_id, r.snapshot FROM %i r INNER JOIN (
+                SELECT MAX(v.id) AS id FROM %i v INNER JOIN %i q ON q.id = v.question_id AND q.updated_at > %s
+                WHERE v.question_id IN ({$in}) AND v.created_at <= %s GROUP BY v.question_id
+             ) latest ON latest.id = r.id",
+            [Table::QuestionRevisions->name(), Table::QuestionRevisions->name(), Table::Questions->name(), $time, ...$ids, $time],
+        ));
+
+        return array_filter(array_map(
+            static fn (string $snapshot): ?object => json_decode($snapshot),
+            array_column($rows, 'snapshot', 'question_id'),
+        ));
+    }
+
     public static function idByCode(string $code): int
     {
         global $wpdb;
