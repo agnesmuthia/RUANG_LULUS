@@ -15,7 +15,8 @@ $options = [45, 33, 39, 48];
     <div class="rl-adegan">
         <?php rl_theme_svg('img/hero'); ?>
         <div class="rl-soal">
-            <small>Contoh soal pola bilangan buatan kami</small>
+            <strong class="rl-soal-label">Contoh soal CPNS 2026</strong>
+            <small>Buatan Ruang Lulus, mengikuti kisi-kisi terbaru</small>
             <p id="rl-contoh">Setiap baris mengikuti aturan yang sama. Berapa pengganti tanda tanya?</p>
             <table class="rl-pola" aria-labelledby="rl-contoh">
                 <?php foreach ($rows as $row) : ?>

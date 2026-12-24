@@ -42,7 +42,8 @@
 .rl-bintang{opacity:0;transform:translateY(30px);transition:opacity .5s .3s,transform .9s .3s}
 .rl-adegan.buka .rl-daun{transform:scaleX(.1)}.rl-adegan.buka .rl-surya{transform:none}.rl-adegan.buka .rl-bintang{opacity:1;transform:none}
 .rl-soal{position:relative;background:#fff;color:var(--rl-navy);border-radius:var(--rl-r-kartu);padding:20px;margin-top:-56px;margin-bottom:32px;box-shadow:0 20px 44px rgba(8,9,50,.35)}
-.rl-soal>small{font-size:14px;color:var(--rl-redup)}
+.rl-soal>small{display:block;font-size:13px;line-height:1.4;color:var(--rl-redup)}
+.rl-soal-label{display:inline-block;margin-bottom:6px;padding:4px 12px;border-radius:99px;background:var(--rl-toska);font-size:14px;line-height:1.4}
 .rl-soal>p{font-weight:600;margin:6px 0 14px!important;line-height:1.45}
 .rl-opsi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rl-opsi button{min-height:46px;border-radius:12px;border:1.5px solid var(--rl-garis);background:#fff;color:var(--rl-navy);font:600 16px var(--rl-isi);cursor:pointer;transition:border-color .15s,background .15s}
