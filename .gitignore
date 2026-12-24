@@ -18,6 +18,7 @@
 *.sql.gz
 *.log
 *.csv
+*.zip
 /bank-soal/
 
 /dist/
