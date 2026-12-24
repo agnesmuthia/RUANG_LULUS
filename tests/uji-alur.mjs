@@ -199,7 +199,7 @@ await tamu.getByRole('button', { name: 'LPDP' }).click();
 await tamu.getByRole('heading', { name: /Hasil untuk/ }).waitFor();
 lulus('tombol pintasan membuka hasil pencarian');
 await tamu.goto(ALAMAT);
-await tamu.getByRole('button', { name: '11.15' }).click();
+await tamu.getByRole('button', { name: 'petak gelap kiri atas, titik kanan bawah' }).click();
 assert.ok(await tamu.getByText('Benar, pintunya terbuka').isVisible());
 lulus('contoh soal di beranda berfungsi');
 

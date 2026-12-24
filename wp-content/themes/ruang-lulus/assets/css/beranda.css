@@ -48,6 +48,11 @@
 .rl-opsi button{min-height:46px;border-radius:12px;border:1.5px solid var(--rl-garis);background:#fff;color:var(--rl-navy);font:600 16px var(--rl-isi);cursor:pointer;transition:border-color .15s,background .15s}
 .rl-opsi button:hover{border-color:var(--rl-ungu)}
 .rl-opsi .benar{background:var(--rl-toska);border-color:var(--rl-toska)}.rl-opsi .salah{background:var(--rl-ungu-muda);border-color:var(--rl-ungu-muda);color:var(--rl-redup);text-decoration:line-through}
+.rl-matriks{display:grid;grid-template-columns:repeat(3,56px);gap:8px;justify-content:center;margin-bottom:14px;padding:12px;border-radius:16px;background:var(--rl-ungu-muda)}
+.rl-matriks svg,.rl-opsi-kotak svg{width:100%;height:auto;fill:none;stroke:var(--rl-navy);stroke-width:2}
+.rl-matriks .l{stroke-width:3}.rl-opsi-kotak .l{stroke-width:3}.rl-soal svg .g{fill:var(--rl-navy);stroke:none}.rl-soal svg .t{fill:var(--rl-ungu);stroke:none}.rl-soal svg .p{fill:#fff}
+.rl-matriks b{display:grid;place-items:center;aspect-ratio:1;border:2.5px dashed var(--rl-ungu);border-radius:8px;background:#fff;color:var(--rl-ungu);font:700 26px var(--rl-judul)}
+.rl-opsi-kotak{grid-template-columns:repeat(4,1fr)}.rl-opsi-kotak button{display:grid;place-items:center;padding:8px}.rl-opsi-kotak svg{max-width:46px}.rl-opsi-kotak .salah svg{opacity:.35}
 .rl-umpan{font-size:15px;margin-top:12px!important;line-height:1.5}
 /* pintu */
 .rl-pintu{display:grid;grid-template-columns:1fr 1fr;gap:24px 16px;margin-top:32px!important}
