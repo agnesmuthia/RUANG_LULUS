@@ -19,6 +19,7 @@ const RL_THEME_DOORS = [
     'karier' => ['#21D4C2', '#0FA193'],
     'guru' => ['#6B4EF0', '#4A2FCB'],
     'bahasa' => ['#E3DEFF', '#BDB0FB'],
+    'osn' => ['#6B4EF0', '#4A2FCB'],
 ];
 
 function rl_theme_door(Category $room): void
@@ -70,6 +71,8 @@ function rl_theme_header_menu(): array
         'TKA' => array_map(rl_category(...), ['sekolah/tka-sd', 'sekolah/tka-smp', 'sekolah/tka-sma', 'sekolah/tka-smk']),
     ];
     $menu = [];
+    $page = static fn (string $title, string $url, bool $active): array
+        => ['title' => $title, 'url' => $url, 'soon' => false, 'active' => $active, 'children' => []];
 
     foreach ($entries as $title => $categories) {
         // Kategori yang disembunyikan admin bernilai null, jadi tidak ikut tampil.
@@ -88,14 +91,23 @@ function rl_theme_header_menu(): array
         }
     }
 
-    $page = static fn (string $title, string $url, bool $active): array
-        => ['title' => $title, 'url' => $url, 'soon' => false, 'active' => $active, 'children' => []];
+    $olympiad = array_map($link, rl_olympiad_levels());
+
+    if ($olympiad !== []) {
+        $menu[] = [
+            'title' => 'OSN',
+            'url' => '',
+            'soon' => array_all($olympiad, static fn (array $child): bool => $child['soon']),
+            'active' => array_any($olympiad, static fn (array $child): bool => $child['active']),
+            'children' => [...$olympiad, $page('Materi OSN', add_query_arg('ujian', rl_olympiad_levels()[0]->slug, rl_url('materi')), false)],
+        ];
+    }
 
     return [
         $page('Beranda', home_url('/'), is_front_page()),
         ...$menu,
         $page('Simulasi', rl_url('simulasi'), rl_is_page('simulasi')),
-        $page('Pojok Ilmu', rl_knowledge_url(), rl_is_knowledge()),
+        $page('Materi', rl_knowledge_url(), rl_is_knowledge()),
     ];
 }
 

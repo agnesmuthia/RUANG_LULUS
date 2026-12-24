@@ -13,6 +13,12 @@ final class CategorySeo
     public static function register(): void
     {
         add_action('pre_get_posts', self::hideHiddenCategory(...));
+        // Halaman ujian berisi paket soal. Materinya punya halaman sendiri, jadi tidak ikut terdaftar sebagai artikel.
+        add_action('pre_get_posts', static function (\WP_Query $query): void {
+            if (! is_admin() && $query->is_main_query() && $query->is_tax(CategoryTaxonomy::NAME)) {
+                $query->set('post_type', 'post');
+            }
+        });
         add_filter('wp_robots', self::robots(...));
         add_filter('rank_math/frontend/robots', self::rankMathRobots(...));
         add_filter('wp_sitemaps_taxonomies_query_args', self::sitemapArgs(...), 10, 2);

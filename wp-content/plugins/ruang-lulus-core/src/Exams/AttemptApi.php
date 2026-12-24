@@ -8,6 +8,7 @@ use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Catalog\CatalogApi;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionRepository;
+use RuangLulus\Core\Questions\ShortAnswer;
 use WP_Error;
 use WP_REST_Request;
 
@@ -18,6 +19,7 @@ final class AttemptApi
     {
         add_action('rest_api_init', static function (): void {
             $id = ['type' => 'integer', 'required' => true, 'minimum' => 1];
+            $text = ['type' => 'string', 'maxLength' => ShortAnswer::MAX_LENGTH];
 
             register_rest_route(CatalogApi::NAMESPACE, '/ujian/(?P<id>\d+)/jawaban', [
                 'methods' => 'POST',
@@ -34,6 +36,7 @@ final class AttemptApi
                                 'soal' => $id,
                                 'opsi' => ['type' => ['integer', 'null'], 'required' => true],
                                 'ragu' => ['type' => 'boolean', 'required' => true],
+                                'isian' => $text,
                             ],
                         ],
                     ],
@@ -43,7 +46,7 @@ final class AttemptApi
                 'methods' => 'POST',
                 'callback' => self::check(...),
                 'permission_callback' => is_user_logged_in(...),
-                'args' => ['soal' => $id, 'opsi' => $id],
+                'args' => ['soal' => $id, 'opsi' => ['type' => 'integer', 'default' => 0], 'isian' => $text + ['default' => '']],
             ]);
         });
     }
@@ -51,10 +54,13 @@ final class AttemptApi
     /**
      * Pembahasan satu soal. Hanya dipanggil setelah jawabannya terkunci.
      *
-     * @return array{skor: array<int, int>, terbaik: int, dijawab: int|null, benar: bool, berbobot: bool, pembahasan: string, tautan: string, sumber: string}
+     * @param object $answer Baris jawaban siswa.
+     * @return array{skor: array<int, int>, terbaik: int, dijawab: int|null, benar: bool, berbobot: bool, isian: string, kunci: string, pembahasan: string, tautan: string, sumber: string}
      */
-    public static function feedback(object $question, ?int $chosen): array
+    public static function feedback(object $question, object $answer): array
     {
+        $chosen = $answer->option_id === null ? null : (int) $answer->option_id;
+        $isShort = $question->type === ShortAnswer::TYPE;
         $scores = array_map(intval(...), array_column($question->options, 'weight', 'id'));
         $best = max($scores ?: [0]);
 
@@ -64,6 +70,8 @@ final class AttemptApi
             'dijawab' => $chosen,
             'benar' => $chosen !== null && ($scores[$chosen] ?? 0) === $best,
             'berbobot' => $question->type === 'weighted',
+            'isian' => $answer->response,
+            'kunci' => $isShort ? $question->options[0]->body ?? '' : '',
             'pembahasan' => QuestionHtml::display($question->explanation),
             'sumber' => $question->source_name,
             'tautan' => $question->source_url,
@@ -84,18 +92,18 @@ final class AttemptApi
     private static function check(WP_REST_Request $request): array|WP_Error
     {
         return self::guard($request, static function (object $attempt) use ($request): array {
-            AttemptService::check($attempt, $request['soal'], $request['opsi']);
+            AttemptService::check($attempt, $request['soal'], $request['opsi'], $request['isian']);
             // Dibaca ulang dari database: yang berlaku adalah jawaban pertama yang terkunci.
-            $chosen = AttemptRepository::answeredOption((int) $attempt->id, $request['soal']);
+            $answer = AttemptRepository::answered((int) $attempt->id, $request['soal']);
             $question = QuestionRepository::find($request['soal']);
 
-            if ($chosen === null || $question === null) {
+            if ($answer === null || $question === null) {
                 throw new ExamError('Jawaban ini tidak cocok dengan soalnya.');
             }
 
             $tier = MembershipAccess::tierFor((int) $attempt->user_id, (int) $attempt->term_id);
 
-            return self::feedback($question, $chosen) + ['kuota' => FreePlan::practiceLeft((int) $attempt->user_id, $tier)];
+            return self::feedback($question, $answer) + ['kuota' => FreePlan::practiceLeft((int) $attempt->user_id, $tier)];
         });
     }
 

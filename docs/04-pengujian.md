@@ -10,6 +10,7 @@ Di Local, klik **Site shell**, lalu:
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-inti.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-ujian.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-pojok.php
+RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-osn.php
 ```
 
 Yang diuji: pendaftaran, persetujuan wali, penghapusan akun, pembatas percobaan masuk, hak akses paket, statistik, dan sumber resmi. `uji-ujian.php` menguji impor, alur editorial, penilaian, batas akun gratis, dan pemisahan paket.
@@ -23,6 +24,7 @@ npm install playwright && npx playwright install chromium
 ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=... node tests/uji-alur.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-ujian.mjs
 ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=... node tests/uji-pojok.mjs
+ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-osn.mjs
 ```
 
 `uji-ujian.mjs` membutuhkan bank soal yang masih kosong.
@@ -31,6 +33,6 @@ ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=..
 
 ## Hasil terakhir
 
-24 Desember 2026: semua lulus pada WordPress 7.2, PHP 8.4.29, MySQL 8.4.13, dan nginx 1.30, dengan plugin dan tema dipasang dari file zip. Pembaruan dari versi lama lewat wp-admin juga diuji: halaman yang sudah diedit tetap utuh.
+24 Desember 2026: semua lulus pada WordPress 7.2, PHP 8.4.29, MySQL 8.4.13, dan nginx 1.30, dengan plugin dan tema dipasang dari file zip. `uji-pojok` menguji materi, harga langganan, dan pesan masuk. `uji-osn` menguji isian singkat dan paket setengah gratis. Pembaruan 0.3.1 ke 0.4.0 lewat wp-admin juga diuji: halaman yang sudah diedit tetap utuh.
 
 Belum diuji: hosting asli, pengiriman email sungguhan, dan plugin tambahan seperti Rank Math.

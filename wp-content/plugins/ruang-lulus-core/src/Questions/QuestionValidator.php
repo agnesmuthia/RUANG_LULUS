@@ -13,7 +13,7 @@ final class QuestionValidator
     public const int MAX_WEIGHT = 5;
 
     /**
-     * @param array<string, mixed> $input options: list<array{body: string, image_id: int|null, weight: string}>
+     * @param array<string, mixed> $input options: list<array{body: string, image_id: int|null, weight: string}>, atau answers dan points untuk isian
      * @return array{data: array<string, mixed>, errors: list<string>}
      */
     public static function check(array $input): array
@@ -42,6 +42,10 @@ final class QuestionValidator
             $data['packet'] = self::packet((string) $input['packet']);
         }
 
+        if (isset($input['origin'])) {
+            $data['origin'] = $text('origin', 190);
+        }
+
         if (preg_match('/^[A-Z0-9][A-Z0-9-]{2,39}$/', $data['code']) !== 1) {
             $errors[] = 'Kode harus 3 sampai 40 karakter: huruf, angka, dan tanda hubung.';
         }
@@ -60,6 +64,19 @@ final class QuestionValidator
 
         if ($data['reference_year'] !== null && ($data['reference_year'] < 1945 || $data['reference_year'] > (int) gmdate('Y') + 1)) {
             $errors[] = 'Tahun acuan tidak masuk akal.';
+        }
+
+        $type = strtolower(trim((string) ($input['type'] ?? '')));
+
+        if ($type === 'isian') {
+            $data['options'] = self::shortAnswers((string) ($input['answers'] ?? ''), trim((string) ($input['points'] ?? '')), $errors);
+            $data['type'] = ShortAnswer::TYPE;
+
+            return ['data' => $data, 'errors' => $errors];
+        }
+
+        if (! in_array($type, ['', 'pilihan'], true)) {
+            $errors[] = "Tipe {$type} belum didukung. Isi pilihan atau isian.";
         }
 
         $data['options'] = self::options((array) ($input['options'] ?? []), $errors);
@@ -93,6 +110,26 @@ final class QuestionValidator
             'tahun acuan' => $question->reference_year === null,
             'sumber' => $question->source_name === '',
         ]));
+    }
+
+    /**
+     * @param list<string> $errors
+     * @return list<array{body: string, image_id: null, weight: int}>
+     */
+    private static function shortAnswers(string $answers, string $points, array &$errors): array
+    {
+        $keys = ShortAnswer::keys($answers);
+        $points = $points === '' ? '1' : $points;
+
+        if ($keys === [] || count($keys) > ShortAnswer::MAX_KEYS) {
+            $errors[] = 'Kunci isian harus berisi 1 sampai ' . ShortAnswer::MAX_KEYS . ' jawaban, dipisah tanda |.';
+        }
+
+        if (! ctype_digit($points) || (int) $points < 1 || (int) $points > self::MAX_WEIGHT) {
+            $errors[] = 'Poin isian harus angka 1 sampai ' . self::MAX_WEIGHT . '.';
+        }
+
+        return array_map(static fn (string $key): array => ['body' => $key, 'image_id' => null, 'weight' => (int) $points], $keys);
     }
 
     /**

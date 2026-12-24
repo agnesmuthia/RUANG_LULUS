@@ -6,23 +6,31 @@ namespace RuangLulus\Core\Exams;
 
 use RuangLulus\Core\Access\Tier;
 
-/** Menyiapkan enam draf simulasi SKD. Admin tetap harus mencocokkan angkanya dan menerbitkannya sendiri. */
+/** Menyiapkan draf simulasi. Admin tetap harus mencocokkan angkanya dan menerbitkannya sendiri. */
 final class ExamSeeder
 {
+    /** Isinya nomor kumpulan terakhir yang sudah dibuat, jadi paket baru bisa ditambah tanpa mengulang yang lama. */
     private const string OPTION = 'rl_seeded_exams';
 
     public static function run(): void
     {
-        if (get_option(self::OPTION)) {
-            return;
-        }
+        $done = (int) get_option(self::OPTION, 0);
 
-        $terms = (array) get_option('rl_seeded_categories', []);
+        foreach ([1 => self::civilService(...), 2 => self::olympiad(...)] as $number => $create) {
+            if ($number > $done && $create((array) get_option('rl_seeded_categories', []))) {
+                update_option(self::OPTION, $number, false);
+            }
+        }
+    }
+
+    /** @param array<string, int> $terms */
+    private static function civilService(array $terms): bool
+    {
         // KepmenPANRB 674/2026: 110 soal dalam 100 menit, ambang umum 65, 80, dan 166.
         $sections = [['asn/cpns/twk', 30, 65], ['asn/cpns/tiu', 35, 80], ['asn/cpns/tkp', 45, 166]];
 
         if (! isset($terms['asn/cpns'], $terms['asn/cpns/twk'], $terms['asn/cpns/tiu'], $terms['asn/cpns/tkp'])) {
-            return;
+            return false;
         }
 
         // Paket 1 gratis untuk dicoba, paket 2 sampai 6 untuk Premium. Setiap paket memakai soalnya sendiri.
@@ -44,6 +52,32 @@ final class ExamSeeder
             ], $sections));
         }
 
-        update_option(self::OPTION, 1, false);
+        return true;
+    }
+
+    /** @param array<string, int> $terms */
+    private static function olympiad(array $terms): bool
+    {
+        if (! isset($terms['osn/osn-sma/osn-k'], $terms['osn/osn-sma/informatika'])) {
+            return false;
+        }
+
+        // Naskah OSN-K Informatika 2026: 40 soal dalam 150 menit. Dua puluh soal pertama gratis, sisanya untuk member.
+        ExamRepository::save([
+            'term_id' => $terms['osn/osn-sma/osn-k'],
+            'slug' => 'simulasi-osn-k-informatika-sma-paket-1',
+            'title' => 'OSN-K Informatika SMA Paket 1',
+            'description' => 'Jumlah soal dan waktunya mengikuti naskah OSN-K Informatika 2026. Penilaian latihan: benar 1, salah atau kosong 0.',
+            'duration_minutes' => 150,
+            'reference_year' => 2026,
+            'packet' => 'osn-sma-informatika-k-01',
+            'min_tier' => Tier::Free->value,
+            'free_questions' => 20,
+            // Beberapa soal memakai satu cerita, jadi urutannya tetap.
+            'shuffle_questions' => 0,
+            'status' => ExamStatus::Draft->value,
+        ], [['term_id' => $terms['osn/osn-sma/informatika'], 'question_count' => 40, 'passing_score' => null]]);
+
+        return true;
     }
 }

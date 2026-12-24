@@ -61,7 +61,7 @@ WP_CLI::log('Kategori');
 $cpns = rl_category('asn/cpns');
 $tiu = rl_category('asn/cpns/tiu');
 $lpdp = rl_category('scholarship/lpdp');
-$check('ada delapan ruang', count(Catalog::rooms()) === 8);
+$check('ada sembilan ruang', count(Catalog::rooms()) === 9);
 $check('URL bertingkat', str_ends_with(untrailingslashit($tiu->url), '/ruang/asn/cpns/tiu') || ! get_option('permalink_structure'));
 $before = wp_count_terms(['taxonomy' => CategoryTaxonomy::NAME, 'hide_empty' => false]);
 CatalogSeeder::run();

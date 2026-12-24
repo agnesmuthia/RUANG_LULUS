@@ -14,6 +14,7 @@ use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Questions\QuestionStatus;
 use RuangLulus\Core\Questions\QuestionValidator;
 use RuangLulus\Core\Questions\QuestionWorkflow;
+use RuangLulus\Core\Questions\ShortAnswer;
 use RuangLulus\Core\Support\Time;
 
 /** Daftar bank soal, formulir tambah dan ubah, serta ekspor. */
@@ -136,6 +137,10 @@ final class QuestionsPage
         $value = static fn (string $key): string => (string) ($old[$key] ?? $question->$key ?? '');
         $options = $old['options'] ?? array_map(static fn (object $option): array => (array) $option, $question->options ?? []);
         $status = $question ? QuestionStatus::from($question->status) : null;
+        $isShort = ($old['type'] ?? null) === 'isian' || (! isset($old['type']) && $question?->type === ShortAnswer::TYPE);
+        $keys = $old['answers'] ?? ($isShort ? implode(' | ', array_column($options, 'body')) : '');
+        $points = $old['points'] ?? ($isShort ? $options[0]['weight'] ?? 1 : 1);
+        $options = $isShort ? [] : $options;
         ?>
         <?php if ($status) : ?>
             <p>
@@ -185,7 +190,19 @@ final class QuestionsPage
                 <small><?php echo esc_html(QuestionHtml::HINT); ?></small></p>
             <?php self::image('image_id', (int) $value('image_id'), 'Gambar soal'); ?>
 
-            <h2>Pilihan jawaban</h2>
+            <h2>Jawaban</h2>
+            <p><label for="rl-type">Bentuk soal</label>
+                <select id="rl-type" name="type">
+                    <option value="pilihan">Pilihan ganda</option>
+                    <option value="isian"<?php selected($isShort); ?>>Isian singkat</option>
+                </select></p>
+            <div class="rl-baris rl-untuk-isian">
+                <?php
+                self::text('answers', 'Jawaban yang diterima, pisahkan dengan tanda |', (string) $keys, ['placeholder' => '1024 | seribu dua puluh empat']);
+                self::text('points', 'Poin bila benar', (string) $points, ['type' => 'number', 'min' => 1, 'max' => QuestionValidator::MAX_WEIGHT]);
+                ?>
+            </div>
+            <div class="rl-untuk-pilihan">
             <p>Soal benar atau salah: isi skor 5 pada kunci dan 0 pada yang lain. Soal seperti TKP: isi skor 1 sampai 5 pada setiap pilihan.</p>
             <?php for ($index = 0; $index < QuestionValidator::MAX_OPTIONS; ++$index) : ?>
                 <?php $letter = chr(65 + $index); ?>
@@ -199,6 +216,7 @@ final class QuestionsPage
                     <?php self::image("options[{$index}][image_id]", (int) ($options[$index]['image_id'] ?? 0), "Gambar pilihan {$letter}"); ?>
                 </fieldset>
             <?php endfor; ?>
+            </div>
 
             <h2>Pembahasan dan sumber</h2>
             <p><label for="rl-explanation">Pembahasan</label>
@@ -217,6 +235,7 @@ final class QuestionsPage
                 self::text('source_note', 'Catatan sumber (hanya terlihat tim)', $value('source_note'), ['maxlength' => 255]);
                 ?>
             </div>
+            <?php self::text('origin', 'Asal soal, tampil kecil di atas pertanyaan (boleh kosong)', $value('origin'), ['maxlength' => 190, 'placeholder' => 'Soal asli OSN-K Informatika 2026, nomor 12']); ?>
             <p class="submit">
                 <?php if ($status === null || $status === QuestionStatus::Draft) : ?>
                     <button class="button button-primary" name="ajukan" value="1">Simpan dan ajukan untuk ditinjau</button>

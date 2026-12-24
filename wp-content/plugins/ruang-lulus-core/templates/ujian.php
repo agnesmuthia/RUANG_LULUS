@@ -15,10 +15,11 @@ use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
+use RuangLulus\Core\Questions\ShortAnswer;
 
 defined('ABSPATH') || exit;
 
-['attempt' => $attempt, 'items' => $items] = $data;
+['attempt' => $attempt, 'items' => $items, 'lockedCount' => $lockedCount] = $data;
 
 $isPractice = $attempt->exam_id === null;
 $sections = array_column($attempt->snapshot['sections'], 'name', 'term_id');
@@ -48,26 +49,40 @@ $lastSection = 0;
             <noscript><p class="rl-pesan"><?php echo $isPractice ? 'Latihan membutuhkan JavaScript. Nyalakan dulu di browsermu.' : 'JavaScript mati, jadi jawaban baru tersimpan saat kamu menekan Kumpulkan. Perhatikan waktunya.'; ?></p></noscript>
             <?php foreach ($items as $index => ['answer' => $answer, 'question' => $question]) : ?>
                 <?php $id = (int) $question->id; ?>
+                <?php $isAnswered = $answer->answered_at !== null; ?>
                 <fieldset class="rl-ujian-soal" id="soal-<?php echo esc_attr((string) $id); ?>" tabindex="-1"
                     data-soal="<?php echo esc_attr((string) $id); ?>"
                     data-subtes-soal="<?php echo esc_attr($sections[(int) $answer->section_term_id] ?? ''); ?>">
+                    <?php $isShort = $question->type === ShortAnswer::TYPE; ?>
                     <legend>Soal <?php echo esc_html((string) ($index + 1)); ?> <span>dari <?php echo esc_html((string) count($items)); ?></span></legend>
+                    <?php if ($question->origin !== '') : ?>
+                        <p class="rl-asal"><?php echo esc_html($question->origin); ?></p>
+                    <?php endif; ?>
                     <div class="rl-ujian-tanya"><?php echo wp_kses_post(QuestionHtml::display($question->body)); ?></div>
                     <?php echo QuestionImages::tag($question->image_id, 'Gambar untuk soal ' . ($index + 1), 'rl-ujian-gambar'); ?>
+                    <?php if ($isShort) : ?>
+                        <div class="rl-isian rl-ujian-isian">
+                            <label for="rl-isian-<?php echo esc_attr((string) $id); ?>">Jawabanmu</label>
+                            <input type="text" id="rl-isian-<?php echo esc_attr((string) $id); ?>" name="isian[<?php echo esc_attr((string) $id); ?>]"
+                                value="<?php echo esc_attr($answer->response); ?>" maxlength="<?php echo esc_attr((string) ShortAnswer::MAX_LENGTH); ?>"
+                                autocomplete="off" autocapitalize="off" spellcheck="false"<?php disabled($isPractice && $isAnswered); ?>>
+                        </div>
+                    <?php else : ?>
                     <div class="rl-ujian-opsi<?php echo array_all($question->options, static fn (object $option): bool => $option->image_id !== null) ? ' is-gambar' : ''; ?>">
                         <?php foreach ($question->options as $position => $option) : ?>
                             <label data-opsi="<?php echo esc_attr($option->id); ?>">
                                 <input type="radio" name="jawaban[<?php echo esc_attr((string) $id); ?>]" value="<?php echo esc_attr($option->id); ?>"
-                                    <?php checked($answer->option_id, $option->id); ?><?php disabled($isPractice && $answer->option_id !== null); ?>>
+                                    <?php checked($answer->option_id, $option->id); ?><?php disabled($isPractice && $isAnswered); ?>>
                                 <b aria-hidden="true"><?php echo esc_html(chr(65 + $position)); ?></b>
                                 <span><?php echo wp_kses_post(QuestionHtml::display($option->body)); ?><?php echo QuestionImages::tag($option->image_id, 'Pilihan ' . chr(65 + $position)); ?></span>
                             </label>
                         <?php endforeach; ?>
                     </div>
+                    <?php endif; ?>
                     <?php if ($isPractice) : ?>
-                        <button type="button" class="rl-btn" data-periksa<?php echo $answer->option_id !== null ? ' hidden' : ' disabled'; ?>>Periksa jawaban</button>
+                        <button type="button" class="rl-btn" data-periksa<?php echo $isAnswered ? ' hidden' : ' disabled'; ?>>Periksa jawaban</button>
                         <div class="rl-ujian-bahas" data-bahas aria-live="polite"
-                            <?php if ($answer->option_id !== null) : ?>data-hasil="<?php echo esc_attr((string) wp_json_encode(AttemptApi::feedback($question, (int) $answer->option_id))); ?>"<?php endif; ?>></div>
+                            <?php if ($isAnswered) : ?>data-hasil="<?php echo esc_attr((string) wp_json_encode(AttemptApi::feedback($question, $answer))); ?>"<?php endif; ?>></div>
                     <?php else : ?>
                         <label class="rl-ujian-ragu">
                             <input type="checkbox" name="ragu[<?php echo esc_attr((string) $id); ?>]" value="1"<?php checked($answer->is_doubtful, '1'); ?>> Masih ragu-ragu
@@ -75,6 +90,12 @@ $lastSection = 0;
                     <?php endif; ?>
                 </fieldset>
             <?php endforeach; ?>
+            <?php if ($lockedCount > 0) : ?>
+                <div class="rl-ujian-kunci" data-lanjutan>
+                    <h2><?php echo esc_html("Masih ada {$lockedCount} soal lagi di paket ini"); ?></h2>
+                    <p>Kamu sudah sampai di soal gratis terakhir. Lanjutannya terbuka untuk member. Bila belum, tekan Kumpulkan untuk melihat nilai dan pembahasan soal yang sudah kamu kerjakan.</p>
+                </div>
+            <?php endif; ?>
             <div class="rl-ujian-langkah">
                 <button type="button" class="rl-btn garis" data-mundur>Sebelumnya</button>
                 <button type="button" class="rl-btn garis rl-ujian-buka" data-panel aria-expanded="false" aria-controls="rl-nomor">Nomor soal</button>
@@ -94,9 +115,12 @@ $lastSection = 0;
                 }
                 ?>
                 <a href="#soal-<?php echo esc_attr($question->id); ?>" data-ke="<?php echo esc_attr($question->id); ?>"
-                    class="<?php echo $answer->option_id !== null ? 'is-dijawab' : ''; ?><?php echo $answer->is_doubtful ? ' is-ragu' : ''; ?>"><?php echo esc_html((string) ($index + 1)); ?></a>
+                    class="<?php echo $answer->answered_at !== null ? 'is-dijawab' : ''; ?><?php echo $answer->is_doubtful ? ' is-ragu' : ''; ?>"><?php echo esc_html((string) ($index + 1)); ?></a>
             <?php endforeach; ?>
             <?php echo $items !== [] ? '</div>' : ''; ?>
+            <?php if ($lockedCount > 0) : ?>
+                <p class="rl-ujian-sisa"><?php echo esc_html('Soal ' . (count($items) + 1) . ' sampai ' . (count($items) + $lockedCount) . ' khusus member'); ?></p>
+            <?php endif; ?>
             <?php if (! $isPractice) : ?>
                 <ul class="rl-ujian-arti">
                     <li><i class="is-dijawab"></i>Dijawab</li>

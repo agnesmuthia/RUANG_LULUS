@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Pengujian Pojok Ilmu dan pesan masuk. Jalankan HANYA di situs uji, karena membuat dan menghapus data:
+ * Pengujian materi dan pesan masuk. Jalankan HANYA di situs uji, karena membuat dan menghapus data:
  *
  *     wp eval-file tests/uji-pojok.php
  */
@@ -40,7 +40,7 @@ $write = static function (string $title, int $term, string $status = 'publish') 
     return $ids[] = $id;
 };
 
-WP_CLI::log('Pojok Ilmu');
+WP_CLI::log('Materi');
 $before = wp_count_posts(Article::NAME)->draft;
 ArticleSeeder::run();
 $check('draf contoh tidak dibuat dua kali', wp_count_posts(Article::NAME)->draft === $before);
@@ -48,6 +48,14 @@ $general = $write('Umum CPNS', $cpns);
 $weak = $write('Pancasila', $pancasila);
 $strong = $write('Numerik', $numerik);
 $write('Draf', $pancasila, 'draft');
+
+// Tulisan lama di rubrik yang dihapus kembali menjadi draf, isinya tetap ada.
+$old = $write('Sejarah lama', $pancasila);
+wp_insert_term('Sejarah', Article::RUBRIC, ['slug' => 'sejarah']);
+wp_set_object_terms($old, 'sejarah', Article::RUBRIC);
+delete_option('rl_retired_rubrics');
+ArticleSeeder::run();
+$check('tulisan sejarah menjadi draf, bukan terhapus', get_post_status($old) === 'draft');
 $write('LPDP', $lpdp);
 $found = static fn (array $scores, int $exam): array => array_column(Recommendations::for($scores, $exam), 'ID');
 $check('materi terlemah tampil lebih dulu, tulisan umum terakhir', $found([$numerik => 0.9, $pancasila => 0.2], $cpns) === [$weak, $strong, $general]);

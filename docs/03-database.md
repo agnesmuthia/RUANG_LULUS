@@ -20,7 +20,7 @@ Tabel dibuat otomatis saat plugin diaktifkan. Definisinya di `wp-content/plugins
 | `wp_rl_plan_scopes` | Kategori yang dibuka sebuah paket | Phase 3 |
 | `wp_rl_entitlements` | Masa akses siswa | Phase 2, diberikan admin |
 
-Tulisan Pojok Ilmu memakai jenis konten WordPress `rl_ilmu` dengan taksonomi `rl_rubrik`. Kategori ujian memakai taksonomi WordPress `rl_kategori`. Akun siswa memakai tabel pengguna WordPress. Kolom `packet` pada soal dan simulasi menghubungkan soal dengan paketnya.
+Materi memakai jenis konten WordPress `rl_ilmu`. Harga langganan ada di tabel `plans`. Kategori ujian memakai taksonomi WordPress `rl_kategori`. Akun siswa memakai tabel pengguna WordPress. Kolom `packet` pada soal dan simulasi menghubungkan soal dengan paketnya.
 
 ## Mengubah struktur
 

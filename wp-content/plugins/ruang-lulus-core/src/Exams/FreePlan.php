@@ -30,7 +30,7 @@ final class FreePlan
 
         $used = (int) $wpdb->get_var($wpdb->prepare(
             'SELECT COUNT(*) FROM %i a INNER JOIN %i t ON t.id = a.attempt_id
-             WHERE t.user_id = %d AND t.exam_id IS NULL AND a.option_id IS NOT NULL AND a.answered_at >= %s',
+             WHERE t.user_id = %d AND t.exam_id IS NULL AND a.answered_at >= %s',
             Table::AttemptAnswers->name(),
             Table::Attempts->name(),
             $userId,

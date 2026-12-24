@@ -50,6 +50,7 @@ final class ExamsPage
             'duration_minutes' => $number('duration_minutes', 0, 600),
             'packet' => QuestionValidator::packet((string) ($input['packet'] ?? '')),
             'min_tier' => (Tier::tryFrom(absint($input['min_tier'] ?? 0)) ?? Tier::Free)->value,
+            'free_questions' => $number('free_questions', 0, 1800),
             'shuffle_questions' => isset($input['shuffle_questions']) ? 1 : 0,
             'shuffle_options' => isset($input['shuffle_options']) ? 1 : 0,
             'reference_year' => $number('reference_year', 0, 2100) ?: null,
@@ -61,6 +62,8 @@ final class ExamsPage
             'Pilih kategori ujian.' => ! term_exists($data['term_id'], CategoryTaxonomy::NAME),
             'Lama pengerjaan belum diisi.' => $data['duration_minutes'] === 0,
             'Isi minimal satu subtes beserta jumlah soalnya.' => $sections === [],
+            'Soal gratis harus lebih sedikit daripada jumlah semua soal. Isi 0 bila semuanya gratis.' => $data['free_questions'] > 0 && $data['free_questions'] >= array_sum(array_column($sections, 'question_count')),
+            'Soal gratis hanya berlaku untuk simulasi yang terbuka untuk semua siswa.' => $data['free_questions'] > 0 && $data['min_tier'] !== Tier::Free->value,
             'Waktu tutup harus setelah waktu buka.' => $data['starts_at'] && $data['ends_at'] && $data['starts_at'] >= $data['ends_at'],
             'Simulasi ini sudah tidak ada.' => $id > 0 && $current === null,
         ]));
@@ -107,7 +110,7 @@ final class ExamsPage
                     <tr>
                         <td><strong><?php echo esc_html($exam->title); ?></strong></td>
                         <td><?php echo esc_html("{$exam->question_total} soal, {$exam->duration_minutes} menit" . ($exam->packet !== '' ? ", {$exam->packet}" : '')); ?></td>
-                        <td><?php echo esc_html((int) $exam->min_tier === Tier::Free->value ? 'Semua siswa' : (Tier::from((int) $exam->min_tier) === Tier::Pro ? 'Hanya Pro' : 'Premium dan Pro')); ?></td>
+                        <td><?php echo esc_html((int) $exam->min_tier === Tier::Free->value ? ((int) $exam->free_questions > 0 ? "{$exam->free_questions} soal pertama gratis, sisanya member" : 'Semua siswa') : (Tier::from((int) $exam->min_tier) === Tier::Pro ? 'Hanya Pro' : 'Premium dan Pro')); ?></td>
                         <td><?php echo esc_html(ExamStatus::from($exam->status)->label()); ?></td>
                         <td>
                             <?php if ($shortages === []) : ?>
@@ -171,6 +174,8 @@ final class ExamsPage
                             <option value="<?php echo esc_attr((string) $tier->value); ?>"<?php selected((int) $value('min_tier'), $tier->value); ?>><?php echo esc_html($label); ?></option>
                         <?php endforeach; ?>
                     </select></p>
+                <p><label for="rl-free">Soal pertama yang gratis</label>
+                    <input id="rl-free" name="free_questions" type="number" min="0" max="1800" value="<?php echo esc_attr($value('free_questions', '0')); ?>"></p>
                 <p><label for="rl-packet">Paket soal (boleh kosong)</label>
                     <input id="rl-packet" name="packet" type="text" maxlength="40" list="rl-packets" placeholder="cpns-01" value="<?php echo esc_attr($value('packet')); ?>"></p>
                 <datalist id="rl-packets">
@@ -180,6 +185,7 @@ final class ExamsPage
                 </datalist>
             </div>
             <p>Bila paket diisi, simulasi hanya memakai soal bertanda paket itu. Soal paket Premium tidak muncul di latihan gratis.</p>
+            <p>Soal pertama yang gratis: isi 0 bila semua soal terbuka. Bila diisi, misalnya separuh jumlah soal, akun gratis berhenti di nomor itu dan sisanya hanya untuk member. Urutannya mengikuti urutan soal saat diimpor.</p>
 
             <h2>Subtes</h2>
             <p>Urutan di sini sama dengan urutan pada simulasi. Kosongkan jumlah soal untuk baris yang tidak dipakai.</p>

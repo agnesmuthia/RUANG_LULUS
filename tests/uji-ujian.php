@@ -195,7 +195,7 @@ $attempt = AttemptRepository::findOwned($practice, $other);
 $questionId = $answer(0, null)['soal'];
 AttemptService::check($attempt, $questionId, $option(0, 0));
 AttemptService::check($attempt, $questionId, $option(0, 5));
-$check('jawaban pertama terkunci', AttemptRepository::answeredOption($practice, $questionId) === $option(0, 0));
+$check('jawaban pertama terkunci', (int) AttemptRepository::answered($practice, $questionId)->option_id === $option(0, 0));
 $settings = (array) get_option(Settings::OPTION, []);
 update_option(Settings::OPTION, ['free_daily_questions' => 1] + $settings);
 $check('kuota harian diperiksa server', FreePlan::practiceLeft($other, Tier::Free) === 0
@@ -214,7 +214,7 @@ $paidExam = ExamRepository::save([...$exam, 'slug' => 'uji-premium', 'status' =>
 $check('paket Premium ditolak untuk akun gratis', $rejects(static fn () => AttemptService::startExam($other, $paidExam)));
 $check('paket Premium hanya berisi soalnya sendiri', array_column(array_column(AttemptRepository::items(AttemptService::startExam($user, $paidExam)), 'question'), 'code') === ['UJI-A-2']);
 $check('kekurangan dihitung per paket', count(ExamRepository::shortages((object) ['packet' => 'uji-premium', 'sections' => [(object) ['term_id' => $single, 'question_count' => 2]]], [QuestionStatus::Published])) === 1);
-$check('paket terkunci ditawarkan hanya kepada akun gratis', count(ExamRepository::lockedFor($parent, Tier::Free)) === 1 && ExamRepository::lockedFor($parent, Tier::Premium) === []);
+$check('paket terkunci ditawarkan hanya kepada akun gratis', count(ExamRepository::lockedFor($parent, Tier::Free, [$single])) === 1 && ExamRepository::lockedFor($parent, Tier::Premium, [$single]) === []);
 $check('soal Premium tidak dihitung di latihan gratis', array_sum(array_column(PracticeCatalog::groups($parent, $other), 'total')) === 16
     && array_sum(array_column(PracticeCatalog::groups($parent, $user), 'total')) === 17);
 AttemptService::finish($practice);

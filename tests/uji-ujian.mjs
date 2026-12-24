@@ -150,11 +150,17 @@ await admin.click('#createusersub');
 await admin.waitForURL('**/users.php**');
 
 const siswa = await halamanBaru();
-await siswa.goto(`${ALAMAT}/simulasi/`);
-assert.ok(await siswa.getByRole('link', { name: 'Masuk untuk mulai' }).isVisible());
-await masuk(siswa, akun, 'kalimat sandi coba');
-await siswa.goto(`${ALAMAT}/simulasi/`);
-await potret(siswa, 'hp-simulasi');
+await siswa.goto(`${ALAMAT}/ruang/asn/cpns/`);
+assert.equal(await siswa.getByText('Paket bertanda Draf').count(), 0);
+await siswa.getByRole('link', { name: /Masuk untuk mulai/ }).click();
+await siswa.fill('#rl-email', `${akun}@example.com`);
+await siswa.fill('#rl-password', 'kalimat sandi coba');
+await siswa.getByRole('button', { name: 'Masuk' }).click();
+await siswa.waitForURL('**/ruang/asn/cpns/');
+assert.ok(await siswa.getByRole('heading', { name: 'Gratis', exact: true }).isVisible());
+assert.equal(await siswa.getByRole('heading', { name: 'Yang akan kamu pelajari' }).count(), 0);
+await potret(siswa, 'hp-cpns');
+lulus('halaman CPNS langsung menampilkan paket, dan masuk kembali ke halaman yang sama');
 await siswa.getByRole('button', { name: 'Mulai simulasi' }).click();
 await siswa.waitForURL('**/ujian/**');
 const alamatUjian = siswa.url();
@@ -215,9 +221,8 @@ assert.match(siswa.url(), /\/hasil\//);
 lulus('nilai, ambang, pembahasan, dan saringan hasil');
 
 await siswa.goto(`${ALAMAT}/simulasi/`);
-assert.ok(await siswa.getByText('Jatah simulasi gratis tujuh hari ini sudah terpakai').isVisible());
-const kartu = siswa.locator('.rl-latihan > li').filter({ has: siswa.getByRole('heading', { name: 'TWK' }) });
-await kartu.getByRole('button', { name: 'Mulai latihan' }).click();
+assert.ok(await siswa.getByText('Jatah simulasi gratis tujuh hari ini sudah terpakai').first().isVisible());
+await siswa.getByRole('button', { name: 'Latihan TWK CPNS' }).click();
 await siswa.waitForURL('**/ujian/**');
 await pilih('Keliru satu');
 await soal().getByRole('button', { name: 'Periksa jawaban' }).click();
@@ -265,7 +270,7 @@ const tamu = await halamanBaru();
 for (const [lebar, tinggi] of [[360, 740], [1280, 800]]) {
   await tamu.setViewportSize({ width: lebar, height: tinggi });
   await siswa.setViewportSize({ width: lebar, height: tinggi });
-  for (const [page, alamat] of [[tamu, '/simulasi/'], [tamu, '/ruang/asn/cpns/twk/'], [siswa, '/simulasi/'], [siswa, '/hasil/'], [siswa, '/dasbor/']]) {
+  for (const [page, alamat] of [[tamu, '/simulasi/'], [tamu, '/ruang/asn/cpns/twk/'], [siswa, '/ruang/asn/cpns/'], [siswa, '/ruang/osn/osn-sma/'], [tamu, '/materi/'], [siswa, '/simulasi/'], [siswa, '/hasil/'], [siswa, '/dasbor/']]) {
     await page.goto(ALAMAT + alamat);
     const lebih = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(lebih <= 0, `${alamat} melebar ${lebih}px pada ${lebar}px`);

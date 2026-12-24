@@ -6,7 +6,7 @@ declare(strict_types=1);
 
 get_header();
 
-foreach (['ruang', 'simulasi', 'cara', 'dasbor', 'ebook', 'ajakan'] as $section) {
+foreach (['ruang', 'simulasi', 'paket', 'cara', 'dasbor', 'ebook', 'ajakan'] as $section) {
     get_template_part("template-parts/beranda/{$section}");
 }
 

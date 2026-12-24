@@ -16,7 +16,7 @@ final class StudentStats
         global $wpdb;
 
         $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT COUNT(a.option_id) AS answered, SUM(a.is_correct = 1) AS correct, COUNT(a.is_correct) AS graded
+            "SELECT COUNT(a.answered_at) AS answered, SUM(a.is_correct = 1) AS correct, COUNT(a.is_correct) AS graded
              FROM %i a INNER JOIN %i t ON t.id = a.attempt_id
              WHERE t.user_id = %d AND t.status = 'submitted' AND t.is_preview = 0",
             Table::AttemptAnswers->name(),
@@ -37,7 +37,7 @@ final class StudentStats
 
         return (int) $wpdb->get_var($wpdb->prepare(
             'SELECT COUNT(*) FROM %i a INNER JOIN %i t ON t.id = a.attempt_id
-             WHERE t.user_id = %d AND t.is_preview = 0 AND a.option_id IS NOT NULL AND a.answered_at >= %s',
+             WHERE t.user_id = %d AND t.is_preview = 0 AND a.answered_at >= %s',
             Table::AttemptAnswers->name(),
             Table::Attempts->name(),
             $userId,
@@ -78,7 +78,7 @@ final class StudentStats
             "SELECT q.term_id, COUNT(*) AS total, ROUND(SUM(a.score) / SUM(m.best) * 100) AS percent
              FROM %i a INNER JOIN %i t ON t.id = a.attempt_id INNER JOIN %i q ON q.id = a.question_id
              INNER JOIN (SELECT question_id, MAX(weight) AS best FROM %i GROUP BY question_id) m ON m.question_id = q.id
-             WHERE t.user_id = %d AND t.status = 'submitted' AND t.is_preview = 0 AND a.option_id IS NOT NULL
+             WHERE t.user_id = %d AND t.status = 'submitted' AND t.is_preview = 0 AND a.answered_at IS NOT NULL
                AND t.submitted_at > %s AND q.status = 'published'
              GROUP BY q.term_id HAVING total >= 3 AND percent < 80 ORDER BY percent, total DESC LIMIT 1",
             Table::AttemptAnswers->name(),

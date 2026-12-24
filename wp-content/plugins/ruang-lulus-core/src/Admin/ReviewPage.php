@@ -11,8 +11,10 @@ use RuangLulus\Core\Questions\QuestionImages;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Questions\QuestionStatus;
 use RuangLulus\Core\Questions\QuestionWorkflow;
+use RuangLulus\Core\Questions\ShortAnswer;
+use RuangLulus\Core\Support\AuditLog;
 
-/** Meninjau soal satu per satu. Verifikasi massal sengaja tidak disediakan. */
+/** Meninjau soal satu per satu, atau menerbitkan satu paket yang sudah selesai ditinjau di luar situs. */
 final class ReviewPage
 {
     public static function render(): void
@@ -30,6 +32,7 @@ final class ReviewPage
             <p><?php echo $waiting === [] ? 'Tidak ada soal yang menunggu tinjauan.' : esc_html(number_format_i18n(count($waiting)) . ' soal menunggu tinjauan.'); ?>
                 <a href="<?php echo esc_url(Menu::url('rl-soal')); ?>">Kembali ke bank soal</a></p>
             <?php $question && self::question($question); ?>
+            <?php $waiting !== [] && Capability::VerifyContent->allowed() && self::packetForm(); ?>
         </div>
         <?php
     }
@@ -54,6 +57,55 @@ final class ReviewPage
         exit;
     }
 
+    /** Izin verifikasi dan pernyataan sudah memeriksa tetap wajib. Setiap soal tercatat dalam riwayatnya. */
+    public static function publishPacket(): void
+    {
+        Menu::authorize(Capability::VerifyContent, 'rl_packet_publish');
+
+        $packet = sanitize_text_field(wp_unslash($_POST['paket'] ?? ''));
+
+        if (empty($_POST['sudah']) || ! in_array($packet, QuestionRepository::packets(), true)) {
+            Notice::flash('Pilih paketnya dan centang pernyataan bahwa semua soalnya sudah diperiksa.', true);
+            wp_safe_redirect(Menu::url('rl-tinjau'));
+            exit;
+        }
+
+        $reasons = [];
+
+        foreach ([QuestionStatus::InReview->value => QuestionStatus::Verified, QuestionStatus::Verified->value => QuestionStatus::Published] as $from => $next) {
+            foreach (QuestionRepository::ids(['status' => $from, 'packet' => $packet]) as $id) {
+                $reasons[] = QuestionWorkflow::move($id, $next);
+            }
+        }
+
+        $reasons = array_values(array_unique(array_filter($reasons)));
+        $total = count(QuestionRepository::ids(['status' => QuestionStatus::Published->value, 'packet' => $packet]));
+        AuditLog::record('packet_published', 'question', 0, "{$packet}, {$total} soal terbit");
+        Notice::flash("Paket {$packet}: {$total} soal terbit. Langkah berikutnya: ubah status paketnya menjadi Terbit di menu Simulasi.", $reasons !== [], $reasons);
+        wp_safe_redirect(Menu::url('rl-tinjau'));
+        exit;
+    }
+
+    private static function packetForm(): void
+    {
+        ?>
+        <form class="card" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <h2>Terbitkan satu paket sekaligus</h2>
+            <p>Untuk paket yang semua soalnya sudah kamu tinjau, misalnya lewat halaman tinjauan.</p>
+            <input type="hidden" name="action" value="rl_packet_publish">
+            <?php wp_nonce_field('rl_packet_publish'); ?>
+            <p><label for="rl-paket">Paket</label><br>
+                <select id="rl-paket" name="paket">
+                    <?php foreach (QuestionRepository::packets() as $packet) : ?>
+                        <option><?php echo esc_html($packet); ?></option>
+                    <?php endforeach; ?>
+                </select></p>
+            <p><label><input type="checkbox" name="sudah" value="1" required> Saya sudah memeriksa semua soal, kunci, dan pembahasan di paket ini</label></p>
+            <button class="button">Verifikasi dan terbitkan paket</button>
+        </form>
+        <?php
+    }
+
     private static function question(object $question): void
     {
         $status = QuestionStatus::from($question->status);
@@ -69,8 +121,14 @@ final class ReviewPage
                     Level::tryFrom($question->level)?->label(),
                 ]))); ?>
             </p>
+            <?php if ($question->origin !== '') : ?>
+                <p><small><?php echo esc_html($question->origin); ?></small></p>
+            <?php endif; ?>
             <div class="rl-tinjau-soal"><?php echo wp_kses_post(QuestionHtml::display($question->body)); ?></div>
             <?php echo QuestionImages::tag($question->image_id, 'Gambar soal'); ?>
+            <?php if ($question->type === ShortAnswer::TYPE) : ?>
+                <p><strong>Isian singkat.</strong> Jawaban yang diterima:</p>
+            <?php endif; ?>
             <ol type="A">
                 <?php foreach ($question->options as $option) : ?>
                     <li class="<?php echo $option->weight === $best ? 'is-kunci' : ''; ?>">

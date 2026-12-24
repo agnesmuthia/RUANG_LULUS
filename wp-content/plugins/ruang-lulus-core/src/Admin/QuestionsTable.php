@@ -60,7 +60,7 @@ final class QuestionsTable extends WP_List_Table
     #[\Override]
     protected function get_bulk_actions(): array
     {
-        // Verifikasi sengaja tidak ada di sini: setiap soal harus dibaca satu per satu lewat Tinjau Soal.
+        // Verifikasi sengaja tidak ada di sini, tetapi di Tinjau Soal.
         $actions = [
             QuestionStatus::InReview->value => 'Ajukan untuk ditinjau',
             QuestionStatus::NeedsUpdate->value => 'Tandai perlu diperbarui',

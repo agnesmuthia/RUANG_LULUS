@@ -8,7 +8,7 @@ use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use WP_Post;
 
-/** Memilih tulisan Pojok Ilmu untuk halaman hasil berdasarkan kategori ujian yang dicentang penulisnya. */
+/** Memilih materi untuk halaman hasil berdasarkan kategori ujian yang dicentang penulisnya. */
 final class Recommendations
 {
     /**

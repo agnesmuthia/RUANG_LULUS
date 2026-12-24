@@ -187,3 +187,7 @@ body { margin: 0; background: var(--rl-putih); }
   .rl .rl-langkah-butir p { margin-top: 4px; }
   .rl-dasbor-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* Sembilan pintu: tiga kali tiga di tablet, lima dan empat di layar lebar */
+@media (min-width: 640px) { .rl-pintu { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 960px) { .rl-pintu { grid-template-columns: repeat(5, 1fr); } }

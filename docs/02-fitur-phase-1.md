@@ -5,7 +5,7 @@ Catatan saat Phase 1 selesai. Fitur berikutnya ada di [Panduan Phase 2](05-pandu
 ## Yang sudah berfungsi
 
 - **Beranda, Semua Ruang, Tentang Kami**, dan halaman setiap kategori, dengan pencarian ujian.
-- **Kategori**: 141 kategori dalam delapan ruang. Statusnya: Sudah dibuka, Dibuka lebih dulu, Sedang disiapkan, atau Disembunyikan. Kategori yang belum dibuka tidak diindeks Google.
+- **Kategori**: 169 kategori dalam sembilan ruang. Statusnya: Sudah dibuka, Dibuka lebih dulu, Sedang disiapkan, atau Disembunyikan. Kategori yang belum dibuka tidak diindeks Google.
 - **Akun siswa**: daftar, verifikasi email, masuk, ganti kata sandi, profil, target ujian (maksimal tiga), target harian, dan hapus akun.
 - **Perlindungan anak**: siswa di bawah 18 tahun baru bisa masuk setelah wali setuju. Usia minimal diatur admin, tidak bisa di bawah 13.
 - **Dasbor siswa**: membaca data latihan yang sebenarnya. Karena latihan belum ada, isinya masih keterangan kosong.

@@ -11,6 +11,7 @@ use RuangLulus\Core\Catalog\CategoryStatus;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Knowledge\Article;
+use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Learning\PracticeCatalog;
 use RuangLulus\Core\Support\Settings;
 
@@ -23,12 +24,11 @@ final class Seo
     private const string HOME_TITLE = 'Latihan Soal dan Simulasi CPNS, TKA, UTBK, LPDP';
     private const string HOME_DESCRIPTION = 'Latihan soal, simulasi, dan materi persiapan ujian CPNS, TKA, UTBK, LPDP, POLRI/TNI, dan lainnya dalam satu akun.';
 
-    private const string KNOWLEDGE_DESCRIPTION = 'Tulisan singkat tentang sejarah, fakta unik, dan materi pelajaran untuk menambah pengetahuan umum dan persiapan ujian.';
-
     /** Judul hasil pencarian untuk halaman yang judul tampilannya terlalu umum. */
     private const array PAGE_TITLES = [
         'simulasi' => 'Simulasi CAT CPNS dan Latihan Soal Gratis',
         'ruang' => 'Daftar Ujian: CPNS, TKA, UTBK, LPDP, dan Lainnya',
+        'materi' => 'Materi Belajar CPNS, PPPK, OSN, dan Ujian Lain',
         'tentang' => 'Tentang Kami',
     ];
 
@@ -40,9 +40,10 @@ final class Seo
             => is_admin() ? $attributes : (string) preg_replace('/lang="[^"]*"/', 'lang="id-ID"', $attributes));
         add_filter('document_title_separator', static fn (): string => '|');
         add_action('wp_head', self::head(...), 5);
-        // Halaman simulasi yang masih kosong belum pantas muncul di Google.
+        // Halaman simulasi dan materi yang masih kosong belum pantas muncul di Google.
         add_filter('wp_robots', static fn (array $robots): array
-            => Pages::is('simulasi') && ExamRepository::open() === [] && PracticeCatalog::groups() === []
+            => (Pages::is('simulasi') && ExamRepository::open() === [] && PracticeCatalog::groups() === [])
+                || (Pages::is('materi') && ! Lessons::exist())
                 ? ['noindex' => true, 'follow' => true]
                 : $robots);
     }
@@ -77,8 +78,6 @@ final class Seo
 
         $parts['title'] = match (true) {
             $category !== null => self::categoryTitle($category),
-            is_post_type_archive(Article::NAME) => 'Pojok Ilmu: Sejarah, Fakta Unik, dan Materi Pelajaran',
-            is_tax(Article::RUBRIC) => single_term_title('', false) . ' - Pojok Ilmu',
             $page !== null => self::PAGE_TITLES[$page],
             default => $parts['title'] ?? '',
         };
@@ -102,8 +101,6 @@ final class Seo
         $url = match (true) {
             is_front_page() => home_url('/'),
             $category !== null => $category->url,
-            is_post_type_archive(Article::NAME) => Article::url(),
-            is_tax(Article::RUBRIC) => (string) get_term_link(get_queried_object()),
             is_singular() => (string) wp_get_canonical_url(),
             default => '',
         };
@@ -135,8 +132,6 @@ final class Seo
         $text = match (true) {
             is_front_page() => self::HOME_DESCRIPTION,
             $category !== null => (string) get_term_meta($category->id, CategoryTaxonomy::META_SEO_DESCRIPTION, true) ?: $category->description,
-            is_post_type_archive(Article::NAME) => self::KNOWLEDGE_DESCRIPTION,
-            is_tax(Article::RUBRIC) => term_description(),
             is_singular() => has_excerpt() || is_single() ? get_the_excerpt() : '',
             default => '',
         };

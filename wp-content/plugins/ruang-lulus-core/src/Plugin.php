@@ -27,7 +27,9 @@ use RuangLulus\Core\Front\Seo;
 use RuangLulus\Core\Front\Shortcodes;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\ArticleSeeder;
+use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Contact\ContactForm;
+use RuangLulus\Core\Plans\PlanSeeder;
 use RuangLulus\Core\Sources\SourceSeeder;
 
 /** Titik masuk plugin: menyalakan setiap modul dan menyiapkan data awal. */
@@ -38,6 +40,7 @@ final class Plugin
         CategoryTaxonomy::register();
         Catalog::register();
         Article::register();
+        LessonAccess::register();
         CategorySeo::register();
         CatalogApi::register();
         LoginGuard::register();
@@ -93,6 +96,7 @@ final class Plugin
         SourceSeeder::run();
         Pages::install();
         ExamSeeder::run();
+        PlanSeeder::run();
         ArticleSeeder::run();
         AccountCleanup::schedule();
         AttemptCron::schedule();

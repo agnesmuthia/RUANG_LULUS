@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Account;
 
 use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Front\FormState;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Support\RateLimiter;
@@ -127,7 +128,16 @@ final class AccountForms
             return;
         }
 
-        self::go(self::destination(self::text('lanjut')));
+        $next = self::text('lanjut');
+        // Kembali ke halaman ujian yang dibuka sebelum masuk.
+        $category = preg_match('/^kategori-(\d+)$/', $next, $match) === 1 ? Catalog::find((int) $match[1]) : null;
+
+        if ($category !== null) {
+            wp_safe_redirect($category->url);
+            exit;
+        }
+
+        self::go(self::destination($next));
     }
 
     private static function resend(): void

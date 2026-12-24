@@ -21,11 +21,11 @@ Yang tertimpa hanya perubahan yang dibuat langsung di file tema atau plugin, mis
 | Simulasi SKD CPNS Paket 1 | Semua siswa | `cpns-01` |
 | Simulasi SKD CPNS Paket 2 sampai 6 | Premium dan Pro | `cpns-02` sampai `cpns-06` |
 
-Semuanya masih draf. Draf tidak terlihat oleh siswa. Setiap simulasi hanya memakai soal yang bertanda paketnya, dan soal paket Premium tidak muncul di latihan gratis.
+Semuanya masih draf. Setelah Paket 1 terbit, Paket 2 sampai 6 tampil sebagai **Segera hadir** sampai diterbitkan. Setiap simulasi hanya memakai soal yang bertanda paketnya, dan soal paket Premium tidak muncul di latihan gratis.
 
 ## Menu ujian di kepala situs
 
-Isinya Beranda, CPNS, PPPK, TNI/Polri, LPDP, IELTS, TKA, Simulasi, dan Pojok Ilmu. Tanda **Disiapkan** hilang sendiri setelah status kategorinya diubah di **RUANG LULUS > Kategori Ujian**. Kategori yang disembunyikan tidak tampil.
+Isinya Beranda, CPNS, PPPK, TNI/Polri, LPDP, IELTS, TKA, OSN, Simulasi, dan Materi. Tanda **Disiapkan** hilang sendiri setelah status kategorinya diubah di **RUANG LULUS > Kategori Ujian**. Kategori yang disembunyikan tidak tampil.
 
 Untuk menyusun menu sendiri, buat menu di **Appearance > Menus** dan pilih lokasi **Menu utama**. Menu itu menggantikan daftar bawaan.
 
@@ -35,6 +35,7 @@ Untuk menyusun menu sendiri, buat menu di **Appearance > Menus** dan pilih lokas
 2. Semua soal masuk dengan status Menunggu tinjauan.
 3. Ingin melihat simulasinya dulu? Buka **RUANG LULUS > Simulasi**, klik **Coba draf** pada Paket 1.
 4. **RUANG LULUS > Tinjau Soal**. Kerjakan soalnya, cocokkan kunci dan pembahasannya, buka sumbernya, lalu klik **Benar, verifikasi**. Bila ada yang keliru, klik **Ubah isi**.
+   Bila satu paket sudah selesai ditinjau di luar situs, pakai kotak **Terbitkan satu paket sekaligus** di bawah halaman itu, lalu lanjut ke langkah 6.
 5. **RUANG LULUS > Bank Soal**, centang soal terverifikasi, pilih **Terbitkan yang terverifikasi**, klik **Apply**. Satu halaman berisi 25 soal.
 6. **RUANG LULUS > Simulasi > Ubah** pada Paket 1, ganti status menjadi **Terbit**, lalu simpan. Bila soal terbitnya belum 110, sistem menolak dan menyebutkan kekurangannya.
 7. **RUANG LULUS > Kategori Ujian**, ubah CPNS, TWK, TIU, TKP, dan materinya menjadi **Sudah dibuka**.
@@ -70,7 +71,7 @@ Yang perlu dilakukan pengelola setelah situs online:
 2. Daftarkan situs di [Google Search Console](https://search.google.com/search-console), pilih **URL prefix**, lalu cara verifikasi **HTML tag**.
 3. Tempel tag itu di **RUANG LULUS > Pengaturan > Kode Google Search Console**, simpan, lalu klik **Verify** di Google.
 4. Di menu **Sitemaps** Search Console, kirim `wp-sitemap.xml`.
-5. Tulis artikel di **Pojok Ilmu > Tulis baru**. Satu artikel menjawab satu pertanyaan calon peserta, misalnya cara menghitung nilai SKD, dan mencantumkan sumber resminya.
+5. Tulis materi di **Materi > Tulis materi**. Satu materi menjawab satu pertanyaan calon peserta, misalnya cara menghitung nilai SKD, dan mencantumkan sumber resminya.
 6. Judul dan deskripsi Google untuk kategori diubah di **RUANG LULUS > Kategori Ujian**.
 
 Situs di Local tidak bisa ditemukan Google. Peringkat bergantung pada isi, persaingan kata kunci, dan waktu, sehingga tidak ada yang bisa menjaminnya.

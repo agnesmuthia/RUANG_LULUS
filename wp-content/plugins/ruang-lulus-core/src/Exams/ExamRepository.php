@@ -39,33 +39,41 @@ final class ExamRepository
      * Simulasi terbit yang sedang dibuka atau dijadwalkan.
      *
      * @param list<int> $termIds Kosong berarti semua kategori.
+     * @param bool $withDrafts Hanya untuk tim.
      * @return list<object>
      */
-    public static function open(array $termIds = []): array
+    public static function open(array $termIds = [], bool $withDrafts = false): array
     {
         global $wpdb;
 
-        $filter = $termIds === [] ? '' : ' AND term_id IN (' . implode(',', array_fill(0, count($termIds), '%d')) . ')';
+        $statuses = $withDrafts ? "'published', 'draft'" : "'published'";
+        $marks = implode(',', array_fill(0, count($termIds), '%d'));
+        // Halaman subtes atau bidang juga menampilkan simulasi yang memakainya.
+        $filter = $termIds === [] ? '' : " AND (term_id IN ({$marks}) OR id IN (SELECT exam_id FROM %i WHERE term_id IN ({$marks})))";
+        $filterArgs = $termIds === [] ? [] : [...$termIds, Table::ExamSections->name(), ...$termIds];
 
         return self::withSections($wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM %i WHERE status = 'published' AND (ends_at IS NULL OR ends_at > %s){$filter}
+            "SELECT * FROM %i WHERE status IN ({$statuses}) AND (ends_at IS NULL OR ends_at > %s){$filter}
              ORDER BY starts_at IS NULL DESC, starts_at, title",
-            [Table::Exams->name(), Time::now(), ...$termIds],
+            [Table::Exams->name(), Time::now(), ...$filterArgs],
         )));
     }
 
     /**
-     * Simulasi terbit di kategori yang sama yang belum bisa dibuka tingkat ini.
+     * Simulasi terbit dengan ujian dan subtes yang sama yang belum bisa dibuka tingkat ini.
      *
+     * @param list<int> $sectionTerms
      * @return list<object>
      */
-    public static function lockedFor(int $termId, Tier $tier): array
+    public static function lockedFor(int $termId, Tier $tier, array $sectionTerms): array
     {
-        return array_values(array_filter(self::open([$termId]), static fn (object $exam): bool => $exam->packet !== '' && (int) $exam->min_tier > $tier->value));
+        return array_values(array_filter(self::open([$termId]), static fn (object $exam): bool
+            => $exam->packet !== '' && (int) $exam->min_tier > $tier->value
+            && array_intersect($sectionTerms, array_column($exam->sections, 'term_id')) !== []));
     }
 
     /**
-     * Paket yang isinya hanya untuk tingkat lebih tinggi. Soalnya tidak boleh muncul di latihan tingkat ini.
+     * Paket yang seluruh atau separuh isinya hanya untuk tingkat lebih tinggi. Soalnya tidak boleh muncul di latihan tingkat ini.
      *
      * @return list<string>
      */
@@ -74,8 +82,9 @@ final class ExamRepository
         global $wpdb;
 
         return $wpdb->get_col($wpdb->prepare(
-            "SELECT packet FROM %i WHERE packet <> '' AND status <> 'archived' GROUP BY packet HAVING MIN(min_tier) > %d",
+            "SELECT packet FROM %i WHERE packet <> '' AND status <> 'archived' GROUP BY packet HAVING MIN(IF(free_questions > 0, GREATEST(min_tier, %d), min_tier)) > %d",
             Table::Exams->name(),
+            Tier::Premium->value,
             $tier->value,
         ));
     }

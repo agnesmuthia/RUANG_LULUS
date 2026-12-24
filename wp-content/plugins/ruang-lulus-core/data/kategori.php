@@ -21,6 +21,10 @@ $materiSeleksi = [
     'Panduan Tahapan Seleksi',
 ];
 
+// Tahap dan bidang menurut Panduan OSN 2026 dari Pusat Prestasi Nasional.
+$tahapOsn = ['OSN-K', 'OSN-P', 'OSN Nasional'];
+$bidangDasar = ['Matematika', 'IPA', 'IPS'];
+
 return [
     'asn' => [
         'name' => 'Ruang ASN',
@@ -138,6 +142,18 @@ return [
             'IELTS Academic' => [],
             'IELTS General Training' => [],
             'Academic English' => [],
+        ],
+    ],
+    'osn' => [
+        'name' => 'Ruang OSN',
+        'description' => 'Persiapan Olimpiade Sains Nasional untuk SD, SMP, dan SMA, dari tingkat kabupaten sampai nasional.',
+        'children' => [
+            'OSN SD' => [...$tahapOsn, ...$bidangDasar],
+            'OSN SMP' => [...$tahapOsn, ...$bidangDasar],
+            'OSN SMA' => [
+                ...$tahapOsn,
+                'Matematika', 'Fisika', 'Kimia', 'Informatika', 'Biologi', 'Astronomi', 'Ekonomi', 'Kebumian', 'Geografi',
+            ],
         ],
     ],
 ];

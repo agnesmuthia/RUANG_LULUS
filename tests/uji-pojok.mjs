@@ -1,5 +1,5 @@
 /**
- * Pojok Ilmu dan halaman Hubungi kami di browser, pada situs uji yang baru dipasang.
+ * Materi, harga langganan, dan halaman Hubungi kami di browser, pada situs uji yang baru dipasang.
  *
  *   ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=... node tests/uji-pojok.mjs
  */
@@ -27,10 +27,16 @@ await admin.click('#wp-submit');
 await admin.waitForURL('**/wp-admin/**');
 
 await tamu.goto(`${ALAMAT}/pojok-ilmu/`);
-await tamu.getByText('Tulisan pertama sedang disiapkan').waitFor();
+await tamu.waitForURL('**/materi/');
+await tamu.getByRole('heading', { name: 'Materi CPNS sedang disiapkan' }).waitFor();
+await tamu.goto(`${ALAMAT}/pojok-ilmu/rubrik/sejarah/`);
+await tamu.waitForURL('**/materi/');
+const nama = await tamu.locator('.rl-banding h3').allTextContents();
+assert.deepEqual(nama, ['Gratis', 'Premium', 'Pro']);
 await potret(tamu, 'kosong');
+lulus('alamat lama Pojok Ilmu sampai ke halaman Materi');
 
-// Menulis seperti pengelola: judul, isi, rubrik, lalu terbit.
+// Menulis seperti pengelola: judul, isi, batas gratis, ujiannya, lalu terbit.
 await admin.goto(`${ALAMAT}/wp-admin/post-new.php?post_type=rl_ilmu`);
 const kanvas = async () => (await admin.locator('iframe[name="editor-canvas"]').count()) ? admin.frameLocator('iframe[name="editor-canvas"]') : admin;
 await admin.locator('.edit-post-layout, .editor-editor-interface').first().waitFor();
@@ -39,30 +45,50 @@ const tutup = admin.locator('.components-modal__header button').first();
 if (await tutup.count()) await tutup.click();
 const isi = await kanvas();
 await isi.locator('.wp-block-post-title').click();
-await admin.keyboard.type('Tulisan uji sejarah');
+await admin.keyboard.type('Materi uji Pancasila');
 await isi.locator('p.wp-block-paragraph, p[data-type="core/paragraph"]').first().click();
-await admin.keyboard.type('Pembuka tulisan uji.');
+await admin.keyboard.type('Pembuka materi uji.');
 if (GAMBAR) await admin.screenshot({ path: `${GAMBAR}/pojok-editor.png` });
-await admin.getByRole('tab', { name: 'Tulisan', exact: true }).click();
-const rubrik = admin.getByRole('button', { name: 'Rubrik', exact: true });
-if ((await rubrik.getAttribute('aria-expanded')) !== 'true') await rubrik.click();
-await admin.getByRole('checkbox', { name: 'Sejarah' }).check();
+await admin.keyboard.press('Enter');
+await admin.keyboard.type('/more');
+await admin.getByRole('option', { name: 'More', exact: true }).click();
+await admin.keyboard.press('Enter');
+await admin.keyboard.type('Isi rahasia member.');
+await admin.getByRole('tab', { name: 'Materi', exact: true }).click();
+assert.equal(await admin.getByRole('button', { name: 'Rubrik', exact: true }).count(), 0);
+const kategori = admin.getByRole('button', { name: 'Kategori Ujian', exact: true });
+if ((await kategori.getAttribute('aria-expanded')) !== 'true') await kategori.click();
+await admin.getByRole('checkbox', { name: 'Pancasila' }).check();
 await admin.getByRole('button', { name: 'Publish', exact: true }).first().click();
 await admin.locator('.editor-post-publish-panel').getByRole('button', { name: 'Publish', exact: true }).click();
 await admin.locator('.post-publish-panel__postpublish').first().waitFor();
-lulus('tulisan baru terbit lewat editor');
+lulus('materi baru terbit lewat editor');
 
 await tamu.goto(`${ALAMAT}/`);
-await tamu.locator('.rl-nav > ul a', { hasText: 'Pojok Ilmu' }).click();
-await tamu.getByRole('heading', { name: 'Tulisan uji sejarah' }).waitFor();
+await tamu.locator('.rl-nav > ul > li > a', { hasText: /^\s*Materi\s*$/ }).click();
+await tamu.locator('.rl-pilah a', { hasText: 'PPPK' }).click();
+await tamu.getByRole('heading', { name: 'Materi PPPK sedang disiapkan' }).waitFor();
+await tamu.locator('.rl-pilah a', { hasText: 'CPNS' }).click();
+await tamu.locator('.rl-bidang a', { hasText: 'TIU' }).click();
+await tamu.getByRole('heading', { name: 'Materi CPNS TIU sedang disiapkan' }).waitFor();
+// Klik TWK langsung menampilkan isi semua materinya, sebatas bagian gratis.
+await tamu.locator('.rl-bidang a', { hasText: 'TWK' }).click();
+await tamu.locator('.rl-tanda', { hasText: 'Sebagian gratis' }).waitFor();
+await tamu.getByText('Pembuka materi uji.').waitFor();
+await tamu.getByText('Lanjutannya untuk member.').waitFor();
+assert.ok(!(await tamu.content()).includes('Isi rahasia member.'));
 assert.equal(await tamu.locator('meta[name="robots"][content*="noindex"]').count(), 0);
-await tamu.locator('.rl-ilmu-pilih a', { hasText: 'Sejarah' }).click();
-await tamu.waitForURL('**/pojok-ilmu/rubrik/sejarah/');
-await tamu.getByRole('heading', { name: 'Tulisan uji sejarah' }).click();
-await tamu.waitForURL('**/pojok-ilmu/tulisan-uji-sejarah/');
+await tamu.goto(`${ALAMAT}/ruang/asn/cpns/twk/`);
+await tamu.getByText('Pembuka materi uji.').waitFor();
+assert.equal(await tamu.locator('.rl-kartu-ujian').count(), 0);
+assert.ok(!(await tamu.content()).includes('Isi rahasia member.'));
+await admin.goto(`${ALAMAT}/materi/?ujian=cpns&bidang=twk`);
+await admin.getByText('Isi rahasia member.').waitFor();
+await tamu.goto(`${ALAMAT}/pojok-ilmu/materi-uji-pancasila/`);
+assert.ok(!(await tamu.content()).includes('Isi rahasia member.'));
 assert.equal(await tamu.locator('.rl-konten > :is(p, h2):empty:visible').count(), 0);
-await tamu.getByText('Pembuka tulisan uji.').waitFor();
-lulus('menu, rubrik, dan halaman tulisan');
+await tamu.getByText('Pembuka materi uji.').waitFor();
+lulus('menu, pilihan ujian, dan batas gratis materi');
 
 await potret(tamu, 'tulisan');
 
@@ -119,9 +145,25 @@ await admin.getByText('Pesan ditandai selesai.').waitFor();
 assert.equal(await admin.locator('#adminmenu .awaiting-mod', { hasText: '1' }).filter({ visible: true }).count(), 1);
 lulus('daftar pesan di wp-admin');
 
+await admin.goto(`${ALAMAT}/wp-admin/admin.php?page=rl-paket`);
+await admin.getByLabel('Harga Premium bulanan', { exact: true }).fill('40.000');
+await admin.getByLabel('Harga diskon Premium bulanan').fill('50000');
+await admin.getByRole('button', { name: 'Simpan harga' }).click();
+await admin.getByText('harga diskon harus di bawah harga biasa').waitFor();
+await admin.getByLabel('Harga Premium bulanan', { exact: true }).fill('40.000');
+await admin.getByLabel('Harga diskon Premium bulanan').fill('30000');
+await admin.getByRole('button', { name: 'Simpan harga' }).click();
+await admin.getByText('Harga disimpan.').waitFor();
+if (GAMBAR) await admin.screenshot({ path: `${GAMBAR}/pojok-harga.png` });
+await tamu.goto(`${ALAMAT}/`);
+const premium = (await tamu.locator('#paket .is-premium').textContent()).replace(/\s+/g, ' ');
+assert.match(premium, /Rp40\.000 Rp30\.000 per bulan Rp350\.000 per tahun/);
+assert.match(await tamu.locator('#paket .is-pro').textContent(), /Rp59\.000/);
+lulus('harga diubah di wp-admin dan tampil di beranda');
+
 for (const lebar of [320, 390, 1240, 1280]) {
   await tamu.setViewportSize({ width: lebar, height: 800 });
-  for (const alamat of ['/pojok-ilmu/', '/pojok-ilmu/tulisan-uji-sejarah/', '/kontak/']) {
+  for (const alamat of ['/', '/materi/', '/materi/?ujian=akpol', '/pojok-ilmu/materi-uji-pancasila/', '/kontak/']) {
     await tamu.goto(ALAMAT + alamat);
     assert.ok(await tamu.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${alamat} melebar pada ${lebar}`);
   }

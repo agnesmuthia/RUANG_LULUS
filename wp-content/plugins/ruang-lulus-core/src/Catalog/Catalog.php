@@ -27,7 +27,7 @@ final class Catalog
         return self::visible()[$id] ?? null;
     }
 
-    /** @return list<Category> Delapan ruang utama. */
+    /** @return list<Category> Semua ruang utama. */
     public static function rooms(): array
     {
         return self::childrenOf(0);

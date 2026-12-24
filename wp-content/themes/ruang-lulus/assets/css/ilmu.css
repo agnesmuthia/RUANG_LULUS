@@ -1,8 +1,4 @@
-/* Pojok Ilmu: daftar tulisan, rubrik, dan halaman tulisan. */
-.rl-ilmu-pilih { display: flex; flex-wrap: wrap; gap: 8px; }
-.rl-ilmu-pilih a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--rl-garis); border-radius: 99px; font-weight: 600; text-decoration: none; }
-.rl-ilmu-pilih a:hover { border-color: var(--rl-ungu); }
-.rl-ilmu-pilih [aria-current] { background: var(--rl-navy); border-color: var(--rl-navy); color: #fff; }
+/* Materi: kartu, halaman materi, dan pilihan paket. */
 
 .rl .rl-ilmu { display: grid; gap: 32px 24px; margin-top: 32px; }
 .rl-ilmu a { display: grid; gap: 16px; text-decoration: none; }
@@ -10,11 +6,8 @@
 .rl-ilmu a:hover h2 { color: var(--rl-ungu-tua); text-decoration: underline; text-underline-offset: 4px; }
 .rl .rl-ilmu p { margin-top: 8px; font-size: 16px; color: var(--rl-redup); }
 .rl-ilmu small { display: block; margin-top: 10px; font-size: 14px; color: var(--rl-redup); }
-.rl-ilmu-rubrik { font-size: 14px; font-weight: 700; color: var(--rl-ungu-tua); }
 
 .rl-ilmu-gambar { display: grid; place-items: center; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--rl-r-kartu); background: #c9beff; color: var(--rl-navy); }
-.rl-ilmu-gambar.is-sejarah { background: var(--rl-navy); color: var(--rl-toska); }
-.rl-ilmu-gambar.is-fakta-unik { background: var(--rl-toska); }
 .rl-ilmu-gambar svg { width: 72px; }
 
 .rl-ilmu-kepala { max-width: 784px; }
@@ -34,8 +27,78 @@
 @media (min-width: 640px) { .rl .rl-ilmu { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
 @media (min-width: 960px) {
   .rl .rl-ilmu { gap: 48px 32px; }
-  /* Tulisan terbaru tampil melebar di halaman pertama daftar. */
-  body:is(.post-type-archive, .tax-rl_rubrik):not(.paged) .rl-ilmu > li:first-child { grid-column: 1 / -1; }
-  body:is(.post-type-archive, .tax-rl_rubrik):not(.paged) .rl-ilmu > li:first-child a { grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
-  body:is(.post-type-archive, .tax-rl_rubrik):not(.paged) .rl .rl-ilmu > li:first-child h2 { font-size: 36px; line-height: 1.12; }
+}
+
+/* Pilihan bagian: paket soal, materi, dan ujian pada halaman materi */
+.rl-pilah { display: flex; flex-wrap: wrap; gap: 8px; }
+.rl-kepala .rl-pilah { margin-top: 24px; }
+.rl-pilah a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--rl-navy); font-weight: 700; text-decoration: none; }
+.rl-pilah a:hover { background: #fff; }
+.rl-pilah a[aria-current] { background: var(--rl-navy); color: #fff; }
+
+/* Materi per bidang, semuanya dalam satu halaman */
+.rl-bidang { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 24px; border-bottom: 1.5px solid var(--rl-garis); }
+.rl-bidang a { display: inline-flex; align-items: center; min-height: 46px; margin-bottom: -1.5px; border-bottom: 4px solid transparent; font: 700 18px var(--rl-judul); text-decoration: none; }
+.rl-bidang a:hover, .rl-bidang a[aria-current] { border-color: var(--rl-ungu); }
+.rl-materi > .rl-siap { max-width: 860px; }
+.rl .rl-materi > .rl-siap { margin-top: 44px; }
+.rl-pelajaran { max-width: 784px; }
+.rl .rl-pelajaran article { padding: 44px 0; border-bottom: 1.5px solid var(--rl-garis); }
+.rl .rl-pelajaran article > h2 { font-size: clamp(27px, 3.4vw, 36px); line-height: 1.15; text-wrap: balance; }
+.rl .rl-tanda { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 22px; padding: 4px 13px; border-radius: 99px; background: var(--rl-toska); font-weight: 700; font-size: 14px; }
+.rl-tanda.is-sebagian { background: #c9beff; }
+.rl-tanda.is-terkunci { background: var(--rl-navy); color: #fff; }
+.rl-tanda svg { width: 15px; flex: none; }
+.rl .rl-pelajaran .rl-konten h3 { margin-top: 1.5em; font-size: 23px; }
+.rl .rl-pelajaran .rl-konten h4 { margin-top: 1.3em; font: 700 19px/1.3 var(--rl-judul); }
+.rl .rl-pelajaran-kunci { display: flex; align-items: center; gap: 12px; margin-top: 24px; padding: 16px 20px; border-radius: var(--rl-r-kontrol); background: var(--rl-navy); color: #fff; font-weight: 600; }
+.rl-pelajaran-kunci svg { width: 24px; flex: none; color: var(--rl-toska); }
+.rl .rl-pelajaran-kunci a { color: var(--rl-toska); }
+.rl .rl-pelajaran-nanti, .rl .rl-akan { margin-top: 28px; color: var(--rl-redup); font-weight: 600; }
+.rl .rl-judul-materi { margin-top: 56px; }
+.rl .rl-materi-lanjut { margin-top: 40px; }
+
+/* Batas baca untuk pembaca yang bukan member */
+.rl .rl-konten .rl-kunci { margin-top: 40px; padding: 28px; border-radius: 28px; background: var(--rl-navy); color: #fff; }
+.rl .rl-kunci h2 { margin: 0; }
+.rl .rl-kunci p { margin-top: 10px; color: #d5d4f5; }
+.rl .rl-kunci .rl-btn { margin-top: 8px; background: var(--rl-toska); color: var(--rl-navy); }
+.rl .rl-konten pre { padding: 16px 18px; overflow-x: auto; border-radius: 14px; background: var(--rl-ungu-muda); font: 500 14px/1.6 ui-monospace, Menlo, Consolas, monospace; tab-size: 4; }
+.rl .rl-konten table { display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 16px; }
+.rl .rl-konten :is(th, td) { padding: 9px 16px; border: 1.5px solid var(--rl-garis); text-align: left; }
+.rl .rl-konten th { background: var(--rl-ungu-muda); }
+
+/* Perbandingan Gratis, Premium, dan Pro */
+.rl .rl-materi .rl-banding { margin-top: 72px; }
+.rl-banding > div { display: grid; gap: 16px; margin-top: 28px; }
+.rl-banding article { display: flex; flex-direction: column; align-items: flex-start; padding: 28px 24px; border-radius: 28px; background: #e3faf7; }
+.rl-banding article.is-premium { background: var(--rl-navy); color: #fff; }
+.rl-banding article.is-pro { background: var(--rl-ungu-muda); }
+.rl .rl-banding h3 { font-size: clamp(40px, 5vw, 52px); line-height: 1; letter-spacing: -.02em; }
+.rl .rl-banding .is-premium h3 { color: var(--rl-toska); }
+.rl .rl-banding article > p { margin-top: 10px; }
+.rl .rl-banding .rl-banding-harga { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 6px; }
+.rl .rl-banding p + .rl-banding-harga { margin-top: 20px; }
+.rl .rl-banding .rl-banding-harga + .rl-banding-harga { margin-top: 2px; }
+.rl-banding-harga strong { font: 700 32px/1.2 var(--rl-judul); }
+.rl-banding-harga + .rl-banding-harga strong { font-size: 22px; }
+.rl-banding-harga s { opacity: .75; }
+.rl .rl-banding article ul { display: grid; gap: 12px; margin: 22px 0 28px; }
+.rl-banding li { position: relative; padding-left: 30px; line-height: 1.5; }
+.rl-banding li:not(.is-nanti)::before { content: ""; position: absolute; left: 4px; top: 4px; width: 6px; height: 12px; border: solid currentcolor; border-width: 0 3px 3px 0; rotate: 42deg; }
+.rl-banding li.is-nanti::before { content: ""; position: absolute; left: 2px; top: 6px; width: 12px; height: 12px; border: 2px solid currentcolor; border-radius: 50%; }
+.rl-banding li small { display: inline-block; padding: 1px 9px; border: 1.5px solid currentcolor; border-radius: 99px; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.rl-banding .is-premium li::before { color: var(--rl-toska); }
+.rl-banding article > :last-child { margin-top: auto; }
+.rl .rl-banding .rl-banding-tutup { margin-top: auto; padding-top: 14px; font-weight: 700; }
+@media (min-width: 900px) {
+  .rl-banding > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rl-banding article { padding: 36px 30px; }
+}
+.rl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Di HP, daftar ujian digeser ke samping supaya materinya langsung terlihat. Ujian yang dipilih selalu di depan. */
+@media (max-width: 639px) {
+  .rl-materi > .rl-pilah { flex-wrap: nowrap; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; }
+  .rl-materi > .rl-pilah a { flex: none; }
+  .rl-materi > .rl-pilah a[aria-current] { order: -1; }
 }

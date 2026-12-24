@@ -20,14 +20,17 @@ final class QuestionCsv
         $perOption = static fn (string $prefix): array => array_map(static fn (string $l): string => "{$prefix}_{$l}", self::LETTERS);
 
         return [
-            'kode', 'paket', 'kategori', 'topik', 'indikator', 'level', 'pertanyaan', 'gambar',
-            ...$perOption('opsi'), ...$perOption('gambar'), ...$perOption('skor'),
-            'pembahasan', 'tahun_acuan', 'sumber_nama', 'sumber_url', 'catatan_sumber', 'status',
+            'kode', 'paket', 'kategori', 'topik', 'indikator', 'level', 'tipe', 'pertanyaan', 'gambar',
+            ...$perOption('opsi'), ...$perOption('gambar'), ...$perOption('skor'), 'kunci_isian',
+            'pembahasan', 'tahun_acuan', 'sumber_nama', 'sumber_url', 'catatan_sumber', 'label_asal', 'status',
         ];
     }
 
-    /** @return array<int, array<string, string>> Kunci larik adalah nomor baris di file, mulai dari 2. */
-    public static function parse(string $contents): array
+    /**
+     * @param list<string> $required Kolom yang harus ada.
+     * @return array<int, array<string, string>> Kunci larik adalah nomor baris di file, mulai dari 2.
+     */
+    public static function parse(string $contents, array $required = self::REQUIRED): array
     {
         $contents = (string) preg_replace('/^\xEF\xBB\xBF/', '', $contents);
 
@@ -47,7 +50,7 @@ final class QuestionCsv
             static fn (?string $name): string => strtolower(trim((string) $name)),
             fgetcsv($stream, null, $separator, '"', '') ?: [],
         );
-        $missing = array_diff(self::REQUIRED, $header);
+        $missing = array_diff($required, $header);
 
         if ($missing !== []) {
             throw new RuntimeException('Kolom wajib tidak ada: ' . implode(', ', $missing) . '.');
@@ -134,7 +137,8 @@ final class QuestionCsv
     /** @return list<string> */
     private static function row(object $question): array
     {
-        $option = static fn (int $index): ?object => $question->options[$index] ?? null;
+        $isShort = $question->type === ShortAnswer::TYPE;
+        $option = static fn (int $index): ?object => $isShort ? null : $question->options[$index] ?? null;
         $indexes = array_keys(self::LETTERS);
 
         return array_map(strval(...), [
@@ -144,16 +148,19 @@ final class QuestionCsv
             $question->topic,
             $question->indicator,
             $question->level,
+            $isShort ? 'isian' : 'pilihan',
             $question->body,
             QuestionImages::fileName((int) $question->image_id),
             ...array_map(static fn (int $i): string => $option($i)->body ?? '', $indexes),
             ...array_map(static fn (int $i): string => QuestionImages::fileName((int) ($option($i)->image_id ?? 0)), $indexes),
-            ...array_map(static fn (int $i): string => $option($i)->weight ?? '', $indexes),
+            ...array_map(static fn (int $i): string => $isShort && $i === 0 ? $question->options[0]->weight : $option($i)->weight ?? '', $indexes),
+            $isShort ? implode('|', array_column($question->options, 'body')) : '',
             $question->explanation,
             $question->reference_year ?? '',
             $question->source_name,
             $question->source_url,
             $question->source_note,
+            $question->origin,
             $question->status,
         ]);
     }

@@ -88,18 +88,17 @@ final class AttemptRepository
         return $items;
     }
 
-    public static function answeredOption(int $attemptId, int $questionId): ?int
+    /** Jawaban yang sudah diisi siswa, atau null bila soalnya masih kosong. */
+    public static function answered(int $attemptId, int $questionId): ?object
     {
         global $wpdb;
 
-        $option = $wpdb->get_var($wpdb->prepare(
-            'SELECT option_id FROM %i WHERE attempt_id = %d AND question_id = %d',
+        return $wpdb->get_row($wpdb->prepare(
+            'SELECT * FROM %i WHERE attempt_id = %d AND question_id = %d AND answered_at IS NOT NULL',
             Table::AttemptAnswers->name(),
             $attemptId,
             $questionId,
         ));
-
-        return $option === null ? null : (int) $option;
     }
 
     /** @return array<int, object{score: string, max_score: string, correct: string, graded: string, answered: string, total: string}> */
@@ -109,7 +108,7 @@ final class AttemptRepository
 
         $rows = $wpdb->get_results($wpdb->prepare(
             'SELECT a.section_term_id, SUM(a.score) AS score, SUM(m.best) AS max_score, SUM(a.is_correct = 1) AS correct,
-                    COUNT(a.is_correct) AS graded, COUNT(a.option_id) AS answered, COUNT(*) AS total
+                    COUNT(a.is_correct) AS graded, COUNT(a.answered_at) AS answered, COUNT(*) AS total
              FROM %i a INNER JOIN (SELECT question_id, MAX(weight) AS best FROM %i GROUP BY question_id) m ON m.question_id = a.question_id
              WHERE a.attempt_id = %d GROUP BY a.section_term_id',
             Table::AttemptAnswers->name(),

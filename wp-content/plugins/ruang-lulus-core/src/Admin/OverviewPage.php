@@ -35,6 +35,7 @@ final class OverviewPage
         'question_published' => 'Soal diterbitkan',
         'question_needs_update' => 'Soal ditandai perlu diperbarui',
         'question_archived' => 'Soal diarsipkan',
+        'lessons_imported' => 'Materi diimpor',
         'exam_saved' => 'Simulasi disimpan',
     ];
 

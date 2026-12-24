@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace RuangLulus\Core\Questions;
 
-use PclZip;
 use RuangLulus\Core\Support\AuditLog;
+use RuangLulus\Core\Support\ZipReader;
 use RuntimeException;
 
 /** Impor bank soal. Bila ada satu baris yang salah, tidak ada soal yang disimpan. */
 final class QuestionImporter
 {
     private const int MAX_ROWS = 2000;
-    private const int MAX_UNPACKED = 60 * MB_IN_BYTES;
 
     /** @var list<string> */
     private array $errors = [];
@@ -34,7 +33,7 @@ final class QuestionImporter
         $result = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []];
 
         try {
-            [$csv, $images] = $isZip ? self::unpack($file) : [(string) file_get_contents($file), []];
+            [$csv, $images] = $isZip ? ZipReader::csvWithFiles($file, QuestionImages::EXTENSIONS) : [(string) file_get_contents($file), []];
             $rows = QuestionCsv::parse($csv);
 
             if ($rows === []) {
@@ -131,7 +130,13 @@ final class QuestionImporter
      */
     private function toInput(array $row, callable $imageId): array
     {
-        return (isset($row['paket']) ? ['packet' => $row['paket']] : []) + [
+        // Kolom yang tidak ada di file dibiarkan seperti yang sudah tersimpan.
+        $optional = array_filter(['packet' => $row['paket'] ?? null, 'origin' => $row['label_asal'] ?? null], static fn (?string $value): bool => $value !== null);
+
+        return $optional + [
+            'type' => $row['tipe'] ?? '',
+            'answers' => $row['kunci_isian'] ?? '',
+            'points' => $row['skor_a'],
             'code' => $row['kode'],
             'term_id' => QuestionCsv::termIdFromPath($row['kategori']),
             'topic' => $row['topik'] ?? '',
@@ -172,54 +177,5 @@ final class QuestionImporter
         return $this->imageIds[$name] ??= isset($this->images[$name])
             ? QuestionImages::store($name, $this->images[$name])
             : QuestionImages::findByName($name);
-    }
-
-    /**
-     * ZIP dibaca di memori, jadi tidak ada file dari dalamnya yang ditulis ke folder situs.
-     *
-     * @return array{string, array<string, string>}
-     */
-    private static function unpack(string $file): array
-    {
-        require_once ABSPATH . 'wp-admin/includes/class-pclzip.php';
-
-        $zip = new PclZip($file);
-        $entries = $zip->listContent();
-
-        if (! is_array($entries)) {
-            throw new RuntimeException('File ZIP tidak bisa dibuka.');
-        }
-
-        $wanted = [];
-        $total = 0;
-
-        foreach ($entries as $entry) {
-            $extension = strtolower(pathinfo($entry['filename'], PATHINFO_EXTENSION));
-            $isJunk = $entry['folder'] || str_starts_with($entry['filename'], '__MACOSX/') || str_starts_with(basename($entry['filename']), '.');
-
-            if (! $isJunk && in_array($extension, ['csv', ...QuestionImages::EXTENSIONS], true)) {
-                $wanted[] = $entry['index'];
-                $total += $entry['size'];
-            }
-        }
-
-        if ($total > self::MAX_UNPACKED) {
-            throw new RuntimeException('Isi ZIP terlalu besar. Bagi menjadi beberapa file.');
-        }
-
-        $files = $wanted === [] ? [] : $zip->extract(PCLZIP_OPT_BY_INDEX, implode(',', $wanted), PCLZIP_OPT_EXTRACT_AS_STRING);
-        $csv = [];
-        $images = [];
-
-        foreach (is_array($files) ? $files : [] as $entry) {
-            $name = basename($entry['filename']);
-            str_ends_with(strtolower($name), '.csv') ? $csv[] = $entry['content'] : $images[$name] = $entry['content'];
-        }
-
-        if (count($csv) !== 1) {
-            throw new RuntimeException('ZIP harus berisi tepat satu file CSV. Ditemukan ' . count($csv) . '.');
-        }
-
-        return [$csv[0], $images];
     }
 }

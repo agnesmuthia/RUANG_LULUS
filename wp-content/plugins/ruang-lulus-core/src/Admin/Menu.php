@@ -7,6 +7,7 @@ namespace RuangLulus\Core\Admin;
 use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Contact\MessageRepository;
+use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Support\Settings;
 
 /** Menu "RUANG LULUS" di wp-admin. Setiap submenu punya izin sendiri. */
@@ -35,8 +36,11 @@ final class Menu
         add_action('admin_post_rl_revoke', MembersPage::revoke(...));
         add_action('admin_post_rl_question_save', QuestionsPage::save(...));
         add_action('admin_post_rl_question_review', ReviewPage::handle(...));
+        add_action('admin_post_rl_packet_publish', ReviewPage::publishPacket(...));
         add_action('admin_post_rl_question_import', ImportPage::handle(...));
         add_action('admin_post_rl_question_template', ImportPage::template(...));
+        add_action('admin_post_rl_lesson_import', LessonImportPage::handle(...));
+        add_action('admin_post_rl_plans', PlansPage::save(...));
         add_action('admin_post_rl_message', MessagesPage::handle(...));
         add_action('admin_post_rl_exam_save', ExamsPage::save(...));
     }
@@ -72,9 +76,12 @@ final class Menu
             ['rl-simulasi', 'Simulasi', Capability::ManageQuestions->value, ExamsPage::render(...)],
             ['rl-sumber', 'Sumber Resmi', Capability::ManageSources->value, SourcesPage::render(...)],
             ['rl-anggota', 'Siswa', Capability::ViewMembers->value, MembersPage::render(...)],
+            ['rl-paket', 'Paket Langganan', Capability::ManageSettings->value, PlansPage::render(...)],
             ['rl-pesan', 'Pesan Masuk', Capability::ViewMembers->value, MessagesPage::render(...)],
             ['rl-pengaturan', 'Pengaturan', Capability::ManageSettings->value, SettingsPage::render(...)],
         ];
+
+        add_submenu_page('edit.php?post_type=' . Article::NAME, 'Impor Materi', 'Impor materi', Capability::ManageQuestions->value, LessonImportPage::SLUG, LessonImportPage::render(...));
 
         $open = Capability::ViewMembers->allowed() ? MessageRepository::countOpen() : 0;
 

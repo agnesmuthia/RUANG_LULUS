@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 4;
+    public const int VERSION = 5;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -73,6 +73,7 @@ source_id bigint(20) unsigned DEFAULT NULL,
 source_name varchar(255) NOT NULL DEFAULT '',
 source_url varchar(500) NOT NULL DEFAULT '',
 source_note varchar(255) NOT NULL DEFAULT '',
+origin varchar(190) NOT NULL DEFAULT '',
 status varchar(20) NOT NULL DEFAULT 'draft',
 created_by bigint(20) unsigned NOT NULL DEFAULT 0,
 verified_by bigint(20) unsigned DEFAULT NULL,
@@ -111,6 +112,7 @@ description text NOT NULL,
 duration_minutes smallint(5) unsigned NOT NULL,
 packet varchar(40) NOT NULL DEFAULT '',
 min_tier tinyint(3) unsigned NOT NULL DEFAULT 0,
+free_questions smallint(5) unsigned NOT NULL DEFAULT 0,
 shuffle_questions tinyint(1) NOT NULL DEFAULT 1,
 shuffle_options tinyint(1) NOT NULL DEFAULT 1,
 reference_year smallint(5) unsigned DEFAULT NULL,
@@ -140,6 +142,7 @@ exam_id bigint(20) unsigned DEFAULT NULL,
 term_id bigint(20) unsigned NOT NULL,
 status varchar(20) NOT NULL DEFAULT 'running',
 question_count smallint(5) unsigned NOT NULL DEFAULT 0,
+open_count smallint(5) unsigned DEFAULT NULL,
 is_preview tinyint(1) NOT NULL DEFAULT 0,
 snapshot text DEFAULT NULL,
 score decimal(8,2) DEFAULT NULL,
@@ -158,6 +161,7 @@ section_term_id bigint(20) unsigned NOT NULL DEFAULT 0,
 position smallint(5) unsigned NOT NULL,
 option_order varchar(255) NOT NULL DEFAULT '',
 option_id bigint(20) unsigned DEFAULT NULL,
+response varchar(190) NOT NULL DEFAULT '',
 is_doubtful tinyint(1) NOT NULL DEFAULT 0,
 is_correct tinyint(1) DEFAULT NULL,
 score smallint(6) DEFAULT NULL,

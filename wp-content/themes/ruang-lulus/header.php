@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $menu = rl_theme_header_menu();
 // Halaman umum tetap ada di menu HP dan di kaki situs.
-$general = has_nav_menu('utama') ? [] : array_filter(rl_theme_menu(), static fn (array $item): bool => ! in_array($item[0], ['Simulasi', 'Pojok Ilmu'], true));
+$general = has_nav_menu('utama') ? [] : array_filter(rl_theme_menu(), static fn (array $item): bool => ! in_array($item[0], ['Simulasi', 'Materi'], true));
 $account = is_user_logged_in() ? ['Dasbor', rl_url('dasbor')] : ['Masuk', rl_url('masuk')];
 ?>
 <!doctype html>

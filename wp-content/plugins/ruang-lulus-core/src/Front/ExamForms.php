@@ -62,6 +62,7 @@ final class ExamForms
         if (Pages::is('ujian')) {
             AttemptService::finishOverdue(get_current_user_id());
             $attempt = self::current();
+            $attempt === null || AttemptService::unlock($attempt);
 
             if ($attempt === null) {
                 self::go(Pages::url('simulasi'));
@@ -84,14 +85,16 @@ final class ExamForms
         // Formulir ikut membawa semua jawaban, jadi simulasi tetap bisa dikirim tanpa JavaScript.
         if ($attempt->exam_id !== null && $attempt->status === 'running') {
             $chosen = array_map(absint(...), (array) ($_POST['jawaban'] ?? []));
+            $written = array_filter((array) wp_unslash($_POST['isian'] ?? []), is_string(...));
             $doubtful = (array) ($_POST['ragu'] ?? []);
             $answers = [];
 
-            foreach (array_unique([...array_keys($chosen), ...array_keys($doubtful)]) as $questionId) {
+            foreach (array_unique([...array_keys($chosen), ...array_keys($written), ...array_keys($doubtful)]) as $questionId) {
                 $answers[] = [
                     'soal' => absint($questionId),
                     'opsi' => $chosen[$questionId] ?? null,
                     'ragu' => isset($doubtful[$questionId]),
+                    'isian' => $written[$questionId] ?? null,
                 ];
             }
 

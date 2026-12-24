@@ -20,6 +20,12 @@ enum Tier: int
         };
     }
 
+    /** Premium berlaku untuk satu ujian, Pro untuk semuanya. */
+    public function coversAllExams(): bool
+    {
+        return $this === self::Pro;
+    }
+
     public function covers(self $required): bool
     {
         return $this->value >= $required->value;

@@ -10,6 +10,7 @@ use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Knowledge\Recommendations;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
+use RuangLulus\Core\Questions\ShortAnswer;
 use RuangLulus\Core\Support\Time;
 
 defined('ABSPATH') || exit;
@@ -26,9 +27,9 @@ $materials = [];
 
 foreach ($items as $index => ['answer' => $answer, 'question' => $question]) {
     $chosen = $answer->option_id === null ? null : (int) $answer->option_id;
-    $feedback = AttemptApi::feedback($question, $chosen);
+    $feedback = AttemptApi::feedback($question, $answer);
     $state = match (true) {
-        $chosen === null => 'kosong',
+        $answer->answered_at === null => 'kosong',
         $feedback['benar'] => 'benar',
         $feedback['berbobot'] => 'sebagian',
         default => 'salah',
@@ -140,7 +141,7 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
     <?php if ($articles !== []) : ?>
         <section class="rl-rapor-ilmu">
             <h2>Pelajari setelah ini</h2>
-            <p>Bacaan dari Pojok Ilmu untuk materi ujian ini, mulai dari yang nilaimu paling rendah.</p>
+            <p>Materi untuk ujian ini, mulai dari yang nilaimu paling rendah.</p>
             <ul class="rl-kartu-ujian">
                 <?php foreach ($articles as $article) : ?>
                     <li>
@@ -154,7 +155,21 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
         </section>
     <?php endif; ?>
 
-    <?php if ($locked !== []) : ?>
+    <?php if ($attempt->open_count !== null) : ?>
+        <?php $rest = ($attempt->snapshot['total'] ?? count($rows)) - count($rows); ?>
+        <section class="rl-tawaran">
+            <h2><?php echo esc_html("Paket ini masih punya {$rest} soal lagi"); ?></h2>
+            <p>Yang baru kamu kerjakan adalah bagian gratisnya, <?php echo esc_html(count($rows) . ' dari ' . (count($rows) + $rest)); ?> soal. Sebagai member, kamu mengerjakan paket ini utuh dengan waktu penuh, jadi nilainya lebih dekat dengan kesiapanmu yang sebenarnya.</p>
+            <ul>
+                <li>Semua soal di paket ini terbuka, lengkap dengan pembahasannya</li>
+                <?php if ($locked !== []) : ?>
+                    <li><?php echo esc_html(count($locked) . ' paket lain dengan soal berbeda ikut terbuka'); ?></li>
+                <?php endif; ?>
+                <li>Bisa diulang tanpa batas mingguan</li>
+            </ul>
+            <p><small>Pembelian member belum dibuka. Kami tidak menjanjikan kelulusan, karena hasil akhirnya bergantung pada persiapanmu.</small></p>
+        </section>
+    <?php elseif ($locked !== []) : ?>
         <?php
         $gaps = [];
 
@@ -214,8 +229,17 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                     </em>
                 </summary>
                 <div class="rl-bahas-isi">
+                    <?php if ($question->origin !== '') : ?>
+                        <p class="rl-asal"><?php echo esc_html($question->origin); ?></p>
+                    <?php endif; ?>
                     <div><?php echo wp_kses_post(QuestionHtml::display($question->body)); ?></div>
                     <?php echo QuestionImages::tag($question->image_id, 'Gambar soal', 'rl-ujian-gambar'); ?>
+                    <?php if ($question->type === ShortAnswer::TYPE) : ?>
+                        <dl class="rl-bahas-isian">
+                            <div><dt>Jawabanmu</dt><dd><?php echo esc_html($feedback['isian'] !== '' ? $feedback['isian'] : 'Kosong'); ?></dd></div>
+                            <div><dt>Kunci</dt><dd><?php echo esc_html($feedback['kunci']); ?></dd></div>
+                        </dl>
+                    <?php else : ?>
                     <ol class="rl-bahas-opsi">
                         <?php foreach ($question->options as $option) : ?>
                             <?php
@@ -234,6 +258,7 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                             </li>
                         <?php endforeach; ?>
                     </ol>
+                    <?php endif; ?>
                     <?php if ($isFull && $feedback['pembahasan'] !== '') : ?>
                         <div class="rl-bahas-urai"><?php echo wp_kses_post($feedback['pembahasan']); ?></div>
                         <?php if ($feedback['sumber'] !== '') : ?>

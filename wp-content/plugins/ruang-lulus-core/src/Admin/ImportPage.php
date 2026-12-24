@@ -31,7 +31,7 @@ final class ImportPage
             <p>Baris pertama berisi nama kolom. Cara termudah: <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=rl_question_template'), 'rl_question_template')); ?>">unduh contoh kosong</a>, lalu isi di Excel atau Google Sheets.</p>
             <p><code><?php echo esc_html(implode(', ', QuestionCsv::columns())); ?></code></p>
             <ul class="ul-disc">
-                <li>kategori memakai alamat kategori, misalnya <code>asn/cpns/twk</code>.</li>
+                <li>kategori memakai alamat kategori, misalnya <code>asn/cpns/twk</code> atau <code>osn/osn-sma</code>.</li>
                 <li>level diisi beginner, intermediate, advanced, atau expert.</li>
                 <li>Bila ada satu baris yang salah, tidak ada soal yang masuk. Perbaiki lalu impor ulang.</li>
             </ul>

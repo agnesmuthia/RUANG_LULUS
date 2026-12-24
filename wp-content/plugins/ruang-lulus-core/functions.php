@@ -7,9 +7,15 @@ declare(strict_types=1);
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Catalog\CategorySeo;
+use RuangLulus\Core\Catalog\CategoryTaxonomy;
+use RuangLulus\Core\Catalog\Olympiad;
+use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\Shortcodes;
+use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Knowledge\Article;
+use RuangLulus\Core\Knowledge\Lessons;
+use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Sources\SourceRepository;
 use RuangLulus\Core\Support\Settings;
 
@@ -71,32 +77,75 @@ function rl_practice_html(Category $category): string
     return Shortcodes::exams($category->id);
 }
 
-/** Alamat halaman depan Pojok Ilmu. */
+/** Perbandingan akun gratis dan member. */
+function rl_plans_html(): string
+{
+    return View::render('pilihan-paket');
+}
+
+/** Alamat halaman Materi. */
 function rl_knowledge_url(): string
 {
     return Article::url();
 }
 
-/** Benar pada halaman depan Pojok Ilmu, rubriknya, dan setiap tulisannya. */
+/** Benar pada halaman Materi dan setiap materinya. */
 function rl_is_knowledge(): bool
 {
-    return Article::isListing() || is_singular(Article::NAME);
+    return Pages::is('materi') || is_singular(Article::NAME);
 }
 
-/** @return list<WP_Term> Rubrik yang sudah punya tulisan terbit. */
-function rl_rubrics(): array
+/** @return list<Category> Jenjang OSN: SD, SMP, dan SMA. */
+function rl_olympiad_levels(): array
 {
-    $terms = get_terms(['taxonomy' => Article::RUBRIC, 'orderby' => 'term_id']);
-
-    return is_array($terms) ? $terms : [];
+    return Olympiad::levels();
 }
 
-/** Rubrik pertama sebuah tulisan. */
-function rl_rubric_of(?WP_Post $post = null): ?WP_Term
+function rl_is_olympiad(Category $category): bool
 {
-    $terms = get_the_terms($post ?? get_post(), Article::RUBRIC);
+    return Olympiad::includes($category);
+}
 
-    return is_array($terms) ? $terms[0] : null;
+/** Tahap seleksi seperti OSN-K, bukan bidang lomba seperti Informatika. */
+function rl_is_olympiad_stage(Category $category): bool
+{
+    return Olympiad::isStage($category);
+}
+
+/** Ujian tempat tulisan yang sedang dibuka dikelompokkan, misalnya CPNS. */
+function rl_lesson_exam(): ?Category
+{
+    foreach (get_the_terms(get_post(), CategoryTaxonomy::NAME) ?: [] as $term) {
+        $exam = Lessons::examOf($term->term_id);
+
+        if ($exam !== null) {
+            return $exam;
+        }
+    }
+
+    return null;
+}
+
+/** Halaman materi untuk kategori ini. Untuk TWK dan isinya, yang terbuka adalah bagian TWK. */
+function rl_lessons_url(Category $category): string
+{
+    $path = [...Catalog::ancestorsOf($category), $category];
+
+    return add_query_arg(array_filter(['ujian' => $path[1]->slug ?? '', 'bidang' => $path[2]->slug ?? '']), Pages::url('materi'));
+}
+
+/** Semua materi satu bidang, misalnya TWK, atau teks kosong bila belum ada yang terbit. */
+function rl_lessons_html(Category $category): string
+{
+    $data = Lessons::under($category);
+
+    return $data['lessons'] === [] ? '' : View::render('materi-isi', $data);
+}
+
+/** Benar bila ujian ini sudah punya simulasi, termasuk yang masih draf. */
+function rl_has_exams(Category $category): bool
+{
+    return ExamRepository::open(QuestionRepository::termTree($category->id), withDrafts: true) !== [];
 }
 
 function rl_setting(string $key): mixed

@@ -23,6 +23,7 @@ final class Pages
         'simulasi' => ['Simulasi dan latihan', '[rl_simulasi]', 'publish'],
         'ujian' => ['Ujian', '[rl_ujian]', 'publish'],
         'hasil' => ['Hasil', '[rl_hasil]', 'publish'],
+        'materi' => ['Materi', '[rl_materi]', 'publish'],
         'kontak' => ['Hubungi kami', '[rl_kontak]', 'publish'],
         'daftar' => ['Daftar', '[rl_daftar]', 'publish'],
         'masuk' => ['Masuk', '[rl_masuk]', 'publish'],
@@ -37,8 +38,9 @@ final class Pages
 
     /** Kalimat pembuka di bawah judul, diedit lewat panel Kutipan pada editor halaman. */
     private const array EXCERPTS = [
-        'ruang' => 'Cari ujianmu, atau masuk lewat salah satu dari delapan ruang di bawah ini.',
+        'ruang' => 'Cari ujianmu, atau masuk lewat salah satu ruang di bawah ini.',
         'simulasi' => 'Kerjakan simulasi CAT CPNS dengan waktu sungguhan, atau kuatkan satu materi TWK, TIU, dan TKP lewat latihan singkat dengan pembahasan.',
+        'materi' => 'Pelajari dulu sebelum mengerjakan soal. Materinya disusun per ujian dan per bidang, dari yang paling dasar.',
         'tentang' => 'Ruang Lulus adalah tempat latihan untuk CPNS, TKA, UTBK, beasiswa, dan ujian lain di Indonesia. Halaman ini menjelaskan kenapa kami membuatnya.',
     ];
 
@@ -81,6 +83,13 @@ final class Pages
         }
 
         update_option(self::OPTION, $pages);
+
+        // Jumlah ruang bertambah, jadi kalimat bawaan lama diganti selama belum diedit admin.
+        $rooms = get_post($pages['ruang']);
+
+        if ($rooms?->post_excerpt === 'Cari ujianmu, atau masuk lewat salah satu dari delapan ruang di bawah ini.') {
+            wp_update_post(['ID' => $rooms->ID, 'post_excerpt' => self::EXCERPTS['ruang']]);
+        }
 
         // Instalasi WordPress baru sudah menunjuk draf bawaan berbahasa Inggris, jadi diganti selama belum terbit.
         if (get_privacy_policy_url() === '') {

@@ -33,12 +33,14 @@ const mulai = ({ sesi, api, nonce, sisa, latihan }) => {
   };
 
   const terpilih = (kotak) => kotak.querySelector('input[type="radio"]:checked');
+  const tertulis = (kotak) => kotak.querySelector('.rl-ujian-isian input')?.value.trim() ?? '';
+  const terisi = (kotak) => (latihan ? 'terkunci' in kotak.dataset : terpilih(kotak) !== null || tertulis(kotak) !== '');
   const ragu = (kotak) => kotak.querySelector('.rl-ujian-ragu input')?.checked ?? false;
 
   const perbaruiNomor = (kotak) => {
     const tautan = nomor.get(kotak.dataset.soal);
     // Latihan baru dihitung terjawab setelah diperiksa.
-    const dijawab = latihan ? 'terkunci' in kotak.dataset : terpilih(kotak) !== null;
+    const dijawab = terisi(kotak);
     tautan.classList.toggle('is-dijawab', dijawab);
     tautan.classList.toggle('is-ragu', ragu(kotak));
     tautan.setAttribute('aria-label', [
@@ -59,6 +61,8 @@ const mulai = ({ sesi, api, nonce, sisa, latihan }) => {
     });
     mundur.disabled = aktif === 0;
     maju.disabled = aktif === soal.length - 1;
+    const lanjutan = cari('[data-lanjutan]');
+    if (lanjutan) lanjutan.hidden = aktif !== soal.length - 1;
     if (!latihan) cari('[data-subtes]').textContent = soal[aktif].dataset.subtesSoal;
     tutupPanel();
 
@@ -80,12 +84,12 @@ const mulai = ({ sesi, api, nonce, sisa, latihan }) => {
 
   const kumpulkan = latihan
     ? pasangLatihan({ soal, kirim, umumkan, perbaruiNomor })
-    : pasangSimulasi({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, terpilih, ragu });
+    : pasangSimulasi({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, terpilih, tertulis, ragu });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const { dijawab, ditandai } = {
-      dijawab: soal.filter((k) => (latihan ? 'terkunci' in k.dataset : terpilih(k))).length,
+      dijawab: soal.filter(terisi).length,
       ditandai: soal.filter(ragu).length,
     };
     const kosong = soal.length - dijawab;
@@ -107,13 +111,13 @@ const mulai = ({ sesi, api, nonce, sisa, latihan }) => {
   addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
   soal.forEach(perbaruiNomor);
-  const belum = soal.findIndex((k) => !(latihan ? 'terkunci' in k.dataset : terpilih(k)));
+  const belum = soal.findIndex((k) => !terisi(k));
   form.classList.add('is-siap');
   tampilkan(belum === -1 ? 0 : belum, false);
 };
 
 /** Menyimpan setiap perubahan ke server. Selama internet putus, jawaban dititipkan di perangkat ini. */
-const pasangSimulasi = ({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, terpilih, ragu }) => {
+const pasangSimulasi = ({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, terpilih, tertulis, ragu }) => {
   const kunci = `rl-ujian-${sesi}`;
   const waktu = form.querySelector('[data-waktu]');
   let antrean = {};
@@ -177,7 +181,7 @@ const pasangSimulasi = ({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, terpi
   };
 
   const catat = (kotak) => {
-    antrean[kotak.dataset.soal] = { opsi: Number(terpilih(kotak)?.value ?? 0) || null, ragu: ragu(kotak) };
+    antrean[kotak.dataset.soal] = { opsi: Number(terpilih(kotak)?.value ?? 0) || null, ragu: ragu(kotak), isian: tertulis(kotak) };
     titip();
     perbaruiNomor(kotak);
     clearTimeout(jeda);
@@ -195,10 +199,13 @@ const pasangSimulasi = ({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, terpi
 
     if (titipan) {
       const pilihan = kotak.querySelector(`input[type="radio"][value="${Number(titipan.opsi)}"]`);
+      const isian = kotak.querySelector('.rl-ujian-isian input');
       if (pilihan) pilihan.checked = true;
+      if (isian) isian.value = titipan.isian ?? '';
       kotak.querySelector('.rl-ujian-ragu input').checked = titipan.ragu;
     }
-    kotak.addEventListener('change', () => catat(kotak));
+    // Isian dicatat sejak diketik, supaya tidak hilang bila halaman tertutup sebelum pindah kolom.
+    kotak.addEventListener('input', () => catat(kotak));
   }
 
   const detak = () => {
@@ -243,13 +250,21 @@ const pasangLatihan = ({ soal, kirim, umumkan, perbaruiNomor }) => {
     const uraian = elemen('div');
     // Sudah disaring server lewat QuestionHtml, hanya berisi format teks sederhana.
     uraian.innerHTML = hasil.pembahasan;
-    wadahBahas.replaceChildren(elemen('h3', judul), uraian);
+    const judulBahas = elemen('h3', judul);
+    wadahBahas.replaceChildren(judulBahas, uraian);
 
     if (hasil.sumber) {
       const sumber = elemen('p', 'Sumber: ', 'rl-bahas-sumber');
       const tautan = hasil.tautan ? Object.assign(elemen('a', hasil.sumber), { href: hasil.tautan, target: '_blank', rel: 'noopener' }) : hasil.sumber;
       sumber.append(tautan);
       wadahBahas.append(sumber);
+    }
+
+    const isian = kotak.querySelector('.rl-ujian-isian input');
+    if (isian) {
+      isian.value = hasil.isian;
+      isian.disabled = true;
+      judulBahas.after(elemen('p', `Kunci: ${hasil.kunci}`, 'rl-bahas-kunci'));
     }
 
     for (const label of kotak.querySelectorAll('[data-opsi]')) {
@@ -275,14 +290,22 @@ const pasangLatihan = ({ soal, kirim, umumkan, perbaruiNomor }) => {
 
     if (tersimpan) bukaPembahasan(kotak, JSON.parse(tersimpan.dataset.hasil));
 
-    kotak.addEventListener('change', () => { tombol.disabled = false; });
+    const isian = kotak.querySelector('.rl-ujian-isian input');
+    kotak.addEventListener('input', () => { tombol.disabled = isian?.value.trim() === ''; });
+    // Enter memeriksa jawaban, bukan mengumpulkan seluruh latihan.
+    isian?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      tombol.click();
+    });
     tombol.addEventListener('click', async () => {
       tombol.disabled = true;
 
       try {
         const hasil = await kirim('periksa', {
           soal: Number(kotak.dataset.soal),
-          opsi: Number(kotak.querySelector('input:checked').value),
+          opsi: Number(kotak.querySelector('input:checked')?.value ?? 0),
+          isian: isian?.value ?? '',
         });
         umumkan(hasil.kuota === 0 ? 'Kuota latihan gratis hari ini sudah habis. Kamu masih bisa membaca pembahasan soal yang sudah dijawab.' : '');
         bukaPembahasan(kotak, hasil);

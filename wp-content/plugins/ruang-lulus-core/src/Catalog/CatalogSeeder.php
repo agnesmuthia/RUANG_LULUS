@@ -11,6 +11,18 @@ final class CatalogSeeder
 
     /** Kalimat pembuka halaman yang dibuka lebih dulu. Juga menjadi deskripsinya di Google. */
     private const array DESCRIPTIONS = [
+        'osn/osn-sd' => 'Persiapan Olimpiade Sains Nasional jenjang SD, dari tingkat kabupaten sampai nasional.',
+        'osn/osn-smp' => 'Persiapan Olimpiade Sains Nasional jenjang SMP, dari tingkat kabupaten sampai nasional.',
+        'osn/osn-sma' => 'Persiapan Olimpiade Sains Nasional jenjang SMA, dari tingkat kabupaten sampai nasional.',
+        'osn/osn-sd/osn-k' => 'Olimpiade Sains Nasional tingkat kabupaten dan kota untuk jenjang SD.',
+        'osn/osn-sd/osn-p' => 'Olimpiade Sains Nasional tingkat provinsi untuk jenjang SD.',
+        'osn/osn-sd/osn-nasional' => 'Olimpiade Sains Nasional tingkat nasional untuk jenjang SD.',
+        'osn/osn-smp/osn-k' => 'Olimpiade Sains Nasional tingkat kabupaten dan kota untuk jenjang SMP.',
+        'osn/osn-smp/osn-p' => 'Olimpiade Sains Nasional tingkat provinsi untuk jenjang SMP.',
+        'osn/osn-smp/osn-nasional' => 'Olimpiade Sains Nasional tingkat nasional untuk jenjang SMP.',
+        'osn/osn-sma/osn-k' => 'Olimpiade Sains Nasional tingkat kabupaten dan kota untuk jenjang SMA.',
+        'osn/osn-sma/osn-p' => 'Olimpiade Sains Nasional tingkat provinsi untuk jenjang SMA.',
+        'osn/osn-sma/osn-nasional' => 'Olimpiade Sains Nasional tingkat nasional untuk jenjang SMA.',
         'asn/cpns' => 'Latihan soal SKD CPNS untuk TWK, TIU, dan TKP, lengkap dengan pembahasan dan simulasi berwaktu yang formatnya mengikuti KepmenPANRB Nomor 674 Tahun 2026.',
         'asn/cpns/twk' => 'Latihan soal Tes Wawasan Kebangsaan: Pancasila, UUD 1945, NKRI, nasionalisme, integritas, bela negara, dan Bahasa Indonesia, dengan sumber di setiap pembahasan.',
         'asn/cpns/tiu' => 'Latihan soal Tes Intelegensia Umum: verbal, numerik, figural, dan penalaran logis, dengan langkah pengerjaan yang bisa kamu ikuti satu per satu.',

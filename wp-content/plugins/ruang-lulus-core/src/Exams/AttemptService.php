@@ -12,6 +12,7 @@ use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Questions\Level;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Questions\QuestionStatus;
+use RuangLulus\Core\Questions\ShortAnswer;
 use RuangLulus\Core\Support\Time;
 
 /** Mesin ujian: memulai, menyimpan jawaban, dan menilai. Semua batas waktu dan hak akses diperiksa di sini. */
@@ -53,12 +54,13 @@ final class AttemptService
                 : [QuestionStatus::Published];
             // Simulasi tanpa paket tidak boleh mengambil soal dari paket yang lebih tinggi tingkatnya.
             $reserved = $exam->packet === '' ? ExamRepository::reservedPackets(Tier::from((int) $exam->min_tier)) : [];
+            $freeCount = (int) $exam->free_questions;
             $sections = [];
             $picked = [];
 
             foreach ($exam->sections as $section) {
                 $sectionTerm = (int) $section->term_id;
-                $ids = self::pick($userId, $sectionTerm, $statuses, Level::cases(), (int) $section->question_count, array_keys($picked), $exam->packet, $reserved);
+                $ids = self::pick($userId, $sectionTerm, $statuses, Level::cases(), (int) $section->question_count, array_keys($picked), $exam->packet, $reserved, $freeCount > 0);
 
                 if (count($ids) < $section->question_count) {
                     throw new ExamError($isPreview
@@ -66,7 +68,7 @@ final class AttemptService
                         : 'Simulasi ini sedang diperbarui. Coba lagi nanti.');
                 }
 
-                $exam->shuffle_questions ? shuffle($ids) : sort($ids);
+                $exam->shuffle_questions && $freeCount === 0 ? shuffle($ids) : sort($ids);
                 $picked += array_fill_keys($ids, $sectionTerm);
                 $sections[] = [
                     'term_id' => $sectionTerm,
@@ -80,12 +82,24 @@ final class AttemptService
                 throw new ExamError('Simulasi ini belum punya soal.');
             }
 
+            $total = count($picked);
+
+            if ($freeCount > 0 && $exam->shuffle_questions) {
+                $picked = self::shuffleWithinHalves($picked, $freeCount);
+            }
+
+            // Draf selalu terbuka penuh supaya tim bisa memeriksa semua soalnya.
+            $isPartial = $freeCount > 0 && $freeCount < $total && ! $isPreview
+                && ! MembershipAccess::can($userId, $termId, Tier::Premium);
+            $minutes = $isPartial ? self::freeMinutes($exam, $total) : (int) $exam->duration_minutes;
+
             return self::create([
                 'user_id' => $userId,
+                'open_count' => $isPartial ? $freeCount : null,
                 'exam_id' => $examId,
                 'term_id' => $termId,
                 'is_preview' => (int) $isPreview,
-                'deadline_at' => Time::now("+{$exam->duration_minutes} minutes"),
+                'deadline_at' => Time::now("+{$minutes} minutes"),
                 'snapshot' => wp_json_encode([
                     'title' => $exam->title,
                     'reference_year' => $exam->reference_year,
@@ -145,6 +159,31 @@ final class AttemptService
         });
     }
 
+    /** Waktu untuk bagian gratis, sebanding dengan jumlah soalnya. */
+    public static function freeMinutes(object $exam, int $total): int
+    {
+        return (int) ceil($exam->duration_minutes * $exam->free_questions / max(1, $total));
+    }
+
+    /** Membuka soal lanjutan bila siswa sudah menjadi member saat simulasinya masih berjalan. Waktunya ikut ditambah. */
+    public static function unlock(object $attempt): void
+    {
+        global $wpdb;
+
+        if ($attempt->open_count === null || $attempt->status !== 'running' || ! MembershipAccess::can((int) $attempt->user_id, (int) $attempt->term_id, Tier::Premium)) {
+            return;
+        }
+
+        $exam = ExamRepository::find((int) $attempt->exam_id);
+        $extra = $exam === null ? 0 : (int) $exam->duration_minutes - self::freeMinutes($exam, (int) $attempt->question_count);
+        $wpdb->query($wpdb->prepare(
+            "UPDATE %i SET open_count = NULL, deadline_at = deadline_at + INTERVAL %d MINUTE WHERE id = %d AND open_count IS NOT NULL AND status = 'running'",
+            Table::Attempts->name(),
+            max(0, $extra),
+            $attempt->id,
+        ));
+    }
+
     public static function secondsLeft(object $attempt): ?int
     {
         return $attempt->deadline_at === null ? null : max(0, strtotime("{$attempt->deadline_at} UTC") - time());
@@ -153,7 +192,7 @@ final class AttemptService
     /**
      * Menyimpan jawaban simulasi. Boleh diubah selama waktu belum habis.
      *
-     * @param list<array{soal: int, opsi: int|null, ragu: bool}> $answers
+     * @param list<array{soal: int, opsi: int|null, ragu: bool, isian?: string|null}> $answers
      */
     public static function save(object $attempt, array $answers): void
     {
@@ -165,22 +204,32 @@ final class AttemptService
             throw new ExamError('Latihan memakai tombol Periksa.');
         }
 
+        $answers = self::resolveShort($answers);
+
         foreach ($answers as $answer) {
             // Pilihan harus milik soalnya, dan soalnya harus bagian dari pengerjaan ini.
             $wpdb->query($wpdb->prepare(
-                'UPDATE %i a SET
-                    a.answered_at = IF(a.option_id <=> NULLIF(%d, 0), a.answered_at, %s),
+                "UPDATE %i a SET
+                    a.answered_at = CASE WHEN %d = 0 AND %s = '' THEN NULL
+                        WHEN a.option_id <=> NULLIF(%d, 0) AND a.response = %s THEN a.answered_at ELSE %s END,
                     a.option_id = NULLIF(%d, 0),
+                    a.response = %s,
                     a.is_doubtful = %d
-                 WHERE a.attempt_id = %d AND a.question_id = %d
-                   AND (%d = 0 OR EXISTS (SELECT 1 FROM %i o WHERE o.id = %d AND o.question_id = a.question_id))',
+                 WHERE a.attempt_id = %d AND a.question_id = %d AND a.position <= %d
+                   AND (%d = 0 OR EXISTS (SELECT 1 FROM %i o WHERE o.id = %d AND o.question_id = a.question_id))",
                 Table::AttemptAnswers->name(),
                 (int) $answer['opsi'],
+                $answer['isian'],
+                (int) $answer['opsi'],
+                $answer['isian'],
                 Time::now(),
                 (int) $answer['opsi'],
+                $answer['isian'],
                 (int) $answer['ragu'],
                 $attempt->id,
                 $answer['soal'],
+                // Soal di luar bagian gratis tidak bisa dijawab.
+                (int) ($attempt->open_count ?? $attempt->question_count),
                 (int) $answer['opsi'],
                 Table::QuestionOptions->name(),
                 (int) $answer['opsi'],
@@ -188,8 +237,30 @@ final class AttemptService
         }
     }
 
+    /**
+     * Isian dicocokkan dengan kuncinya di sini. Soal isian yang dikirimi nomor pilihan dianggap kosong,
+     * supaya kunci tidak bisa ditebak lewat nomor.
+     *
+     * @param list<array{soal: int, opsi: int|null, ragu: bool, isian?: string|null}> $answers
+     * @return list<array{soal: int, opsi: int|null, ragu: bool, isian: string}>
+     */
+    private static function resolveShort(array $answers): array
+    {
+        $questions = QuestionRepository::findMany(array_column($answers, 'soal'));
+
+        return array_map(static function (array $answer) use ($questions): array {
+            $question = $questions[$answer['soal']] ?? null;
+            $response = $question?->type === ShortAnswer::TYPE ? ShortAnswer::tidy((string) ($answer['isian'] ?? '')) : '';
+
+            return ['isian' => $response, 'opsi' => match ($question?->type) {
+                ShortAnswer::TYPE => ShortAnswer::match($response, $question->options),
+                default => $answer['opsi'],
+            }] + $answer;
+        }, $answers);
+    }
+
     /** Mengunci dan menilai satu jawaban latihan. Jawaban pertama yang dihitung. */
-    public static function check(object $attempt, int $questionId, int $optionId): void
+    public static function check(object $attempt, int $questionId, int $optionId, string $response = ''): void
     {
         global $wpdb;
 
@@ -199,23 +270,26 @@ final class AttemptService
             throw new ExamError('Kunci simulasi dibuka setelah selesai.');
         }
 
-        self::locked((int) $attempt->user_id, static function () use ($wpdb, $attempt, $questionId, $optionId): int {
+        self::locked((int) $attempt->user_id, static function () use ($wpdb, $attempt, $questionId, $optionId, $response): int {
             $tier = MembershipAccess::tierFor((int) $attempt->user_id, (int) $attempt->term_id);
 
             if (FreePlan::practiceLeft((int) $attempt->user_id, $tier) === 0) {
                 throw new ExamError('Kuota latihan gratis hari ini sudah habis. Kuota baru tersedia besok.');
             }
 
+            [['opsi' => $optionId, 'isian' => $response]] = self::resolveShort([['soal' => $questionId, 'opsi' => $optionId, 'ragu' => false, 'isian' => $response]]);
             $wpdb->query($wpdb->prepare(
-                'UPDATE %i a INNER JOIN %i o ON o.id = %d AND o.question_id = a.question_id
-                 SET a.option_id = o.id, a.answered_at = %s
-                 WHERE a.attempt_id = %d AND a.question_id = %d AND a.option_id IS NULL',
+                "UPDATE %i a LEFT JOIN %i o ON o.id = %d AND o.question_id = a.question_id
+                 SET a.option_id = o.id, a.response = %s, a.answered_at = %s
+                 WHERE a.attempt_id = %d AND a.question_id = %d AND a.answered_at IS NULL AND (o.id IS NOT NULL OR %s <> '')",
                 Table::AttemptAnswers->name(),
                 Table::QuestionOptions->name(),
-                $optionId,
+                (int) $optionId,
+                $response,
                 Time::now(),
                 $attempt->id,
                 $questionId,
+                $response,
             ));
             self::grade((int) $attempt->id, $questionId);
 
@@ -238,6 +312,7 @@ final class AttemptService
         ));
 
         if ($claimed) {
+            self::dropLocked($attemptId);
             self::grade($attemptId);
             $scores = AttemptRepository::sectionScores($attemptId);
             $wpdb->update(Table::Attempts->name(), [
@@ -269,6 +344,67 @@ final class AttemptService
         }
     }
 
+    /** Bagian yang tidak pernah dibuka tidak ikut dinilai, jadi nilainya hanya dari soal yang bisa dikerjakan. */
+    private static function dropLocked(int $attemptId): void
+    {
+        global $wpdb;
+
+        $attempt = $wpdb->get_row($wpdb->prepare(
+            'SELECT open_count, question_count, snapshot FROM %i WHERE id = %d AND open_count IS NOT NULL',
+            Table::Attempts->name(),
+            $attemptId,
+        ));
+
+        if ($attempt === null) {
+            return;
+        }
+
+        $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE attempt_id = %d AND position > %d', Table::AttemptAnswers->name(), $attemptId, $attempt->open_count));
+        $counts = array_column($wpdb->get_results($wpdb->prepare(
+            'SELECT section_term_id, COUNT(*) AS total FROM %i WHERE attempt_id = %d GROUP BY section_term_id',
+            Table::AttemptAnswers->name(),
+            $attemptId,
+        )), 'total', 'section_term_id');
+        $snapshot = json_decode((string) $attempt->snapshot, true);
+        $snapshot['total'] = (int) $attempt->question_count;
+        // Ambang nilai berlaku untuk simulasi utuh, jadi tidak dipakai pada sebagian soal.
+        $snapshot['sections'] = array_values(array_map(
+            static fn (array $section): array => ['count' => (int) $counts[$section['term_id']], 'passing' => null] + $section,
+            array_filter($snapshot['sections'], static fn (array $section): bool => isset($counts[$section['term_id']])),
+        ));
+        $wpdb->update(Table::Attempts->name(), [
+            'question_count' => $attempt->open_count,
+            'snapshot' => wp_json_encode($snapshot),
+        ], ['id' => $attemptId]);
+    }
+
+    /**
+     * Mengacak soal tanpa memindahkannya antara bagian gratis dan bagian member.
+     *
+     * @param array<int, int> $picked ID soal => ID kategori subtes.
+     * @return array<int, int>
+     */
+    private static function shuffleWithinHalves(array $picked, int $freeCount): array
+    {
+        $groups = [];
+
+        foreach (array_keys($picked) as $index => $questionId) {
+            $groups[$picked[$questionId] . ($index < $freeCount ? '-gratis' : '-member')][] = $questionId;
+        }
+
+        $shuffled = [];
+
+        foreach ($groups as $ids) {
+            shuffle($ids);
+
+            foreach ($ids as $questionId) {
+                $shuffled[$questionId] = $picked[$questionId];
+            }
+        }
+
+        return $shuffled;
+    }
+
     private static function assertRunning(object $attempt): void
     {
         $isLate = $attempt->deadline_at !== null && $attempt->deadline_at < Time::now('-' . self::GRACE_SECONDS . ' seconds');
@@ -298,7 +434,7 @@ final class AttemptService
         }
     }
 
-    /** Hanya soal pilihan ganda biasa yang punya benar atau salah. Soal berbobot dinilai dari skornya. */
+    /** Hanya pilihan ganda biasa dan isian yang punya benar atau salah. Soal berbobot dinilai dari skornya. */
     private static function grade(int $attemptId, int $questionId = 0): void
     {
         global $wpdb;
@@ -325,14 +461,16 @@ final class AttemptService
      * @param list<int> $exclude
      * @param string $packet Kosong berarti semua paket, kecuali yang ada di $reserved.
      * @param list<string> $reserved
+     * @param bool $inOrder Selalu soal yang sama menurut urutan impornya, supaya bagian gratis tidak berganti isi.
      * @return list<int>
      */
-    private static function pick(int $userId, int $termId, array $statuses, array $levels, int $limit, array $exclude = [], string $packet = '', array $reserved = []): array
+    private static function pick(int $userId, int $termId, array $statuses, array $levels, int $limit, array $exclude = [], string $packet = '', array $reserved = [], bool $inOrder = false): array
     {
         global $wpdb;
 
         $marks = static fn (array $items, string $type): string => implode(',', array_fill(0, count($items), $type));
         $terms = QuestionRepository::termTree($termId);
+        $order = $inOrder ? 'q.id' : "COALESCE(s.seen, 0), q.packet <> '', RAND()";
         $exclude = $exclude ?: [0];
         $reserved = $reserved ?: ['-'];
 
@@ -344,7 +482,7 @@ final class AttemptService
              WHERE q.term_id IN ({$marks($terms, '%d')}) AND q.status IN ({$marks($statuses, '%s')})
                AND q.level IN ({$marks($levels, '%s')}) AND q.id NOT IN ({$marks($exclude, '%d')})
                AND (%s = '' OR q.packet = %s) AND q.packet NOT IN ({$marks($reserved, '%s')})
-             ORDER BY COALESCE(s.seen, 0), q.packet <> '', RAND() LIMIT %d",
+             ORDER BY {$order} LIMIT %d",
             [
                 Table::Questions->name(), Table::AttemptAnswers->name(), Table::Attempts->name(), $userId,
                 ...$terms, ...array_column($statuses, 'value'), ...array_column($levels, 'value'), ...$exclude, $packet, $packet, ...$reserved, $limit,
