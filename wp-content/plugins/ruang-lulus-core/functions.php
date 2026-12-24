@@ -9,6 +9,7 @@ use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Catalog\CategorySeo;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\Shortcodes;
+use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Sources\SourceRepository;
 use RuangLulus\Core\Support\Settings;
 
@@ -68,6 +69,34 @@ function rl_category_sources(Category $category): array
 function rl_practice_html(Category $category): string
 {
     return Shortcodes::exams($category->id);
+}
+
+/** Alamat halaman depan Pojok Ilmu. */
+function rl_knowledge_url(): string
+{
+    return Article::url();
+}
+
+/** Benar pada halaman depan Pojok Ilmu, rubriknya, dan setiap tulisannya. */
+function rl_is_knowledge(): bool
+{
+    return Article::isListing() || is_singular(Article::NAME);
+}
+
+/** @return list<WP_Term> Rubrik yang sudah punya tulisan terbit. */
+function rl_rubrics(): array
+{
+    $terms = get_terms(['taxonomy' => Article::RUBRIC, 'orderby' => 'term_id']);
+
+    return is_array($terms) ? $terms : [];
+}
+
+/** Rubrik pertama sebuah tulisan. */
+function rl_rubric_of(?WP_Post $post = null): ?WP_Term
+{
+    $terms = get_the_terms($post ?? get_post(), Article::RUBRIC);
+
+    return is_array($terms) ? $terms[0] : null;
 }
 
 function rl_setting(string $key): mixed

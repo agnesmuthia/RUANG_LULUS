@@ -25,6 +25,9 @@ use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\Seo;
 use RuangLulus\Core\Front\Shortcodes;
+use RuangLulus\Core\Knowledge\Article;
+use RuangLulus\Core\Knowledge\ArticleSeeder;
+use RuangLulus\Core\Requests\RequestForm;
 use RuangLulus\Core\Sources\SourceSeeder;
 
 /** Titik masuk plugin: menyalakan setiap modul dan menyiapkan data awal. */
@@ -34,6 +37,7 @@ final class Plugin
     {
         CategoryTaxonomy::register();
         Catalog::register();
+        Article::register();
         CategorySeo::register();
         CatalogApi::register();
         LoginGuard::register();
@@ -44,6 +48,7 @@ final class Plugin
         Pages::register();
         Shortcodes::register();
         ExamForms::register();
+        RequestForm::register();
         Seo::register();
         AttemptApi::register();
         AttemptCron::register();
@@ -57,6 +62,8 @@ final class Plugin
         add_action('init', static function (): void {
             if (Schema::isOutdated()) {
                 self::install();
+                // Alamat baru seperti /pojok-ilmu/ baru dikenali setelah aturannya disusun ulang.
+                flush_rewrite_rules();
             }
         }, 20);
     }
@@ -64,6 +71,7 @@ final class Plugin
     public static function activate(): void
     {
         CategoryTaxonomy::registerTaxonomy();
+        Article::registerTypes();
         self::install();
         flush_rewrite_rules();
     }
@@ -85,6 +93,7 @@ final class Plugin
         SourceSeeder::run();
         Pages::install();
         ExamSeeder::run();
+        ArticleSeeder::run();
         AccountCleanup::schedule();
         AttemptCron::schedule();
     }

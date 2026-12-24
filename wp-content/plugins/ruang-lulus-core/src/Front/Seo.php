@@ -10,6 +10,7 @@ use RuangLulus\Core\Catalog\CategorySeo;
 use RuangLulus\Core\Catalog\CategoryStatus;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Exams\ExamRepository;
+use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Learning\PracticeCatalog;
 use RuangLulus\Core\Support\Settings;
 
@@ -21,6 +22,8 @@ final class Seo
 {
     private const string HOME_TITLE = 'Latihan Soal dan Simulasi CPNS, TKA, UTBK, LPDP';
     private const string HOME_DESCRIPTION = 'Latihan soal, simulasi, dan materi persiapan ujian CPNS, TKA, UTBK, LPDP, POLRI/TNI, dan lainnya dalam satu akun.';
+
+    private const string KNOWLEDGE_DESCRIPTION = 'Tulisan singkat tentang sejarah, fakta unik, dan materi pelajaran untuk menambah pengetahuan umum dan persiapan ujian.';
 
     /** Judul hasil pencarian untuk halaman yang judul tampilannya terlalu umum. */
     private const array PAGE_TITLES = [
@@ -74,6 +77,8 @@ final class Seo
 
         $parts['title'] = match (true) {
             $category !== null => self::categoryTitle($category),
+            is_post_type_archive(Article::NAME) => 'Pojok Ilmu: Sejarah, Fakta Unik, dan Materi Pelajaran',
+            is_tax(Article::RUBRIC) => single_term_title('', false) . ' - Pojok Ilmu',
             $page !== null => self::PAGE_TITLES[$page],
             default => $parts['title'] ?? '',
         };
@@ -97,6 +102,8 @@ final class Seo
         $url = match (true) {
             is_front_page() => home_url('/'),
             $category !== null => $category->url,
+            is_post_type_archive(Article::NAME) => Article::url(),
+            is_tax(Article::RUBRIC) => (string) get_term_link(get_queried_object()),
             is_singular() => (string) wp_get_canonical_url(),
             default => '',
         };
@@ -128,6 +135,8 @@ final class Seo
         $text = match (true) {
             is_front_page() => self::HOME_DESCRIPTION,
             $category !== null => (string) get_term_meta($category->id, CategoryTaxonomy::META_SEO_DESCRIPTION, true) ?: $category->description,
+            is_post_type_archive(Article::NAME) => self::KNOWLEDGE_DESCRIPTION,
+            is_tax(Article::RUBRIC) => term_description(),
             is_singular() => has_excerpt() || is_single() ? get_the_excerpt() : '',
             default => '',
         };

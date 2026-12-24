@@ -21,6 +21,7 @@ Kebutuhan: WordPress 7.0+, PHP 8.4+, MySQL 8 atau MariaDB 10.6+.
 - [Menerima perubahan lewat VS Code](docs/06-lewat-vscode.md)
 - [Fitur Phase 1](docs/02-fitur-phase-1.md)
 - [Panduan Phase 2](docs/05-panduan-phase-2.md): memperbarui versi, mengisi soal, membership, dan SEO
+- [Pojok Ilmu dan permintaan soal](docs/07-pojok-ilmu.md)
 - [Database](docs/03-database.md)
 - [Pengujian](docs/04-pengujian.md)
 

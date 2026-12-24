@@ -95,6 +95,7 @@ function rl_theme_header_menu(): array
         $page('Beranda', home_url('/'), is_front_page()),
         ...$menu,
         $page('Simulasi', rl_url('simulasi'), rl_is_page('simulasi')),
+        $page('Pojok Ilmu', rl_knowledge_url(), rl_is_knowledge()),
     ];
 }
 

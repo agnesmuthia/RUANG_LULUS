@@ -115,6 +115,8 @@
 .rl-rapor-batang i { position: absolute; inset: -5px auto -5px var(--a); width: 3px; border-radius: 2px; background: var(--rl-navy); }
 .rl :is(.rl-rapor-lemah, .rl-rapor-soal) { margin-top: 56px; }
 .rl-tawaran { margin-top: 56px; padding: 28px 22px; border-radius: 28px; background: var(--rl-ungu-muda); }
+.rl-rapor-ilmu { margin-top: 56px; }
+.rl .rl-rapor-ilmu > p { margin-top: 8px; color: var(--rl-redup); }
 .rl .rl-tawaran > p { margin-top: 12px; max-width: 60ch; }
 .rl .rl-tawaran ul { display: grid; gap: 8px; margin: 18px 0; padding-left: 22px; list-style: disc; }
 .rl-tawaran small { font-size: 14px; color: var(--rl-redup); }

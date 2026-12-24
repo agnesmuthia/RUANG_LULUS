@@ -10,6 +10,7 @@ use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Learning\StudentStats;
+use RuangLulus\Core\Requests\RequestRepository;
 use RuangLulus\Core\Support\Time;
 
 /** Melengkapi menu Tools > Export/Erase Personal Data bawaan WordPress dengan data plugin ini. */
@@ -42,7 +43,7 @@ final class PrivacyTools
         $user = get_user_by('email', $email);
 
         if (! $user) {
-            return ['data' => [], 'done' => true];
+            return ['data' => self::requests($email), 'done' => true];
         }
 
         $targets = array_map(static fn (Category $target): string => $target->name, Profile::targets($user->ID));
@@ -59,7 +60,7 @@ final class PrivacyTools
                     ['name' => 'Target ujian', 'value' => implode(', ', $targets)],
                     ['name' => 'Target harian', 'value' => Profile::dailyGoal($user->ID) . ' soal'],
                 ],
-            ], ...self::attempts($user->ID), ...self::entitlements($user->ID)],
+            ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::requests($email)],
             'done' => true,
         ];
     }
@@ -94,18 +95,34 @@ final class PrivacyTools
         ], Entitlements::forUser($userId));
     }
 
+    /** @return list<array<string, mixed>> Permintaan soal bisa dikirim tanpa akun, jadi dicari lewat emailnya. */
+    private static function requests(string $email): array
+    {
+        return array_map(static fn (object $request): array => [
+            'group_id' => 'ruang-lulus-permintaan',
+            'group_label' => 'Permintaan contoh soal',
+            'item_id' => "permintaan-{$request->id}",
+            'data' => [
+                ['name' => 'Pesan', 'value' => $request->message],
+                ['name' => 'Dikirim', 'value' => Time::show($request->created_at, 'j F Y, H.i')],
+            ],
+        ], RequestRepository::byEmail($email));
+    }
+
     /** @return array{items_removed: bool, items_retained: bool, messages: list<string>, done: bool} */
     private static function erase(string $email): array
     {
         $user = get_user_by('email', $email);
         $isStudent = $user && in_array(Roles::STUDENT, $user->roles, true);
 
+        $requests = RequestRepository::deleteByEmail($email);
+
         if ($isStudent) {
             Registration::delete($user->ID);
         }
 
         return [
-            'items_removed' => $isStudent,
+            'items_removed' => $isStudent || $requests > 0,
             'items_retained' => false,
             'messages' => [],
             'done' => true,

@@ -25,7 +25,7 @@ Semuanya masih draf. Draf tidak terlihat oleh siswa. Setiap simulasi hanya memak
 
 ## Menu ujian di kepala situs
 
-Isinya Beranda, CPNS, PPPK, TNI/Polri, LPDP, IELTS, TKA, dan Simulasi. Tanda **Disiapkan** hilang sendiri setelah status kategorinya diubah di **RUANG LULUS > Kategori Ujian**. Kategori yang disembunyikan tidak tampil.
+Isinya Beranda, CPNS, PPPK, TNI/Polri, LPDP, IELTS, TKA, Simulasi, dan Pojok Ilmu. Tanda **Disiapkan** hilang sendiri setelah status kategorinya diubah di **RUANG LULUS > Kategori Ujian**. Kategori yang disembunyikan tidak tampil.
 
 Untuk menyusun menu sendiri, buat menu di **Appearance > Menus** dan pilih lokasi **Menu utama**. Menu itu menggantikan daftar bawaan.
 
@@ -70,7 +70,7 @@ Yang perlu dilakukan pengelola setelah situs online:
 2. Daftarkan situs di [Google Search Console](https://search.google.com/search-console), pilih **URL prefix**, lalu cara verifikasi **HTML tag**.
 3. Tempel tag itu di **RUANG LULUS > Pengaturan > Kode Google Search Console**, simpan, lalu klik **Verify** di Google.
 4. Di menu **Sitemaps** Search Console, kirim `wp-sitemap.xml`.
-5. Tulis artikel di **Posts > Add New**. Satu artikel menjawab satu pertanyaan calon peserta, misalnya cara menghitung nilai SKD, dan mencantumkan sumber resminya.
+5. Tulis artikel di **Pojok Ilmu > Tulis baru**. Satu artikel menjawab satu pertanyaan calon peserta, misalnya cara menghitung nilai SKD, dan mencantumkan sumber resminya.
 6. Judul dan deskripsi Google untuk kategori diubah di **RUANG LULUS > Kategori Ujian**.
 
 Situs di Local tidak bisa ditemukan Google. Peringkat bergantung pada isi, persaingan kata kunci, dan waktu, sehingga tidak ada yang bisa menjaminnya.

@@ -18,7 +18,7 @@
 .rl-menu .rl-turun a { font-size: 15px; }
 .rl-menu hr { margin: 8px 12px; border: 0; border-top: 1.5px solid var(--rl-garis); }
 
-@media (min-width: 1180px) {
+@media (min-width: 1240px) {
   .rl-menu { display: none; }
   .rl-nav .masuk { display: block; }
   .rl-lebar { display: inline; }

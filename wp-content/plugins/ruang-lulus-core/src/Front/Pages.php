@@ -12,7 +12,7 @@ final class Pages
     private const string OPTION = 'rl_pages';
 
     /** Halaman pribadi atau berisi formulir: tidak boleh disimpan cache dan tidak diindeks Google. */
-    private const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil'];
+    private const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil', 'minta-soal'];
 
     /** Halaman yang hanya bisa dibuka setelah masuk. */
     public const array MEMBER_PAGES = ['dasbor', 'profil', 'ujian', 'hasil'];
@@ -23,6 +23,7 @@ final class Pages
         'simulasi' => ['Simulasi dan latihan', '[rl_simulasi]', 'publish'],
         'ujian' => ['Ujian', '[rl_ujian]', 'publish'],
         'hasil' => ['Hasil', '[rl_hasil]', 'publish'],
+        'minta-soal' => ['Minta contoh soal', '[rl_minta_soal]', 'publish'],
         'daftar' => ['Daftar', '[rl_daftar]', 'publish'],
         'masuk' => ['Masuk', '[rl_masuk]', 'publish'],
         'verifikasi' => ['Verifikasi Akun', '[rl_verifikasi]', 'publish'],

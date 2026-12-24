@@ -20,6 +20,7 @@ final class SettingsPage
                     <?php
                     self::row('operator_name', 'Nama pengelola', 'text', 'Tampil di kaki situs, misalnya nama badan usaha.');
                     self::row('contact_email', 'Email bantuan', 'email', 'Tampil di kaki situs dan di setiap email.');
+                    self::row('request_email', 'Email penerima permintaan soal', 'email', 'Tidak tampil di situs. Bila kosong, permintaan dikirim ke ' . get_option('admin_email') . '.');
                     self::row('instagram', 'Akun Instagram', 'text', 'Nama akunnya saja, misalnya agnst1. Tampil di kaki situs.');
                     self::row('google_verification', 'Kode Google Search Console', 'text', 'Tempel tag HTML atau kodenya dari Search Console supaya Google mengenali situs ini milikmu.');
                     self::row('announcement', 'Pengumuman di dasbor siswa', 'text', 'Kosongkan bila tidak ada pengumuman.');

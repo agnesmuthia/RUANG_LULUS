@@ -7,6 +7,7 @@ declare(strict_types=1);
 use RuangLulus\Core\Exams\AttemptApi;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Knowledge\Recommendations;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
 use RuangLulus\Core\Support\Time;
@@ -21,6 +22,7 @@ $passed = 0;
 $graded = 0;
 $topics = [];
 $rows = [];
+$materials = [];
 
 foreach ($items as $index => ['answer' => $answer, 'question' => $question]) {
     $chosen = $answer->option_id === null ? null : (int) $answer->option_id;
@@ -37,12 +39,14 @@ foreach ($items as $index => ['answer' => $answer, 'question' => $question]) {
     $topics[$topic]['score'] += (int) $answer->score;
     $topics[$topic]['max'] += $feedback['terbaik'];
     ++$topics[$topic]['count'];
+    $materials[(int) $question->term_id][] = $feedback['terbaik'] > 0 ? (int) $answer->score / $feedback['terbaik'] : 1;
 }
 
 $topics = array_map(static fn (array $topic): array
     => $topic + ['percent' => $topic['max'] > 0 ? (int) round($topic['score'] / $topic['max'] * 100) : 0], $topics);
 uasort($topics, static fn (array $a, array $b): int => $a['percent'] <=> $b['percent']);
 $weak = array_slice(array_filter($topics, static fn (array $topic): bool => $topic['percent'] < 100), 0, 6, true);
+$articles = Recommendations::for(array_map(static fn (array $scores): float => array_sum($scores) / count($scores), $materials), (int) $attempt->term_id);
 $counts = array_count_values(array_column($rows, 'state')) + ['benar' => 0, 'salah' => 0, 'sebagian' => 0, 'kosong' => 0];
 
 foreach ($sections as $section) {
@@ -130,6 +134,23 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                     </li>
                 <?php endforeach; ?>
             </ol>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($articles !== []) : ?>
+        <section class="rl-rapor-ilmu">
+            <h2>Pelajari setelah ini</h2>
+            <p>Bacaan dari Pojok Ilmu untuk materi ujian ini, mulai dari yang nilaimu paling rendah.</p>
+            <ul class="rl-kartu-ujian">
+                <?php foreach ($articles as $article) : ?>
+                    <li>
+                        <a href="<?php echo esc_url(get_permalink($article)); ?>">
+                            <h3><?php echo esc_html(get_the_title($article)); ?></h3>
+                            <p><?php echo esc_html(wp_trim_words(get_the_excerpt($article), 22)); ?></p>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
         </section>
     <?php endif; ?>
 

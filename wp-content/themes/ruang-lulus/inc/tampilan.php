@@ -60,6 +60,8 @@ function rl_theme_menu(): array
     return [
         ['Ruang ujian', rl_url('ruang')],
         ['Simulasi', rl_url('simulasi')],
+        ['Pojok Ilmu', rl_knowledge_url()],
+        ['Minta contoh soal', rl_url('minta-soal')],
         ['Cara belajar', home_url('/#cara')],
         ['E-book', home_url('/#ebook')],
     ];
@@ -78,4 +80,30 @@ function rl_theme_page_header(string $title, string $lead = ''): void
         </div>
     </div>
     <?php
+}
+
+/** Gambar utama tulisan, atau ikon rubriknya bila penulis belum memilih gambar. */
+function rl_theme_knowledge_image(?WP_Term $rubric): void
+{
+    if (has_post_thumbnail()) {
+        the_post_thumbnail('medium_large', ['class' => 'rl-ilmu-gambar', 'alt' => '']);
+
+        return;
+    }
+
+    $icons = [
+        // Jam pasir.
+        'sejarah' => '<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>',
+        // Lampu.
+        'fakta-unik' => '<path d="M9 18h6M10 21h4M8.5 15A6.5 6.5 0 1 1 15.5 15c-.6.5-.5 1.5-.5 3H9c0-1.5.1-2.5-.5-3Z"/>',
+        // Buku terbuka.
+        'materi-pelajaran' => '<path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2Zm0 0v14"/>',
+    ];
+    $slug = isset($icons[$rubric?->slug]) ? $rubric->slug : 'materi-pelajaran';
+
+    printf(
+        '<span class="rl-ilmu-gambar is-%s" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">%s</svg></span>',
+        esc_attr($slug),
+        $icons[$slug],
+    );
 }

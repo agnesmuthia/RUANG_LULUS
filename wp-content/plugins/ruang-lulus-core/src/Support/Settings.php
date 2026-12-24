@@ -17,6 +17,8 @@ final class Settings
     private const array DEFAULTS = [
         'min_age' => 13,
         'contact_email' => '',
+        // Kosong berarti memakai email administrator WordPress.
+        'request_email' => '',
         'instagram' => 'agnst1',
         'operator_name' => '',
         'announcement' => '',
@@ -28,7 +30,7 @@ final class Settings
         'google_verification' => '',
     ];
 
-    /** @return array{min_age: int, contact_email: string, instagram: string, operator_name: string, announcement: string, source_review_days: int, free_daily_questions: int, free_weekly_simulations: int, free_full_explanations: int, google_verification: string} */
+    /** @return array{min_age: int, contact_email: string, request_email: string, instagram: string, operator_name: string, announcement: string, source_review_days: int, free_daily_questions: int, free_weekly_simulations: int, free_full_explanations: int, google_verification: string} */
     public static function all(): array
     {
         return array_merge(self::DEFAULTS, (array) get_option(self::OPTION, []));
@@ -50,6 +52,7 @@ final class Settings
         return [
             'min_age' => max(self::LOWEST_MIN_AGE, min(self::ADULT_AGE, absint($input['min_age'] ?? 0))),
             'contact_email' => sanitize_email($input['contact_email'] ?? ''),
+            'request_email' => sanitize_email($input['request_email'] ?? ''),
             // Nama akun Instagram hanya berisi huruf, angka, titik, dan garis bawah.
             'instagram' => (string) preg_replace('/[^A-Za-z0-9._]/', '', (string) ($input['instagram'] ?? '')),
             'operator_name' => sanitize_text_field($input['operator_name'] ?? ''),

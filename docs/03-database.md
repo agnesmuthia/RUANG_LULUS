@@ -15,11 +15,12 @@ Tabel dibuat otomatis saat plugin diaktifkan. Definisinya di `wp-content/plugins
 | `wp_rl_exam_sections` | Subtes, jumlah soal, ambang batas | Phase 2 |
 | `wp_rl_attempts` | Percobaan siswa dan nilainya | Phase 2 |
 | `wp_rl_attempt_answers` | Jawaban per soal | Phase 2 |
+| `wp_rl_requests` | Permintaan contoh soal | Versi 0.3.0 |
 | `wp_rl_plans` | Paket harga | Phase 3 |
 | `wp_rl_plan_scopes` | Kategori yang dibuka sebuah paket | Phase 3 |
 | `wp_rl_entitlements` | Masa akses siswa | Phase 2, diberikan admin |
 
-Kategori ujian memakai taksonomi WordPress `rl_kategori`. Akun siswa memakai tabel pengguna WordPress. Kolom `packet` pada soal dan simulasi menghubungkan soal dengan paketnya.
+Tulisan Pojok Ilmu memakai jenis konten WordPress `rl_ilmu` dengan taksonomi `rl_rubrik`. Kategori ujian memakai taksonomi WordPress `rl_kategori`. Akun siswa memakai tabel pengguna WordPress. Kolom `packet` pada soal dan simulasi menghubungkan soal dengan paketnya.
 
 ## Mengubah struktur
 

@@ -1,0 +1,41 @@
+/* Pojok Ilmu: daftar tulisan, rubrik, dan halaman tulisan. */
+.rl-ilmu-pilih { display: flex; flex-wrap: wrap; gap: 8px; }
+.rl-ilmu-pilih a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--rl-garis); border-radius: 99px; font-weight: 600; text-decoration: none; }
+.rl-ilmu-pilih a:hover { border-color: var(--rl-ungu); }
+.rl-ilmu-pilih [aria-current] { background: var(--rl-navy); border-color: var(--rl-navy); color: #fff; }
+
+.rl .rl-ilmu { display: grid; gap: 32px 24px; margin-top: 32px; }
+.rl-ilmu a { display: grid; gap: 16px; text-decoration: none; }
+.rl .rl-ilmu h2 { margin-top: 4px; font-size: 22px; line-height: 1.25; text-wrap: balance; }
+.rl-ilmu a:hover h2 { color: var(--rl-ungu-tua); text-decoration: underline; text-underline-offset: 4px; }
+.rl .rl-ilmu p { margin-top: 8px; font-size: 16px; color: var(--rl-redup); }
+.rl-ilmu small { display: block; margin-top: 10px; font-size: 14px; color: var(--rl-redup); }
+.rl-ilmu-rubrik { font-size: 14px; font-weight: 700; color: var(--rl-ungu-tua); }
+
+.rl-ilmu-gambar { display: grid; place-items: center; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--rl-r-kartu); background: #c9beff; color: var(--rl-navy); }
+.rl-ilmu-gambar.is-sejarah { background: var(--rl-navy); color: var(--rl-toska); }
+.rl-ilmu-gambar.is-fakta-unik { background: var(--rl-toska); }
+.rl-ilmu-gambar svg { width: 72px; }
+
+.rl-ilmu-kepala { max-width: 784px; }
+.rl-ilmu-kepala h1 { text-wrap: balance; }
+.rl .rl-ilmu-kepala > p { margin-top: 14px; color: var(--rl-redup); }
+/* Bagian kerangka yang tidak diisi penulis tidak menyisakan ruang kosong. */
+.rl .rl-konten > :is(p, h2, h3):empty { display: none; }
+.rl .rl-konten .wp-block-table { margin-inline: 0; overflow-x: auto; }
+.rl-konten table { width: 100%; border-collapse: collapse; }
+.rl-konten :is(th, td) { padding: 10px 14px; border: 1.5px solid var(--rl-garis); text-align: left; }
+.rl-konten thead { border: 0; }
+.rl-konten th { background: var(--rl-ungu-muda); }
+.rl .rl-konten .rl-ilmu-latihan { margin-top: 40px; padding: 18px 22px; border-radius: var(--rl-r-kontrol); background: var(--rl-ungu-muda); font-weight: 600; font-size: 16px; }
+.rl-ilmu-lain { margin-top: 64px; }
+.rl .rl-ilmu-lain-judul { font: 700 28px/1.2 var(--rl-judul); }
+
+@media (min-width: 640px) { .rl .rl-ilmu { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
+@media (min-width: 960px) {
+  .rl .rl-ilmu { gap: 48px 32px; }
+  /* Tulisan terbaru tampil melebar di halaman pertama daftar. */
+  body:is(.post-type-archive, .tax-rl_rubrik):not(.paged) .rl-ilmu > li:first-child { grid-column: 1 / -1; }
+  body:is(.post-type-archive, .tax-rl_rubrik):not(.paged) .rl-ilmu > li:first-child a { grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+  body:is(.post-type-archive, .tax-rl_rubrik):not(.paged) .rl .rl-ilmu > li:first-child h2 { font-size: 36px; line-height: 1.12; }
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Catalog;
 
 use RuangLulus\Core\Access\Capability;
+use RuangLulus\Core\Knowledge\Article;
 
 /** Kategori ujian bertingkat: Ruang > Ujian > Subtes > Materi. URL-nya /ruang/asn/cpns/tiu/. */
 final class CategoryTaxonomy
@@ -27,7 +28,7 @@ final class CategoryTaxonomy
     {
         $manage = Capability::ManageCategories->value;
 
-        register_taxonomy(self::NAME, ['post'], [
+        register_taxonomy(self::NAME, ['post', Article::NAME], [
             'labels' => [
                 'name' => 'Kategori Ujian',
                 'singular_name' => 'Kategori Ujian',

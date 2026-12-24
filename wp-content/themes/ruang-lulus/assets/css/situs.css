@@ -89,8 +89,9 @@ body { margin: 0; background: var(--rl-putih); }
 .rl-form-kaki { text-align: center; font-size: 15px; }
 .rl-isian { display: grid; gap: 6px; }
 .rl-isian label { font-weight: 600; }
-.rl-isian :is(input, select) { width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid #8b8db5; border-radius: var(--rl-r-kontrol); background: #fff; color: var(--rl-navy); font: 500 16px var(--rl-isi); }
-.rl .rl-isian :is(input, select):focus-visible { outline: 3px solid var(--rl-ungu); outline-offset: 0; border-color: transparent; }
+.rl-isian :is(input, select, textarea) { width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid #8b8db5; border-radius: var(--rl-r-kontrol); background: #fff; color: var(--rl-navy); font: 500 16px var(--rl-isi); }
+.rl-isian textarea { padding-block: 12px; line-height: 1.6; resize: vertical; }
+.rl .rl-isian :is(input, select, textarea):focus-visible { outline: 3px solid var(--rl-ungu); outline-offset: 0; border-color: transparent; }
 .rl-isian input:disabled { background: var(--rl-ungu-muda); border-color: var(--rl-garis); color: var(--rl-redup); }
 .rl-isian [aria-invalid="true"] { border-color: #b3261e; }
 .rl-isian small { font-size: 14px; line-height: 1.45; color: var(--rl-redup); }

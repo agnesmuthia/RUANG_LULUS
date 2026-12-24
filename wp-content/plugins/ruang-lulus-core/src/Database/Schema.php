@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 2;
+    public const int VERSION = 3;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -211,6 +211,17 @@ hits int(10) unsigned NOT NULL,
 expires_at datetime NOT NULL,
 PRIMARY KEY  (bucket),
 KEY expires_at (expires_at)",
+
+            Table::Requests->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+term_id bigint(20) unsigned NOT NULL DEFAULT 0,
+message text NOT NULL,
+reply_email varchar(190) NOT NULL DEFAULT '',
+is_emailed tinyint(1) NOT NULL DEFAULT 0,
+done_at datetime DEFAULT NULL,
+created_at datetime NOT NULL,
+PRIMARY KEY  (id),
+KEY reply_email (reply_email),
+KEY created_at (created_at)",
 
             Table::AuditLog->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 actor_id bigint(20) unsigned NOT NULL DEFAULT 0,
