@@ -18,7 +18,7 @@ final class StudentStats
         $row = $wpdb->get_row($wpdb->prepare(
             "SELECT COUNT(a.option_id) AS answered, SUM(a.is_correct = 1) AS correct, COUNT(a.is_correct) AS graded
              FROM %i a INNER JOIN %i t ON t.id = a.attempt_id
-             WHERE t.user_id = %d AND t.status = 'submitted'",
+             WHERE t.user_id = %d AND t.status = 'submitted' AND t.is_preview = 0",
             Table::AttemptAnswers->name(),
             Table::Attempts->name(),
             $userId,
@@ -35,33 +35,58 @@ final class StudentStats
     {
         global $wpdb;
 
-        $midnight = current_datetime()->setTime(0, 0)->setTimezone(new \DateTimeZone('UTC'));
-
         return (int) $wpdb->get_var($wpdb->prepare(
             'SELECT COUNT(*) FROM %i a INNER JOIN %i t ON t.id = a.attempt_id
-             WHERE t.user_id = %d AND a.option_id IS NOT NULL AND a.answered_at >= %s',
+             WHERE t.user_id = %d AND t.is_preview = 0 AND a.option_id IS NOT NULL AND a.answered_at >= %s',
             Table::AttemptAnswers->name(),
             Table::Attempts->name(),
             $userId,
-            $midnight->format(Time::DB_FORMAT),
+            Time::startOfToday(),
         ));
     }
 
     /** @return list<object> Pengerjaan selesai terbaru, dengan nilai dalam persen. */
-    public static function recentAttempts(int $userId, int $limit = 8): array
+    public static function recentAttempts(int $userId, int $limit = 8, bool $examsOnly = false): array
     {
         global $wpdb;
+
+        $filter = $examsOnly ? 'AND t.exam_id IS NOT NULL' : '';
 
         return $wpdb->get_results($wpdb->prepare(
             "SELECT t.id, t.term_id, t.submitted_at, e.title,
                     ROUND(t.score / NULLIF(t.max_score, 0) * 100) AS percent
              FROM %i t LEFT JOIN %i e ON e.id = t.exam_id
-             WHERE t.user_id = %d AND t.status = 'submitted'
+             WHERE t.user_id = %d AND t.status = 'submitted' AND t.is_preview = 0 {$filter}
              ORDER BY t.submitted_at DESC, t.id DESC LIMIT %d",
             Table::Attempts->name(),
             Table::Exams->name(),
             $userId,
             $limit,
+        ));
+    }
+
+    /**
+     * Materi dengan skor terendah dalam 30 hari terakhir yang masih punya soal terbit.
+     *
+     * @return object{term_id: string, percent: string, total: string}|null
+     */
+    public static function weakestTopic(int $userId): ?object
+    {
+        global $wpdb;
+
+        return $wpdb->get_row($wpdb->prepare(
+            "SELECT q.term_id, COUNT(*) AS total, ROUND(SUM(a.score) / SUM(m.best) * 100) AS percent
+             FROM %i a INNER JOIN %i t ON t.id = a.attempt_id INNER JOIN %i q ON q.id = a.question_id
+             INNER JOIN (SELECT question_id, MAX(weight) AS best FROM %i GROUP BY question_id) m ON m.question_id = q.id
+             WHERE t.user_id = %d AND t.status = 'submitted' AND t.is_preview = 0 AND a.option_id IS NOT NULL
+               AND t.submitted_at > %s AND q.status = 'published'
+             GROUP BY q.term_id HAVING total >= 3 AND percent < 80 ORDER BY percent, total DESC LIMIT 1",
+            Table::AttemptAnswers->name(),
+            Table::Attempts->name(),
+            Table::Questions->name(),
+            Table::QuestionOptions->name(),
+            $userId,
+            Time::now('-30 days'),
         ));
     }
 

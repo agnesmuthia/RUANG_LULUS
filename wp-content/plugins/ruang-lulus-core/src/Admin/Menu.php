@@ -30,6 +30,13 @@ final class Menu
         add_action('admin_post_rl_apply_setup', SetupChecklist::apply(...));
         add_action('admin_post_rl_source', SourcesPage::handle(...));
         add_action('admin_post_rl_resend', MembersPage::resend(...));
+        add_action('admin_post_rl_grant', MembersPage::grant(...));
+        add_action('admin_post_rl_revoke', MembersPage::revoke(...));
+        add_action('admin_post_rl_question_save', QuestionsPage::save(...));
+        add_action('admin_post_rl_question_review', ReviewPage::handle(...));
+        add_action('admin_post_rl_question_import', ImportPage::handle(...));
+        add_action('admin_post_rl_question_template', ImportPage::template(...));
+        add_action('admin_post_rl_exam_save', ExamsPage::save(...));
     }
 
     public static function url(string $page = self::SLUG, array $query = []): string
@@ -57,13 +64,21 @@ final class Menu
         $pages = [
             [self::SLUG, 'Ringkasan', $view, null],
             ['edit-tags.php?taxonomy=' . CategoryTaxonomy::NAME, 'Kategori Ujian', Capability::ManageCategories->value, null],
+            ['rl-soal', 'Bank Soal', Capability::ManageQuestions->value, QuestionsPage::render(...)],
+            ['rl-tinjau', 'Tinjau Soal', Capability::ManageQuestions->value, ReviewPage::render(...)],
+            ['rl-impor', 'Impor Soal', Capability::ManageQuestions->value, ImportPage::render(...)],
+            ['rl-simulasi', 'Simulasi', Capability::ManageQuestions->value, ExamsPage::render(...)],
             ['rl-sumber', 'Sumber Resmi', Capability::ManageSources->value, SourcesPage::render(...)],
             ['rl-anggota', 'Siswa', Capability::ViewMembers->value, MembersPage::render(...)],
             ['rl-pengaturan', 'Pengaturan', Capability::ManageSettings->value, SettingsPage::render(...)],
         ];
 
         foreach ($pages as [$slug, $title, $capability, $callback]) {
-            add_submenu_page(self::SLUG, $title, $title, $capability, $slug, $callback ?? '');
+            $hook = add_submenu_page(self::SLUG, $title, $title, $capability, $slug, $callback ?? '');
+
+            if ($slug === 'rl-soal' && $hook !== false) {
+                add_action("load-{$hook}", QuestionsPage::load(...));
+            }
         }
     }
 
@@ -80,6 +95,17 @@ final class Menu
                 plugins_url('assets/admin.css', RL_CORE_FILE),
                 [],
                 (string) filemtime(RL_CORE_DIR . '/assets/admin.css'),
+            );
+        }
+
+        if (str_ends_with($hook, '_rl-soal') && isset($_GET['tampil'])) {
+            wp_enqueue_media();
+            wp_enqueue_script(
+                'rl-admin-soal',
+                plugins_url('assets/admin-soal.js', RL_CORE_FILE),
+                ['media-editor'],
+                (string) filemtime(RL_CORE_DIR . '/assets/admin-soal.js'),
+                ['in_footer' => true],
             );
         }
     }

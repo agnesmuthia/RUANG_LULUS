@@ -8,6 +8,7 @@ use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Catalog\CategorySeo;
 use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Front\Shortcodes;
 use RuangLulus\Core\Sources\SourceRepository;
 use RuangLulus\Core\Support\Settings;
 
@@ -63,6 +64,12 @@ function rl_category_sources(Category $category): array
     return SourceRepository::publicFor($category);
 }
 
+/** Simulasi dan latihan pada satu kategori, atau teks kosong bila belum ada yang terbit. */
+function rl_practice_html(Category $category): string
+{
+    return Shortcodes::exams($category->id);
+}
+
 function rl_setting(string $key): mixed
 {
     return Settings::get($key);
@@ -73,7 +80,7 @@ function rl_is_page(string $page): bool
     return Pages::is($page);
 }
 
-/** Halaman akun: daftar, masuk, verifikasi, dasbor, dan profil. */
+/** Halaman akun: daftar, masuk, verifikasi, dasbor, profil, ujian, dan hasil. */
 function rl_is_private_page(): bool
 {
     return Pages::isPrivate();

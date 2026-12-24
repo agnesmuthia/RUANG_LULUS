@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use RuangLulus\Core\Support\Time;
+
 ?>
 <ul class="rl-kartu-ujian">
     <?php while (have_posts()) : ?>
@@ -10,7 +12,7 @@ declare(strict_types=1);
             <a href="<?php the_permalink(); ?>">
                 <h3><?php the_title(); ?></h3>
                 <p><?php echo esc_html(wp_trim_words(get_the_excerpt(), 22)); ?></p>
-                <small><?php echo esc_html(get_the_date('j F Y')); ?></small>
+                <small><?php echo esc_html(Time::show((string) get_post_time('Y-m-d H:i:s', true), 'j F Y')); ?></small>
             </a>
         </li>
     <?php endwhile; ?>

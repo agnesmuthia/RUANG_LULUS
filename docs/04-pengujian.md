@@ -1,6 +1,6 @@
 # Pengujian
 
-Jalankan hanya di situs uji. Keduanya membuat dan menghapus akun.
+Jalankan hanya di situs uji. Semuanya membuat dan menghapus data.
 
 ## Aturan inti
 
@@ -8,9 +8,10 @@ Di Local, klik **Site shell**, lalu:
 
 ```bash
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-inti.php
+RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-ujian.php
 ```
 
-Yang diuji: pendaftaran, persetujuan wali, penghapusan akun, pembatas percobaan masuk, hak akses paket, statistik, dan sumber resmi.
+Yang diuji: pendaftaran, persetujuan wali, penghapusan akun, pembatas percobaan masuk, hak akses paket, statistik, dan sumber resmi. `uji-ujian.php` menguji impor, alur editorial, penilaian, batas akun gratis, dan pemisahan paket.
 
 ## Alur di browser
 
@@ -19,12 +20,15 @@ Butuh Node.js, Playwright, dan situs yang baru dipasang.
 ```bash
 npm install playwright && npx playwright install chromium
 ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=... node tests/uji-alur.mjs
+ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-ujian.mjs
 ```
+
+`uji-ujian.mjs` membutuhkan bank soal yang masih kosong.
 
 `EMAIL_LOG` adalah file berisi satu objek JSON per email keluar. Situs uji perlu mencatatnya lewat filter `pre_wp_mail`.
 
 ## Hasil terakhir
 
-24 Desember 2026: semua lulus pada WordPress 7.2, PHP 8.4.29, MySQL 8.4.13, dan nginx 1.30, dengan plugin dan tema dipasang dari file zip.
+24 Desember 2026: semua lulus pada WordPress 7.2, PHP 8.4.29, MySQL 8.4.13, dan nginx 1.30, dengan plugin dan tema dipasang dari file zip. Pembaruan dari versi 0.1.0 lewat wp-admin juga diuji: halaman yang sudah diedit tetap utuh.
 
 Belum diuji: hosting asli, pengiriman email sungguhan, dan plugin tambahan seperti Rank Math.

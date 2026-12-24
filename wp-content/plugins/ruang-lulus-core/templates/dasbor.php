@@ -9,19 +9,22 @@ use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CategoryStatus;
+use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Support\Time;
 
 defined('ABSPATH') || exit;
 
 [
     'user' => $user, 'tier' => $tier, 'targets' => $targets, 'goal' => $goal, 'today' => $today,
     'totals' => $totals, 'attempts' => $attempts, 'tryouts' => $tryouts, 'announcement' => $announcement,
+    'examScores' => $examScores, 'running' => $running, 'weakest' => $weakest,
 ] = $data;
 
 $progress = min(100, (int) round($today / $goal * 100));
 $open = array_filter($targets, static fn ($target): bool => $target->status === CategoryStatus::Open);
-$scores = array_reverse(array_filter($attempts, static fn (object $attempt): bool => $attempt->percent !== null));
+$scores = array_reverse(array_filter($examScores, static fn (object $attempt): bool => $attempt->percent !== null));
 $trend = count($scores) > 1 ? (int) end($scores)->percent - (int) reset($scores)->percent : 0;
 ?>
 <div class="rl-dasbor">
@@ -40,6 +43,13 @@ $trend = count($scores) > 1 ? (int) end($scores)->percent - (int) reset($scores)
     <?php if ($announcement !== '') : ?>
         <p class="rl-pesan"><?php echo esc_html($announcement); ?></p>
     <?php endif; ?>
+
+    <?php foreach ($running as $attempt) : ?>
+        <div class="rl-lanjut">
+            <p><strong><?php echo esc_html($attempt->title); ?></strong> belum selesai<?php echo $attempt->deadline_at !== null ? '. Waktunya tetap berjalan.' : '.'; ?></p>
+            <a class="rl-btn" href="<?php echo esc_url(ExamForms::url('ujian', (int) $attempt->id)); ?>">Lanjutkan</a>
+        </div>
+    <?php endforeach; ?>
 
     <?php if ($targets === []) : ?>
         <form class="rl-kotak rl-lebar-penuh" method="post">
@@ -70,8 +80,26 @@ $trend = count($scores) > 1 ? (int) end($scores)->percent - (int) reset($scores)
                 });
                 ?>
             </p>
+            <p><a class="rl-btn" href="<?php echo esc_url(Pages::url('simulasi')); ?>">Pilih latihan</a></p>
             <a class="rl-tautan" href="<?php echo esc_url(Pages::url('profil')); ?>">Ubah target</a>
         </section>
+
+        <?php if ($weakest !== null) : ?>
+            <section class="rl-kotak">
+                <h2>Saran latihan</h2>
+                <p>
+                    <?php
+                    $weakName = Catalog::find((int) $weakest->term_id)->name ?? 'Materi ini';
+                    echo esc_html("{$weakName} masih {$weakest->percent}% dari {$weakest->total} soal. Coba sepuluh soal lagi, soal yang belum pernah kamu lihat didahulukan.");
+                    ?>
+                </p>
+                <form method="post" action="<?php echo esc_url(Pages::url('simulasi')); ?>">
+                    <?php View::action('mulai_latihan'); ?>
+                    <input type="hidden" name="materi" value="<?php echo esc_attr($weakest->term_id); ?>">
+                    <button class="rl-btn">Latihan <?php echo esc_html($weakName); ?></button>
+                </form>
+            </section>
+        <?php endif; ?>
 
         <section class="rl-kotak">
             <h2>Progres belajar</h2>
@@ -94,7 +122,7 @@ $trend = count($scores) > 1 ? (int) end($scores)->percent - (int) reset($scores)
                     <?php foreach ($scores as $attempt) : ?>
                         <li style="--n:<?php echo esc_attr((string) $attempt->percent); ?>">
                             <span><?php echo esc_html("{$attempt->percent}%"); ?></span>
-                            <small><?php echo esc_html(get_date_from_gmt($attempt->submitted_at, 'j/n')); ?></small>
+                            <small><?php echo esc_html(Time::show($attempt->submitted_at, 'j/n')); ?></small>
                         </li>
                     <?php endforeach; ?>
                 </ol>
@@ -135,14 +163,15 @@ $trend = count($scores) > 1 ? (int) end($scores)->percent - (int) reset($scores)
                 <ul class="rl-aktivitas">
                     <?php foreach (array_slice($attempts, 0, 4) as $attempt) : ?>
                         <li>
-                            <strong><?php echo esc_html($attempt->title ?? Catalog::find((int) $attempt->term_id)?->name ?? 'Latihan'); ?></strong>
+                            <strong><a href="<?php echo esc_url(ExamForms::url('hasil', (int) $attempt->id)); ?>"><?php echo esc_html($attempt->title ?? 'Latihan ' . (Catalog::find((int) $attempt->term_id)->name ?? '')); ?></a></strong>
                             <span>
-                                <?php echo esc_html(get_date_from_gmt($attempt->submitted_at, 'j M Y')); ?>
+                                <?php echo esc_html(Time::show($attempt->submitted_at, 'j M Y')); ?>
                                 <?php echo $attempt->percent !== null ? esc_html("Nilai {$attempt->percent}%") : ''; ?>
                             </span>
                         </li>
                     <?php endforeach; ?>
                 </ul>
+                <a class="rl-tautan" href="<?php echo esc_url(Pages::url('hasil')); ?>">Lihat semua riwayat</a>
             <?php else : ?>
                 <p>Riwayat latihan dan simulasimu akan tercatat di sini.</p>
             <?php endif; ?>
@@ -155,7 +184,7 @@ $trend = count($scores) > 1 ? (int) end($scores)->percent - (int) reset($scores)
                     <?php foreach ($tryouts as $tryout) : ?>
                         <li>
                             <strong><?php echo esc_html($tryout->title); ?></strong>
-                            <span><?php echo esc_html(get_date_from_gmt($tryout->starts_at, 'l, j F Y, H.i')); ?></span>
+                            <span><?php echo esc_html(Time::show($tryout->starts_at, 'l, j F Y, H.i')); ?></span>
                         </li>
                     <?php endforeach; ?>
                 </ul>

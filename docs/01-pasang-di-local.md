@@ -42,4 +42,4 @@ Pendaftaran siswa terkunci sampai kedua halaman itu terbit.
 | Halaman Daftar mengatakan pendaftaran belum dibuka | Terbitkan Kebijakan Privasi dan Syarat Layanan |
 | Layar putih atau "critical error" | Local > **Site folder** > `app/public/wp-config.php`, ubah `WP_DEBUG` menjadi `true`, muat ulang, lalu salin pesannya |
 
-Menonaktifkan plugin tidak menghapus data. Memasang versi baru: unggah zip baru, lalu pilih **Replace current with uploaded**.
+Menonaktifkan plugin tidak menghapus data. Cara memasang versi baru ada di [Panduan Phase 2](05-panduan-phase-2.md).

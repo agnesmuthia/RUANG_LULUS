@@ -37,7 +37,7 @@ $subtests = [
                         <span><b style="box-shadow:inset 0 0 0 2.5px var(--rl-ungu)"></b>Sedang dikerjakan</span>
                     </div>
                 </div>
-                <div><a class="rl-btn t" href="<?php echo esc_url($cpns->url); ?>">Lihat Ruang CPNS</a></div>
+                <div><a class="rl-btn t" href="<?php echo esc_url(rl_url('simulasi')); ?>">Buka simulasi</a></div>
             </div>
             <ul class="rl-sub">
                 <?php foreach ($subtests as [$key, $title, $text]) : ?>

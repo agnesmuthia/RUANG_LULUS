@@ -53,9 +53,16 @@ final class AccountForms
             self::go('dasbor');
         }
 
-        if (! is_user_logged_in() && (Pages::is('dasbor') || Pages::is('profil'))) {
-            self::go('masuk', ['lanjut' => Pages::is('profil') ? 'profil' : 'dasbor']);
+        if (! is_user_logged_in()) {
+            $page = array_find(Pages::MEMBER_PAGES, Pages::is(...));
+            $page === null || self::go('masuk', ['lanjut' => self::destination($page)]);
         }
+    }
+
+    /** Halaman tujuan setelah masuk. Alamat di luar daftar ini diabaikan. */
+    private static function destination(string $page): string
+    {
+        return in_array($page, ['profil', 'simulasi'], true) ? $page : 'dasbor';
     }
 
     private static function signUp(): void
@@ -120,7 +127,7 @@ final class AccountForms
             return;
         }
 
-        self::go(self::text('lanjut') === 'profil' ? 'profil' : 'dasbor');
+        self::go(self::destination(self::text('lanjut')));
     }
 
     private static function resend(): void

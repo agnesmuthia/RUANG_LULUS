@@ -14,6 +14,8 @@ final class CategoryTaxonomy
     public const string META_STATUS = 'rl_status';
     public const string META_ORDER = 'rl_order';
     public const string META_ICON = 'rl_icon';
+    public const string META_SEO_TITLE = 'rl_seo_title';
+    public const string META_SEO_DESCRIPTION = 'rl_seo_description';
     public const string META_KEY = 'rl_seed_key';
 
     public static function register(): void

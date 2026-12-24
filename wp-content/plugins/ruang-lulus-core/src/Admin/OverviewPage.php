@@ -9,9 +9,11 @@ use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Account\AccountStatus;
 use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Catalog\Catalog;
-use RuangLulus\Core\Database\Table;
+use RuangLulus\Core\Questions\QuestionRepository;
+use RuangLulus\Core\Questions\QuestionStatus;
 use RuangLulus\Core\Sources\SourceRepository;
 use RuangLulus\Core\Support\AuditLog;
+use RuangLulus\Core\Support\Time;
 
 final class OverviewPage
 {
@@ -24,6 +26,16 @@ final class OverviewPage
         'source_flagged' => 'Sumber ditandai perlu diperbarui',
         'source_deleted' => 'Sumber resmi dihapus',
         'activation_resent' => 'Email aktivasi dikirim ulang',
+        'membership_granted' => 'Akses membership diberikan',
+        'membership_revoked' => 'Akses membership dicabut',
+        'questions_imported' => 'Soal diimpor',
+        'question_draft' => 'Soal dikembalikan ke draf',
+        'question_in_review' => 'Soal diajukan untuk ditinjau',
+        'question_verified' => 'Soal diverifikasi',
+        'question_published' => 'Soal diterbitkan',
+        'question_needs_update' => 'Soal ditandai perlu diperbarui',
+        'question_archived' => 'Soal diarsipkan',
+        'exam_saved' => 'Simulasi disimpan',
     ];
 
     public static function render(): void
@@ -122,15 +134,16 @@ final class OverviewPage
 
     private static function content(): void
     {
-        global $wpdb;
-
         $review = SourceRepository::countNeedingReview();
-        $questions = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', Table::Questions->name()));
+        $counts = QuestionRepository::countByStatus();
+        $published = $counts[QuestionStatus::Published->value] ?? 0;
+        $waiting = $counts[QuestionStatus::InReview->value] ?? 0;
         ?>
         <section class="card">
             <h2>Bank soal</h2>
-            <p class="rl-number"><?php echo esc_html(number_format_i18n($questions)); ?> <small>soal</small></p>
-            <p>Layar untuk menambah dan mengimpor soal dibuat di Phase 2.</p>
+            <p class="rl-number"><?php echo esc_html(number_format_i18n($published)); ?> <small>soal terbit</small></p>
+            <p><?php echo esc_html(sprintf('%s soal di bank, %s menunggu tinjauan.', number_format_i18n(array_sum($counts)), number_format_i18n($waiting))); ?></p>
+            <a href="<?php echo esc_url(Menu::url($waiting > 0 ? 'rl-tinjau' : 'rl-soal')); ?>"><?php echo $waiting > 0 ? 'Tinjau soal' : 'Buka bank soal'; ?></a>
         </section>
         <section class="card">
             <h2>Sumber resmi</h2>
@@ -158,7 +171,7 @@ final class OverviewPage
                     <?php foreach ($entries as $entry) : ?>
                         <li>
                             <?php echo esc_html(self::ACTION_LABELS[$entry->action] ?? $entry->action); ?>
-                            <small><?php echo esc_html(get_date_from_gmt($entry->created_at, 'j M Y H.i')); ?></small>
+                            <small><?php echo esc_html(Time::show($entry->created_at, 'j M Y H.i')); ?></small>
                         </li>
                     <?php endforeach; ?>
                 </ul>

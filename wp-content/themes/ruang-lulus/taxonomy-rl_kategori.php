@@ -5,12 +5,14 @@
 declare(strict_types=1);
 
 use RuangLulus\Core\Catalog\CategoryStatus;
+use RuangLulus\Core\Support\Time;
 
 $category = rl_current_category();
 $ancestors = rl_category_ancestors($category);
 $room = $ancestors[0] ?? $category;
 $children = rl_category_children($category->id);
 $sources = rl_category_sources($category);
+$practice = rl_practice_html($category);
 
 get_header();
 ?>
@@ -44,7 +46,9 @@ get_header();
             </ul>
         <?php endif; ?>
 
-        <?php if ($category->status !== CategoryStatus::Open) : ?>
+        <?php echo $practice; ?>
+
+        <?php if ($practice === '' && $category->status !== CategoryStatus::Open) : ?>
             <div class="rl-siap">
                 <h2>Latihannya sedang kami siapkan</h2>
                 <p>Kami menulis soal sendiri dan mencocokkannya dengan sumber resmi sebelum terbit. Pilih ujian ini sebagai targetmu supaya kami tahu ada yang menunggu.</p>
@@ -67,7 +71,7 @@ get_header();
                     <?php foreach ($sources as $source) : ?>
                         <li>
                             <a href="<?php echo esc_url($source->url); ?>" target="_blank" rel="noopener"><?php echo esc_html($source->name); ?></a>
-                            <small>Diperiksa <?php echo esc_html(get_date_from_gmt($source->checked_at, 'j F Y')); ?></small>
+                            <small>Diperiksa <?php echo esc_html(Time::show($source->checked_at, 'j F Y')); ?></small>
                         </li>
                     <?php endforeach; ?>
                 </ul>

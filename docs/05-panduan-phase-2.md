@@ -1,0 +1,70 @@
+# Panduan Phase 2: CPNS
+
+## Memperbarui dari versi sebelumnya
+
+Halaman, pengaturan, kategori, dan akun siswa tersimpan di database. File zip hanya mengganti kode, jadi teks yang sudah diedit di **Pages** tetap ada.
+
+1. Cadangkan dulu. Di Local, klik kanan nama situs, lalu **Export**. Simpan filenya.
+2. **Plugins > Add Plugin > Upload Plugin**, pilih `ruang-lulus-core.zip`, klik **Install Now**.
+3. WordPress menampilkan perbandingan versi. Klik **Replace current with uploaded**.
+4. **Appearance > Themes > Add Theme > Upload Theme**, pilih `ruang-lulus.zip`, klik **Install Now**, lalu **Replace installed with uploaded**.
+5. Buka menu **RUANG LULUS**. Tabel baru dan halaman Simulasi, Ujian, serta Hasil dibuat otomatis.
+
+Jangan menghapus plugin lama sebelum memasang yang baru. Cukup timpa lewat langkah 3.
+
+Yang tertimpa hanya perubahan yang dibuat langsung di file tema atau plugin, misalnya lewat VS Code. Kalau pernah mengubah file, simpan salinannya dulu.
+
+## Paket simulasi
+
+| Simulasi | Terbuka untuk | Penanda soal |
+|---|---|---|
+| Simulasi SKD CPNS Paket 1 | Semua siswa | `cpns-01` |
+| Simulasi SKD CPNS Paket 2 sampai 6 | Premium dan Pro | `cpns-02` sampai `cpns-06` |
+
+Semuanya masih draf. Draf tidak terlihat oleh siswa. Setiap simulasi hanya memakai soal yang bertanda paketnya, dan soal paket Premium tidak muncul di latihan gratis.
+
+## Mengisi soal
+
+1. **RUANG LULUS > Impor Soal**, pilih file ZIP soal, klik **Impor**. ZIP soal tidak perlu diekstrak.
+2. Semua soal masuk dengan status Menunggu tinjauan.
+3. Ingin melihat simulasinya dulu? Buka **RUANG LULUS > Simulasi**, klik **Coba draf** pada Paket 1.
+4. **RUANG LULUS > Tinjau Soal**. Kerjakan soalnya, cocokkan kunci dan pembahasannya, buka sumbernya, lalu klik **Benar, verifikasi**. Bila ada yang keliru, klik **Ubah isi**.
+5. **RUANG LULUS > Bank Soal**, centang soal terverifikasi, pilih **Terbitkan yang terverifikasi**, klik **Apply**. Satu halaman berisi 25 soal.
+6. **RUANG LULUS > Simulasi > Ubah** pada Paket 1, ganti status menjadi **Terbit**, lalu simpan. Bila soal terbitnya belum 110, sistem menolak dan menyebutkan kekurangannya.
+7. **RUANG LULUS > Kategori Ujian**, ubah CPNS, TWK, TIU, TKP, dan materinya menjadi **Sudah dibuka**.
+
+Soal terbit yang isinya diubah kembali ke antrean tinjauan. Memindahkan soal ke paket lain tidak.
+
+## Format file soal
+
+CSV UTF-8, atau ZIP berisi satu CSV dan gambarnya. Contoh kosong bisa diunduh di halaman Impor Soal.
+
+- `kode` harus unik di semua paket.
+- `paket` boleh kosong. Soal tanpa paket hanya dipakai untuk latihan dan simulasi campuran.
+- Skor: isi 5 pada satu pilihan untuk soal benar atau salah, atau 1 sampai 5 pada setiap pilihan untuk soal berbobot seperti TKP.
+- Bila satu baris salah, tidak ada soal yang masuk.
+
+## Akses gratis dan Premium
+
+| | Gratis | Premium |
+|---|---|---|
+| Simulasi | Paket gratis, 1 kali dalam 7 hari | Semua paket, tanpa batas |
+| Latihan | 20 soal per hari, tingkat Pemula dan Menengah | Semua tingkat, tanpa batas |
+| Pembahasan simulasi | Lengkap | Lengkap |
+
+Angkanya diatur di **RUANG LULUS > Pengaturan**. Akses Premium diberikan admin lewat **RUANG LULUS > Siswa > Atur akses**. Pembelian oleh siswa baru ada di Phase 3.
+
+## Supaya mudah ditemukan di Google
+
+Sudah otomatis: judul dan deskripsi setiap halaman, alamat kanonis, gambar saat dibagikan, data terstruktur, dan peta situs. Halaman yang belum berisi tidak diindeks. Bila Rank Math diaktifkan, plugin ini berhenti mencetak tag yang sama.
+
+Yang perlu dilakukan pengelola setelah situs online:
+
+1. **Settings > Reading**, pastikan **Discourage search engines** tidak dicentang.
+2. Daftarkan situs di [Google Search Console](https://search.google.com/search-console), pilih **URL prefix**, lalu cara verifikasi **HTML tag**.
+3. Tempel tag itu di **RUANG LULUS > Pengaturan > Kode Google Search Console**, simpan, lalu klik **Verify** di Google.
+4. Di menu **Sitemaps** Search Console, kirim `wp-sitemap.xml`.
+5. Tulis artikel di **Posts > Add New**. Satu artikel menjawab satu pertanyaan calon peserta, misalnya cara menghitung nilai SKD, dan mencantumkan sumber resminya.
+6. Judul dan deskripsi Google untuk kategori diubah di **RUANG LULUS > Kategori Ujian**.
+
+Situs di Local tidak bisa ditemukan Google. Peringkat bergantung pada isi, persaingan kata kunci, dan waktu, sehingga tidak ada yang bisa menjaminnya.

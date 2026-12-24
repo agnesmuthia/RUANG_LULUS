@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace RuangLulus\Core\Account;
 
+use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
+use RuangLulus\Core\Learning\StudentStats;
+use RuangLulus\Core\Support\Time;
 
 /** Melengkapi menu Tools > Export/Erase Personal Data bawaan WordPress dengan data plugin ini. */
 final class PrivacyTools
@@ -54,9 +59,39 @@ final class PrivacyTools
                     ['name' => 'Target ujian', 'value' => implode(', ', $targets)],
                     ['name' => 'Target harian', 'value' => Profile::dailyGoal($user->ID) . ' soal'],
                 ],
-            ]],
+            ], ...self::attempts($user->ID), ...self::entitlements($user->ID)],
             'done' => true,
         ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function attempts(int $userId): array
+    {
+        return array_map(static fn (object $attempt): array => [
+            'group_id' => 'ruang-lulus-latihan',
+            'group_label' => 'Riwayat simulasi dan latihan',
+            'item_id' => "pengerjaan-{$attempt->id}",
+            'data' => [
+                ['name' => 'Judul', 'value' => $attempt->title ?? 'Latihan ' . (Catalog::find((int) $attempt->term_id)->name ?? '')],
+                ['name' => 'Selesai', 'value' => Time::show($attempt->submitted_at, 'j F Y, H.i')],
+                ['name' => 'Nilai', 'value' => (int) $attempt->percent . '%'],
+            ],
+        ], StudentStats::recentAttempts($userId, PHP_INT_MAX));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function entitlements(int $userId): array
+    {
+        return array_map(static fn (object $access): array => [
+            'group_id' => 'ruang-lulus-akses',
+            'group_label' => 'Riwayat membership',
+            'item_id' => "akses-{$access->id}",
+            'data' => [
+                ['name' => 'Tingkat', 'value' => Tier::from((int) $access->tier)->label()],
+                ['name' => 'Mulai', 'value' => Time::show($access->starts_at, 'j F Y')],
+                ['name' => 'Berakhir', 'value' => Time::show($access->revoked_at ?? $access->ends_at, 'j F Y')],
+            ],
+        ], Entitlements::forUser($userId));
     }
 
     /** @return array{items_removed: bool, items_retained: bool, messages: list<string>, done: bool} */

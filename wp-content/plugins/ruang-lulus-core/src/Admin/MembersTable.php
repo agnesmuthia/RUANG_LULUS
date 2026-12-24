@@ -10,6 +10,7 @@ use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Account\AccountStatus;
 use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Catalog\Category;
+use RuangLulus\Core\Support\Time;
 use WP_List_Table;
 use WP_User;
 use WP_User_Query;
@@ -90,12 +91,11 @@ final class MembersTable extends WP_List_Table
     {
         return esc_html(match ($column_name) {
             'email' => $item->user_email,
-            'tier' => MembershipAccess::displayTier($item->ID)->label(),
             'targets' => implode(', ', array_map(
                 static fn (Category $target): string => $target->name,
                 Profile::targets($item->ID),
             )) ?: 'Belum memilih',
-            'registered' => get_date_from_gmt($item->user_registered, 'j M Y'),
+            'registered' => Time::show($item->user_registered, 'j M Y'),
             default => '',
         });
     }
@@ -103,6 +103,15 @@ final class MembersTable extends WP_List_Table
     protected function column_name(WP_User $user): string
     {
         return '<strong>' . esc_html($user->display_name) . '</strong>';
+    }
+
+    protected function column_tier(WP_User $user): string
+    {
+        $html = esc_html(MembershipAccess::displayTier($user->ID)->label());
+
+        return Capability::ManageSettings->allowed()
+            ? sprintf('%s<br><a href="%s">Atur akses</a>', $html, esc_url(Menu::url('rl-anggota', ['akses' => $user->ID])))
+            : $html;
     }
 
     protected function column_status(WP_User $user): string

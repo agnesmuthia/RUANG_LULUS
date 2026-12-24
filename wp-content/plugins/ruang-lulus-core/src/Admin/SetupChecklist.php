@@ -6,7 +6,10 @@ namespace RuangLulus\Core\Admin;
 
 use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Account\Registration;
+use RuangLulus\Core\Catalog\CategoryStatus;
+use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Learning\PracticeCatalog;
 use RuangLulus\Core\Support\AuditLog;
 use RuangLulus\Core\Support\Settings;
 
@@ -57,7 +60,39 @@ final class SetupChecklist
                 'help' => 'Aktifkan saat situs siap diluncurkan.',
                 'url' => admin_url('options-reading.php'),
             ],
+            [
+                'label' => 'Situs terdaftar di Google Search Console',
+                'done' => Settings::get('google_verification') !== '',
+                'help' => 'Setelah situs online, daftarkan di search.google.com/search-console, tempel kodenya di Pengaturan, lalu kirim alamat ' . home_url('/wp-sitemap.xml') . '.',
+                'url' => Menu::url('rl-pengaturan'),
+            ],
+            ...self::unopenedCategories(),
         ];
+    }
+
+    /**
+     * Kategori yang soalnya sudah terbit tetapi statusnya belum "Sudah dibuka" tidak muncul di Google.
+     *
+     * @return list<array{label: string, done: bool, help: string, url: string}>
+     */
+    private static function unopenedCategories(): array
+    {
+        $closed = [];
+
+        foreach (PracticeCatalog::groups() as ['category' => $category, 'exam' => $exam]) {
+            foreach (array_filter([$exam, $category]) as $step) {
+                if ($step->status !== CategoryStatus::Open) {
+                    $closed[$step->id] = $step->name;
+                }
+            }
+        }
+
+        return $closed === [] ? [] : [[
+            'label' => 'Kategori yang soalnya terbit sudah dibuka',
+            'done' => false,
+            'help' => 'Ubah statusnya menjadi "Sudah dibuka" supaya halamannya masuk Google: ' . implode(', ', $closed) . '.',
+            'url' => admin_url('edit-tags.php?taxonomy=' . CategoryTaxonomy::NAME),
+        ]];
     }
 
     /** @return list<string> Penjelasan pengaturan yang masih berbeda dari saran. */

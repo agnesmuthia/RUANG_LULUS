@@ -21,6 +21,7 @@ final class SettingsPage
                     self::row('operator_name', 'Nama pengelola', 'text', 'Tampil di kaki situs, misalnya nama badan usaha.');
                     self::row('contact_email', 'Email bantuan', 'email', 'Tampil di kaki situs dan di setiap email.');
                     self::row('instagram', 'Akun Instagram', 'text', 'Nama akunnya saja, misalnya agnst1. Tampil di kaki situs.');
+                    self::row('google_verification', 'Kode Google Search Console', 'text', 'Tempel tag HTML atau kodenya dari Search Console supaya Google mengenali situs ini milikmu.');
                     self::row('announcement', 'Pengumuman di dasbor siswa', 'text', 'Kosongkan bila tidak ada pengumuman.');
                     self::row(
                         'min_age',
@@ -36,6 +37,33 @@ final class SettingsPage
                         'Dalam hari. Sumber yang melewati batas ini ditandai di Ringkasan.',
                         ['min' => 1, 'max' => 365],
                     );
+                    self::row(
+                        'free_daily_questions',
+                        'Kuota latihan gratis per hari',
+                        'number',
+                        'Jumlah soal latihan yang boleh dijawab akun gratis setiap hari.',
+                        ['min' => 0, 'max' => 1000],
+                    );
+                    self::row(
+                        'free_weekly_simulations',
+                        'Simulasi gratis per 7 hari',
+                        'number',
+                        'Isi 0 bila simulasi hanya untuk Premium dan Pro.',
+                        ['min' => 0, 'max' => 100],
+                    );
+                    ?>
+                    <tr>
+                        <th scope="row">Pembahasan untuk akun gratis</th>
+                        <td>
+                            <label>
+                                <input type="checkbox" name="<?php echo esc_attr(Settings::OPTION . '[free_full_explanations]'); ?>" value="1"
+                                    <?php checked(Settings::get('free_full_explanations'), 1); ?>>
+                                Buka pembahasan lengkap dan analisis materi
+                            </label>
+                            <p class="description">Bila dimatikan, akun gratis tetap melihat kunci dan skornya. Uraian dan analisisnya hanya untuk Premium.</p>
+                        </td>
+                    </tr>
+                    <?php
                     ?>
                 </table>
                 <?php submit_button('Simpan pengaturan'); ?>

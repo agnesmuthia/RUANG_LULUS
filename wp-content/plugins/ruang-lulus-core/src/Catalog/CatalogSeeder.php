@@ -9,6 +9,14 @@ final class CatalogSeeder
 {
     private const string OPTION = 'rl_seeded_categories';
 
+    /** Kalimat pembuka halaman yang dibuka lebih dulu. Juga menjadi deskripsinya di Google. */
+    private const array DESCRIPTIONS = [
+        'asn/cpns' => 'Latihan soal SKD CPNS untuk TWK, TIU, dan TKP, lengkap dengan pembahasan dan simulasi berwaktu yang formatnya mengikuti KepmenPANRB Nomor 674 Tahun 2026.',
+        'asn/cpns/twk' => 'Latihan soal Tes Wawasan Kebangsaan: Pancasila, UUD 1945, NKRI, nasionalisme, integritas, bela negara, dan Bahasa Indonesia, dengan sumber di setiap pembahasan.',
+        'asn/cpns/tiu' => 'Latihan soal Tes Intelegensia Umum: verbal, numerik, figural, dan penalaran logis, dengan langkah pengerjaan yang bisa kamu ikuti satu per satu.',
+        'asn/cpns/tkp' => 'Latihan soal Tes Karakteristik Pribadi tentang situasi kerja dan pelayanan publik. Setiap pilihan punya skor, dan pembahasannya menjelaskan alasannya.',
+    ];
+
     /** @var array<string, int> kunci => term_id */
     private array $seeded;
 
@@ -35,8 +43,21 @@ final class CatalogSeeder
             $seeder->createChildren($room['children'], $slug, $id);
         }
 
+        $seeder->describe();
         update_option(self::OPTION, $seeder->seeded, false);
         Catalog::forget();
+    }
+
+    /** Hanya mengisi keterangan yang masih kosong. Tulisan admin tidak pernah diganti. */
+    private function describe(): void
+    {
+        foreach (self::DESCRIPTIONS as $key => $description) {
+            $term = get_term($this->seeded[$key] ?? 0, CategoryTaxonomy::NAME);
+
+            if ($term instanceof \WP_Term && $term->description === '') {
+                wp_update_term($term->term_id, CategoryTaxonomy::NAME, ['description' => $description]);
+            }
+        }
     }
 
     /** @param array<int|string, mixed> $children */

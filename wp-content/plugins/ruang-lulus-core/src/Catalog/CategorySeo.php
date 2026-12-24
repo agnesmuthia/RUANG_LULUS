@@ -7,10 +7,7 @@ namespace RuangLulus\Core\Catalog;
 use WP_Query;
 use WP_Term;
 
-/**
- * Halaman kategori tanpa isi tidak diindeks Google.
- * Deskripsi dan data terstruktur dasar hanya dicetak bila Rank Math belum terpasang.
- */
+/** Halaman kategori tanpa isi tidak diindeks Google. Judul dan deskripsinya diatur Front\Seo. */
 final class CategorySeo
 {
     public static function register(): void
@@ -21,7 +18,6 @@ final class CategorySeo
         add_filter('wp_sitemaps_taxonomies_query_args', self::sitemapArgs(...), 10, 2);
         add_filter('wp_sitemaps_add_provider', static fn (mixed $provider, string $name): mixed
             => $name === 'users' ? false : $provider, 10, 2);
-        add_action('wp_head', self::head(...), 5);
     }
 
     public static function current(): ?Category
@@ -77,59 +73,5 @@ final class CategorySeo
         }
 
         return $args;
-    }
-
-    private static function head(): void
-    {
-        if (defined('RANK_MATH_VERSION')) {
-            return;
-        }
-
-        $category = self::current();
-        $description = match (true) {
-            is_front_page() => 'Latihan soal, simulasi, dan materi persiapan ujian CPNS, TKA, UTBK, LPDP, POLRI/TNI, dan lainnya dalam satu akun.',
-            $category !== null => $category->description,
-            default => '',
-        };
-
-        if ($description !== '') {
-            printf('<meta name="description" content="%s">' . "\n", esc_attr($description));
-        }
-
-        $schema = match (true) {
-            is_front_page() => [
-                '@context' => 'https://schema.org',
-                '@type' => 'WebSite',
-                'name' => get_bloginfo('name'),
-                'url' => home_url('/'),
-                'inLanguage' => 'id-ID',
-            ],
-            $category !== null => self::breadcrumbs($category),
-            default => null,
-        };
-
-        if ($schema !== null) {
-            wp_print_inline_script_tag(
-                (string) wp_json_encode($schema, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-                ['type' => 'application/ld+json'],
-            );
-        }
-    }
-
-    /** @return array<string, mixed> */
-    private static function breadcrumbs(Category $category): array
-    {
-        $items = [];
-
-        foreach ([...Catalog::ancestorsOf($category), $category] as $index => $crumb) {
-            $items[] = [
-                '@type' => 'ListItem',
-                'position' => $index + 1,
-                'name' => $crumb->name,
-                'item' => $crumb->url,
-            ];
-        }
-
-        return ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $items];
     }
 }

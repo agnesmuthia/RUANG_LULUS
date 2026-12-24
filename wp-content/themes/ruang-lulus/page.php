@@ -5,12 +5,11 @@ declare(strict_types=1);
 get_header();
 the_post();
 
-// Dasbor punya kepala halaman sendiri berisi sapaan.
-$isDashboard = rl_is_page('dasbor');
-$isApp = rl_is_private_page();
+// Dasbor dan hasil punya kepala halaman sendiri di dalam isinya.
+$isApp = rl_is_private_page() || rl_is_page('simulasi');
 
-if (! $isDashboard) {
-    rl_theme_page_header(get_the_title());
+if (! rl_is_page('dasbor') && ! rl_is_page('hasil')) {
+    rl_theme_page_header(get_the_title(), rl_is_page('simulasi') ? get_the_excerpt() : '');
 }
 ?>
 <div class="rl-band rl-band-rapat">

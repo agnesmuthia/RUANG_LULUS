@@ -1,0 +1,257 @@
+<?php
+
+/**
+ * Pengujian bank soal, simulasi, dan latihan. Jalankan HANYA di situs uji, karena membuat dan menghapus data:
+ *
+ *     wp eval-file tests/uji-ujian.php
+ *
+ * Soalnya buatan dan tidak bermakna. Jangan memasukkan soal asli ke repositori publik ini.
+ */
+
+use RuangLulus\Core\Access\Entitlements;
+use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Catalog\CategoryTaxonomy;
+use RuangLulus\Core\Database\Table;
+use RuangLulus\Core\Exams\AttemptRepository;
+use RuangLulus\Core\Exams\AttemptService;
+use RuangLulus\Core\Exams\ExamError;
+use RuangLulus\Core\Exams\ExamRepository;
+use RuangLulus\Core\Exams\FreePlan;
+use RuangLulus\Core\Learning\PracticeCatalog;
+use RuangLulus\Core\Learning\StudentStats;
+use RuangLulus\Core\Questions\Level;
+use RuangLulus\Core\Questions\QuestionCsv;
+use RuangLulus\Core\Questions\QuestionHtml;
+use RuangLulus\Core\Questions\QuestionImporter;
+use RuangLulus\Core\Questions\QuestionRepository;
+use RuangLulus\Core\Questions\QuestionStatus;
+use RuangLulus\Core\Questions\QuestionWorkflow;
+use RuangLulus\Core\Questions\SvgSanitizer;
+use RuangLulus\Core\Support\Settings;
+use RuangLulus\Core\Support\Time;
+
+if (wp_get_environment_type() === 'production' && getenv('RL_UJI') !== 'ya') {
+    WP_CLI::error('Situs ini bertipe production. Jalankan di situs uji, atau set RL_UJI=ya bila ini memang situs uji.');
+}
+
+global $wpdb;
+
+$failures = 0;
+$check = static function (string $label, bool $passed) use (&$failures): void {
+    $failures += $passed ? 0 : 1;
+    WP_CLI::log(($passed ? '  lulus  ' : '  GAGAL  ') . $label);
+};
+$rejects = static function (callable $task): bool {
+    try {
+        $task();
+    } catch (ExamError) {
+        return true;
+    }
+
+    return false;
+};
+$admin = (int) get_users(['role' => 'administrator', 'fields' => 'ID', 'number' => 1])[0];
+$student = static fn (): int => wp_insert_user([
+    'user_login' => 'uji-' . wp_generate_password(8, false), 'user_pass' => wp_generate_password(), 'role' => Roles::STUDENT,
+    'user_email' => wp_generate_password(8, false) . '@example.com',
+]);
+$csv = static function (array $rows): string {
+    $file = wp_tempnam('uji.csv');
+    $stream = fopen($file, 'wb');
+    fputcsv($stream, QuestionCsv::columns(), ',', '"', '');
+
+    foreach ($rows as $row) {
+        fputcsv($stream, array_map(static fn (string $column): string => (string) ($row[$column] ?? ''), QuestionCsv::columns()), ',', '"', '');
+    }
+
+    fclose($stream);
+
+    return $file;
+};
+$row = static fn (string $code, string $subtest, array $changes = []): array => $changes + [
+    'kode' => $code, 'kategori' => $subtest, 'topik' => 'Materi uji', 'indikator' => 'Indikator uji', 'level' => 'beginner',
+    'pertanyaan' => "Pertanyaan {$code}", 'opsi_a' => 'Satu', 'opsi_b' => 'Dua', 'opsi_c' => 'Tiga',
+    'skor_a' => 0, 'skor_b' => 5, 'skor_c' => 0, 'pembahasan' => 'Uraian uji', 'tahun_acuan' => 2026,
+    'sumber_nama' => 'Sumber uji', 'sumber_url' => 'https://example.com/', 'status' => 'published',
+];
+wp_set_current_user($admin);
+
+WP_CLI::log('Impor');
+$parent = wp_insert_term('Ujian Uji', CategoryTaxonomy::NAME, ['slug' => 'ujian-uji'])['term_id'];
+$single = wp_insert_term('Subtes Uji A', CategoryTaxonomy::NAME, ['slug' => 'uji-a', 'parent' => $parent])['term_id'];
+$weighted = wp_insert_term('Subtes Uji B', CategoryTaxonomy::NAME, ['slug' => 'uji-b', 'parent' => $parent])['term_id'];
+$rows = [
+    ...array_map(static fn (int $n): array => $row("UJI-A-{$n}", 'ujian-uji/uji-a', $n > 12 ? ['level' => 'expert'] : []), range(1, 14)),
+    ...array_map(static fn (int $n): array => $row("UJI-B-{$n}", 'ujian-uji/uji-b', ['skor_a' => 1, 'skor_b' => 5, 'skor_c' => 3]), range(1, 4)),
+];
+$broken = QuestionImporter::run($csv([...$rows, $row('UJI-X', 'tidak/ada'), $row('UJI-A-1', 'ujian-uji/uji-a')]), false, false);
+$check('satu baris salah membatalkan semuanya', count($broken['errors']) === 2 && QuestionRepository::idByCode('UJI-A-1') === 0);
+$result = QuestionImporter::run($csv($rows), false, false);
+$check('18 soal masuk', $result['created'] === 18 && $result['errors'] === []);
+$ids = QuestionRepository::ids(['term_id' => $parent]);
+$first = QuestionRepository::idByCode('UJI-A-1');
+$check('status terbit di file diabaikan, masuk sebagai menunggu tinjauan', QuestionRepository::find($first)->status === 'in_review');
+$check('satu kunci menjadi pilihan ganda biasa, beberapa skor menjadi berbobot', QuestionRepository::find($first)->type === 'single'
+    && QuestionRepository::find(QuestionRepository::idByCode('UJI-B-1'))->type === 'weighted');
+$check('impor ulang melewati kode yang sama', QuestionImporter::run($csv($rows), false, false)['skipped'] === 18);
+$check('ekspor bisa diimpor kembali tanpa perubahan', (static function () use ($ids): bool {
+    $file = wp_tempnam('ekspor.csv');
+    file_put_contents($file, QuestionCsv::export($ids));
+
+    return QuestionImporter::run($file, false, true)['errors'] === [] && count(QuestionRepository::revisions($ids[0])) === 1;
+})());
+$svg = (string) SvgSanitizer::clean('<svg xmlns="http://www.w3.org/2000/svg" onload="x()"><script>x()</script><a href="javascript:x()"><rect width="9" height="9" onclick="x()"/></a></svg>');
+$check('skrip di dalam SVG dibuang', ! preg_match('/script|onload|onclick|javascript/i', $svg));
+
+$table = '<table><tr><th>Tahun</th></tr><tr><td>2026</td></tr></table>';
+$check('tabel data di soal dipertahankan', QuestionHtml::display("Data.{$table}<script>x()</script>") === "Data.{$table}");
+
+WP_CLI::log('Alur editorial');
+$check('soal belum diverifikasi tidak bisa terbit', QuestionWorkflow::move($first, QuestionStatus::Published) !== '');
+$editor = wp_insert_user(['user_login' => 'uji-penulis', 'user_pass' => wp_generate_password(), 'role' => Roles::QUESTION_MANAGER, 'user_email' => 'uji-penulis@example.com']);
+wp_set_current_user($editor);
+$check('Question Manager tidak bisa memverifikasi', QuestionWorkflow::move($first, QuestionStatus::Verified) !== '');
+wp_set_current_user($admin);
+
+foreach ($ids as $id) {
+    QuestionWorkflow::move($id, QuestionStatus::Verified);
+    QuestionWorkflow::move($id, QuestionStatus::Published);
+}
+
+$check('verifikasi lalu terbit', QuestionRepository::find($first)->status === 'published' && (int) QuestionRepository::find($first)->verified_by === $admin);
+
+WP_CLI::log('Simulasi');
+$sections = [
+    ['term_id' => $single, 'question_count' => 3, 'passing_score' => 10],
+    ['term_id' => $weighted, 'question_count' => 2, 'passing_score' => null],
+];
+$exam = ['term_id' => $parent, 'title' => 'Simulasi uji', 'description' => '', 'duration_minutes' => 30, 'slug' => 'simulasi-uji', 'status' => 'draft'];
+$examId = ExamRepository::save($exam, $sections);
+$user = $student();
+$other = $student();
+$check('siswa tidak bisa membuka draf', $rejects(static fn () => AttemptService::startExam($user, $examId)));
+$preview = AttemptService::startExam($admin, $examId);
+AttemptService::finish($preview);
+$check('percobaan draf tidak masuk riwayat', ! in_array((string) $preview, array_column(StudentStats::recentAttempts($admin), 'id'), true));
+$short = ExamRepository::save([...$exam, 'slug' => 'uji-kurang'], [['term_id' => $weighted, 'question_count' => 9, 'passing_score' => null]]);
+$check('kekurangan soal terdeteksi', count(ExamRepository::shortages(ExamRepository::find($short), [QuestionStatus::Published])) === 1);
+ExamRepository::save([...$exam, 'status' => 'published'], $sections, $examId);
+
+$attemptId = AttemptService::startExam($user, $examId);
+$check('memulai lagi melanjutkan sesi yang sama', AttemptService::startExam($user, $examId) === $attemptId);
+$check('siswa lain tidak bisa membuka sesi ini', AttemptRepository::findOwned($attemptId, $other) === null);
+$items = AttemptRepository::items($attemptId);
+$check('lima soal sesuai urutan subtes', array_map(static fn (array $item): int => (int) $item['answer']->section_term_id, $items) === [$single, $single, $single, $weighted, $weighted]);
+// $items dibaca lewat referensi karena isinya diganti pada bagian latihan.
+$option = static function (int $index, int $weight) use (&$items): int {
+    return (int) array_find($items[$index]['question']->options, static fn (object $option): bool => (int) $option->weight === $weight)->id;
+};
+$answer = static function (int $index, ?int $optionId, bool $doubt = false) use (&$items): array {
+    return ['soal' => (int) $items[$index]['question']->id, 'opsi' => $optionId, 'ragu' => $doubt];
+};
+$attempt = AttemptRepository::findOwned($attemptId, $user);
+AttemptService::save($attempt, [$answer(0, $option(0, 0)), $answer(1, $option(1, 5), true), $answer(2, $option(2, 5)), $answer(3, $option(3, 3))]);
+AttemptService::save($attempt, [$answer(0, $option(0, 5)), $answer(2, null)]);
+AttemptService::save($attempt, [$answer(4, $option(3, 5))]);
+$saved = array_column(array_column(AttemptRepository::items($attemptId), 'answer'), 'option_id');
+$check('jawaban bisa diubah dan dikosongkan', (int) $saved[0] === $option(0, 5) && $saved[2] === null);
+$check('pilihan milik soal lain ditolak', $saved[4] === null);
+$check('kunci simulasi tidak bisa diintip lewat periksa', $rejects(static fn () => AttemptService::check($attempt, $answer(0, null)['soal'], $option(0, 5))));
+AttemptService::finish($attemptId);
+AttemptService::finish($attemptId);
+$done = AttemptRepository::findOwned($attemptId, $user);
+$scores = AttemptRepository::sectionScores($attemptId);
+$check('nilai per subtes: 10 dari 15 dan 3 dari 10', (int) $scores[$single]->score === 10 && (int) $scores[$single]->max_score === 15
+    && (int) $scores[$weighted]->score === 3 && (int) $scores[$weighted]->max_score === 10 && (int) $done->score === 13);
+$check('soal berbobot tidak dihitung benar atau salah', (int) $scores[$weighted]->graded === 0 && StudentStats::totals($user)['correct_percent'] === 67);
+$check('jawaban setelah dikumpulkan ditolak', $rejects(static fn () => AttemptService::save($done, [$answer(0, null)])));
+$check('jatah simulasi gratis habis', $rejects(static fn () => AttemptService::startExam($user, $examId)));
+
+QuestionWorkflow::save([...(array) QuestionRepository::find($first), 'body' => 'Isi diubah', 'options' => array_map(
+    static fn (object $row): array => ['body' => $row->body, 'image_id' => null, 'weight' => (int) $row->weight],
+    QuestionRepository::find($first)->options,
+)], $first);
+$check('mengubah soal terbit menariknya untuk ditinjau ulang', QuestionRepository::find($first)->status === 'in_review');
+
+Entitlements::grant($user, Tier::Premium, $parent, 30, 'uji');
+$premium = AttemptService::startExam($user, $examId);
+$check('Premium tidak dibatasi jatah mingguan', $premium > $attemptId);
+$seen = array_column(array_column($items, 'question'), 'id');
+$fresh = array_filter(AttemptRepository::items($premium), static fn (array $item): bool => (int) $item['answer']->section_term_id === $single);
+$check('soal yang belum pernah dilihat didahulukan', array_intersect(array_column(array_column($fresh, 'question'), 'id'), $seen) === []);
+$wpdb->update(Table::Attempts->name(), ['deadline_at' => Time::now('-1 minute')], ['id' => $premium]);
+$check('jawaban setelah waktu habis ditolak', $rejects(static fn () => AttemptService::save(AttemptRepository::findOwned($premium, $user), [])));
+AttemptService::finishOverdue();
+$check('sesi lewat waktu dinilai otomatis', AttemptRepository::findOwned($premium, $user)->status === 'submitted');
+
+WP_CLI::log('Latihan');
+$check('soal Ahli tertutup untuk akun gratis', $rejects(static fn () => AttemptService::startPractice($other, $single, Level::Expert)));
+$check('soal Ahli terbuka untuk Premium', AttemptService::startPractice($user, $single, Level::Expert) > 0);
+$practice = AttemptService::startPractice($other, $single, null);
+$items = AttemptRepository::items($practice);
+$check('sepuluh soal, tanpa tingkat Premium', count($items) === 10 && ! in_array('expert', array_column(array_column($items, 'question'), 'level'), true));
+$attempt = AttemptRepository::findOwned($practice, $other);
+$questionId = $answer(0, null)['soal'];
+AttemptService::check($attempt, $questionId, $option(0, 0));
+AttemptService::check($attempt, $questionId, $option(0, 5));
+$check('jawaban pertama terkunci', AttemptRepository::answeredOption($practice, $questionId) === $option(0, 0));
+$settings = (array) get_option(Settings::OPTION, []);
+update_option(Settings::OPTION, ['free_daily_questions' => 1] + $settings);
+$check('kuota harian diperiksa server', FreePlan::practiceLeft($other, Tier::Free) === 0
+    && $rejects(static fn () => AttemptService::check($attempt, $answer(1, null)['soal'], $option(1, 5))));
+update_option(Settings::OPTION, $settings);
+$groups = PracticeCatalog::groups($parent);
+$check('daftar latihan hanya berisi soal terbit', array_sum(array_column($groups, 'total')) === 17);
+
+WP_CLI::log('Paket');
+$paid = QuestionRepository::idByCode('UJI-A-2');
+$rowPaid = $row('UJI-A-2', 'ujian-uji/uji-a', ['paket' => 'uji-premium']);
+QuestionImporter::run($csv([$rowPaid]), false, true);
+$check('memindahkan paket tidak menarik soal terbit', QuestionRepository::find($paid)->packet === 'uji-premium' && QuestionRepository::find($paid)->status === 'published');
+$paidExam = ExamRepository::save([...$exam, 'slug' => 'uji-premium', 'status' => 'published', 'packet' => 'uji-premium', 'min_tier' => Tier::Premium->value],
+    [['term_id' => $single, 'question_count' => 1, 'passing_score' => null]]);
+$check('paket Premium ditolak untuk akun gratis', $rejects(static fn () => AttemptService::startExam($other, $paidExam)));
+$check('paket Premium hanya berisi soalnya sendiri', array_column(array_column(AttemptRepository::items(AttemptService::startExam($user, $paidExam)), 'question'), 'code') === ['UJI-A-2']);
+$check('kekurangan dihitung per paket', count(ExamRepository::shortages((object) ['packet' => 'uji-premium', 'sections' => [(object) ['term_id' => $single, 'question_count' => 2]]], [QuestionStatus::Published])) === 1);
+$check('paket terkunci ditawarkan hanya kepada akun gratis', count(ExamRepository::lockedFor($parent, Tier::Free)) === 1 && ExamRepository::lockedFor($parent, Tier::Premium) === []);
+$check('soal Premium tidak dihitung di latihan gratis', array_sum(array_column(PracticeCatalog::groups($parent, $other), 'total')) === 16
+    && array_sum(array_column(PracticeCatalog::groups($parent, $user), 'total')) === 17);
+AttemptService::finish($practice);
+$leaks = 0;
+
+foreach (range(1, 5) as $ignored) {
+    $session = AttemptService::startPractice($other, $single, null);
+    $leaks += (int) in_array('UJI-A-2', array_column(array_column(AttemptRepository::items($session), 'question'), 'code'), true);
+    AttemptService::finish($session);
+}
+
+$check('soal Premium tidak bocor ke latihan gratis', $leaks === 0);
+
+WP_CLI::log('Data pribadi');
+$export = apply_filters('wp_privacy_personal_data_exporters', [])['ruang-lulus']['callback'](get_userdata($user)->user_email, 1);
+$groups = array_column($export['data'], 'group_id');
+$check('ekspor data pribadi memuat riwayat ujian dan membership', in_array('ruang-lulus-latihan', $groups, true) && in_array('ruang-lulus-akses', $groups, true));
+
+WP_CLI::log('Membersihkan');
+wp_delete_user($user);
+$check('menghapus siswa ikut menghapus pengerjaannya', (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d', Table::Attempts->name(), $user)) === 0);
+wp_delete_user($other);
+wp_delete_user($editor);
+$in = implode(',', $ids);
+$wpdb->query($wpdb->prepare("DELETE FROM %i WHERE question_id IN ({$in})", Table::QuestionOptions->name()));
+$wpdb->query($wpdb->prepare("DELETE FROM %i WHERE question_id IN ({$in})", Table::QuestionRevisions->name()));
+$wpdb->query($wpdb->prepare("DELETE FROM %i WHERE id IN ({$in})", Table::Questions->name()));
+$wpdb->delete(Table::AttemptAnswers->name(), ['attempt_id' => $preview]);
+$wpdb->delete(Table::Attempts->name(), ['id' => $preview]);
+
+foreach ([$examId, $short, $paidExam] as $id) {
+    $wpdb->delete(Table::Exams->name(), ['id' => $id]);
+    $wpdb->delete(Table::ExamSections->name(), ['exam_id' => $id]);
+}
+
+foreach ([$single, $weighted, $parent] as $id) {
+    wp_delete_term($id, CategoryTaxonomy::NAME);
+}
+
+$failures === 0 ? WP_CLI::success('Semua pengujian lulus.') : WP_CLI::error("{$failures} pengujian gagal.");

@@ -59,7 +59,7 @@ function rl_theme_menu(): array
 
     return [
         ['Ruang ujian', rl_url('ruang')],
-        ['Simulasi', home_url('/#simulasi')],
+        ['Simulasi', rl_url('simulasi')],
         ['Cara belajar', home_url('/#cara')],
         ['E-book', home_url('/#ebook')],
     ];

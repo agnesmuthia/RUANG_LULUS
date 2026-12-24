@@ -12,11 +12,17 @@ final class Pages
     private const string OPTION = 'rl_pages';
 
     /** Halaman pribadi atau berisi formulir: tidak boleh disimpan cache dan tidak diindeks Google. */
-    private const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil'];
+    private const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil'];
+
+    /** Halaman yang hanya bisa dibuka setelah masuk. */
+    public const array MEMBER_PAGES = ['dasbor', 'profil', 'ujian', 'hasil'];
 
     private const array DEFINITIONS = [
         // Daftar ruang dan hasil pencarian ditampilkan tema lewat page-ruang.php.
         'ruang' => ['Semua Ruang', '', 'publish'],
+        'simulasi' => ['Simulasi dan latihan', '[rl_simulasi]', 'publish'],
+        'ujian' => ['Ujian', '[rl_ujian]', 'publish'],
+        'hasil' => ['Hasil', '[rl_hasil]', 'publish'],
         'daftar' => ['Daftar', '[rl_daftar]', 'publish'],
         'masuk' => ['Masuk', '[rl_masuk]', 'publish'],
         'verifikasi' => ['Verifikasi Akun', '[rl_verifikasi]', 'publish'],
@@ -31,6 +37,7 @@ final class Pages
     /** Kalimat pembuka di bawah judul, diedit lewat panel Kutipan pada editor halaman. */
     private const array EXCERPTS = [
         'ruang' => 'Cari ujianmu, atau masuk lewat salah satu dari delapan ruang di bawah ini.',
+        'simulasi' => 'Kerjakan simulasi CAT CPNS dengan waktu sungguhan, atau kuatkan satu materi TWK, TIU, dan TKP lewat latihan singkat dengan pembahasan.',
         'tentang' => 'Ruang Lulus adalah tempat latihan untuk CPNS, TKA, UTBK, beasiswa, dan ujian lain di Indonesia. Halaman ini menjelaskan kenapa kami membuatnya.',
     ];
 

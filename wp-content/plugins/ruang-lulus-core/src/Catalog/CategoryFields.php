@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Catalog;
 
 use RuangLulus\Core\Access\Capability;
+use RuangLulus\Core\Front\Seo;
 use WP_Term;
 
 /** Kolom tambahan pada layar edit kategori di wp-admin. */
@@ -46,9 +47,26 @@ final class CategoryFields
             $category->order ?? 0,
         );
 
+        $meta = static fn (string $key): string => $term ? (string) get_term_meta($term->term_id, $key, true) : '';
+        $titleField = sprintf(
+            '<input type="text" maxlength="70" name="rl_seo_title" id="rl-seo-title" value="%s" placeholder="%s"><p class="description">Boleh kosong. Judul di hasil pencarian Google, idealnya di bawah 60 huruf.</p>',
+            esc_attr($meta(CategoryTaxonomy::META_SEO_TITLE)),
+            esc_attr($category ? Seo::categoryTitle($category) : ''),
+        );
+        $descriptionField = sprintf(
+            '<textarea rows="3" maxlength="200" name="rl_seo_description" id="rl-seo-description">%s</textarea><p class="description">Boleh kosong. Satu atau dua kalimat, idealnya di bawah 160 huruf. Bila kosong, keterangan kategori yang dipakai.</p>',
+            esc_textarea($meta(CategoryTaxonomy::META_SEO_DESCRIPTION)),
+        );
+        $fields = [
+            'rl-status' => ['Status', $statusField],
+            'rl-order' => ['Urutan', $orderField],
+            'rl-seo-title' => ['Judul di Google', $titleField],
+            'rl-seo-description' => ['Deskripsi di Google', $descriptionField],
+        ];
+
         wp_nonce_field(self::NONCE, '_rl_category_nonce');
 
-        foreach (['rl-status' => ['Status', $statusField], 'rl-order' => ['Urutan', $orderField]] as $id => [$label, $field]) {
+        foreach ($fields as $id => [$label, $field]) {
             // $field sudah di-escape saat dibuat di atas.
             printf(
                 $term
@@ -72,6 +90,8 @@ final class CategoryFields
 
         update_term_meta($termId, CategoryTaxonomy::META_STATUS, sanitize_key(wp_unslash($_POST['rl_status'] ?? '')));
         update_term_meta($termId, CategoryTaxonomy::META_ORDER, absint($_POST['rl_order'] ?? 0));
+        update_term_meta($termId, CategoryTaxonomy::META_SEO_TITLE, sanitize_text_field(wp_unslash($_POST['rl_seo_title'] ?? '')));
+        update_term_meta($termId, CategoryTaxonomy::META_SEO_DESCRIPTION, sanitize_text_field(wp_unslash($_POST['rl_seo_description'] ?? '')));
         Catalog::forget();
     }
 

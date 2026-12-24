@@ -1,5 +1,7 @@
 # Fitur Phase 1
 
+Catatan saat Phase 1 selesai. Fitur berikutnya ada di [Panduan Phase 2](05-panduan-phase-2.md).
+
 ## Yang sudah berfungsi
 
 - **Beranda, Semua Ruang, Tentang Kami**, dan halaman setiap kategori, dengan pencarian ujian.

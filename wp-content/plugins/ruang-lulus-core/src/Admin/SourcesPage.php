@@ -9,6 +9,7 @@ use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Sources\SourceRepository;
 use RuangLulus\Core\Support\AuditLog;
+use RuangLulus\Core\Support\Time;
 
 final class SourcesPage
 {
@@ -103,7 +104,7 @@ final class SourcesPage
             </td>
             <td><?php echo esc_html(Catalog::find((int) $source->term_id)->name ?? 'Umum'); ?></td>
             <td>
-                <?php echo esc_html($source->checked_at ? get_date_from_gmt($source->checked_at, 'j M Y') : 'Belum pernah'); ?>
+                <?php echo esc_html($source->checked_at ? Time::show($source->checked_at, 'j M Y') : 'Belum pernah'); ?>
                 <?php if ($needsReview) : ?>
                     <br><span class="rl-badge"><?php echo $source->needs_update ? 'Perlu diperbarui' : 'Perlu diperiksa'; ?></span>
                 <?php endif; ?>

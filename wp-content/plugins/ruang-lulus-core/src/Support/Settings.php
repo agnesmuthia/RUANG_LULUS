@@ -21,9 +21,14 @@ final class Settings
         'operator_name' => '',
         'announcement' => '',
         'source_review_days' => 30,
+        'free_daily_questions' => 20,
+        'free_weekly_simulations' => 1,
+        // Dibuka penuh selama paket berbayar belum dijual.
+        'free_full_explanations' => 1,
+        'google_verification' => '',
     ];
 
-    /** @return array{min_age: int, contact_email: string, instagram: string, operator_name: string, announcement: string, source_review_days: int} */
+    /** @return array{min_age: int, contact_email: string, instagram: string, operator_name: string, announcement: string, source_review_days: int, free_daily_questions: int, free_weekly_simulations: int, free_full_explanations: int, google_verification: string} */
     public static function all(): array
     {
         return array_merge(self::DEFAULTS, (array) get_option(self::OPTION, []));
@@ -50,6 +55,11 @@ final class Settings
             'operator_name' => sanitize_text_field($input['operator_name'] ?? ''),
             'announcement' => sanitize_text_field($input['announcement'] ?? ''),
             'source_review_days' => max(1, min(365, absint($input['source_review_days'] ?? 30))),
+            'free_daily_questions' => min(1000, absint($input['free_daily_questions'] ?? 20)),
+            'free_weekly_simulations' => min(100, absint($input['free_weekly_simulations'] ?? 1)),
+            'free_full_explanations' => empty($input['free_full_explanations']) ? 0 : 1,
+            // Admin boleh menempel seluruh tag dari Search Console. Yang disimpan hanya kodenya.
+            'google_verification' => preg_match('/(?:content="|^)([A-Za-z0-9_-]{20,100})(?:"|$)/', trim((string) ($input['google_verification'] ?? '')), $match) === 1 ? $match[1] : '',
         ];
     }
 }

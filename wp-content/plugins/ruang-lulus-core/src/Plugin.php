@@ -18,7 +18,12 @@ use RuangLulus\Core\Catalog\CategoryFields;
 use RuangLulus\Core\Catalog\CategorySeo;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Database\Schema;
+use RuangLulus\Core\Exams\AttemptApi;
+use RuangLulus\Core\Exams\AttemptCron;
+use RuangLulus\Core\Exams\ExamSeeder;
+use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Front\Seo;
 use RuangLulus\Core\Front\Shortcodes;
 use RuangLulus\Core\Sources\SourceSeeder;
 
@@ -38,6 +43,10 @@ final class Plugin
         PrivacyTools::register();
         Pages::register();
         Shortcodes::register();
+        ExamForms::register();
+        Seo::register();
+        AttemptApi::register();
+        AttemptCron::register();
 
         if (is_admin()) {
             CategoryFields::register();
@@ -62,6 +71,7 @@ final class Plugin
     public static function deactivate(): void
     {
         AccountCleanup::unschedule();
+        AttemptCron::unschedule();
         flush_rewrite_rules();
         // Data tidak dihapus. Menonaktifkan plugin tidak boleh menghilangkan data siswa.
     }
@@ -74,6 +84,8 @@ final class Plugin
         CatalogSeeder::run();
         SourceSeeder::run();
         Pages::install();
+        ExamSeeder::run();
         AccountCleanup::schedule();
+        AttemptCron::schedule();
     }
 }

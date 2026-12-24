@@ -9,3 +9,24 @@
 .rl-checklist .dashicons { color: #996800; }
 .rl-checklist .is-done .dashicons { color: #008a20; }
 .rl-badge { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #fcf0c9; color: #674700; font-size: 12px; }
+.rl-form-soal { max-width: 960px; }
+.rl-form-soal p > label:first-child:not(:has(input)) { display: block; font-weight: 600; margin-bottom: 4px; }
+.rl-form-soal textarea, .rl-baris input, .rl-baris select { width: 100%; max-width: none; }
+.rl-form-soal small { color: #50575e; }
+.rl-baris { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 20px; }
+.rl-pilihan { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 12px 0 16px; border-top: 1px solid #dcdcde; }
+.rl-pilihan legend { float: left; grid-column: 1 / -1; font-weight: 600; }
+.rl-pilihan .rl-gambar { grid-column: 1 / -1; }
+.rl-gambar img { display: block; max-width: 200px; max-height: 140px; margin-bottom: 8px; background: #fff; }
+.rl-subtes select { width: 100%; }
+.rl-admin .rl-tinjau { max-width: 820px; font-size: 15px; line-height: 1.6; }
+.rl-tinjau p, .rl-tinjau li { font-size: inherit; }
+.rl-tinjau-soal { font-size: 16px; }
+.rl-tinjau img { display: block; max-width: 100%; max-height: 260px; margin: 8px 0; }
+.rl-tinjau li img { max-height: 110px; }
+.rl-tinjau ol { list-style: upper-alpha; }
+.rl-tinjau li { padding: 6px 10px; }
+.rl-tinjau .is-kunci { background: #e6f6ea; border-radius: 6px; }
+.rl-tinjau form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.rl-tinjau table { margin: 12px 0; border-collapse: collapse; }
+.rl-tinjau :is(th, td) { padding: 6px 12px; border: 1px solid #c3c4c7; text-align: left; }

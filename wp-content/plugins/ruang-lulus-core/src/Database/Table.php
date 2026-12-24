@@ -10,6 +10,7 @@ enum Table: string
     case Sources = 'sources';
     case Questions = 'questions';
     case QuestionOptions = 'question_options';
+    case QuestionRevisions = 'question_revisions';
     case Exams = 'exams';
     case ExamSections = 'exam_sections';
     case Attempts = 'attempts';
