@@ -7,9 +7,21 @@
 
 /* Paket soal: dua bidang besar supaya gratis dan member langsung terbedakan. */
 .rl-paket { padding: 28px 20px 20px; border-radius: 28px; background: var(--rl-toska); }
-.rl-paket.is-member { background: var(--rl-navy); color: #fff; }
+.rl-paket.is-premium { background: var(--rl-navy); color: #fff; }
+.rl-paket.is-pro { background: var(--rl-ungu-tua); color: #fff; }
 .rl .rl-paket h2 { font-size: clamp(60px, 11vw, 120px); line-height: .9; letter-spacing: -.03em; }
-.rl .rl-paket.is-member h2 { color: #c9beff; }
+.rl .rl-paket.is-premium h2 { color: #c9beff; }
+.rl .rl-paket .rl-paket-jumlah { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: 18px; }
+.rl-paket-jumlah strong { font: 800 clamp(28px, 4vw, 40px)/1.1 var(--rl-judul); }
+.rl .rl-paket-manfaat { display: grid; gap: 8px 32px; margin-top: 18px; font-size: 16px; }
+.rl-paket-manfaat li { position: relative; padding-left: 28px; }
+.rl-paket-manfaat li::before { content: ""; position: absolute; left: 3px; top: 4px; width: 8px; height: 13px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(45deg) scale(.85); }
+.rl-paket-nanti { margin-top: 24px; padding: 20px 22px; border: 1.5px dashed currentColor; border-radius: var(--rl-r-kartu); }
+.rl .rl-paket-nanti h3 { font-size: 24px; }
+.rl .rl-paket-nanti p { margin-top: 6px; font-size: 16px; }
+.rl .rl-pilih { max-width: 60ch; margin-top: 56px; scroll-margin-top: 24px; }
+.rl .rl-pilih h2 { font-size: clamp(32px, 5vw, 48px); }
+.rl .rl-pilih p { margin-top: 10px; font-size: 17px; }
 .rl .rl-paket header p { margin-top: 12px; font-size: 17px; font-weight: 600; }
 .rl .rl-paket > ul { display: grid; gap: 12px; margin-top: 24px; }
 .rl-paket li, .rl-paket form { display: grid; min-width: 0; }
@@ -20,13 +32,52 @@
 .rl-paket-nama { font-weight: 600; }
 .rl-paket-isi, .rl-paket-sisa { color: var(--rl-redup); }
 .rl-paket-kartu b { justify-self: start; margin-top: 14px; padding: 12px 20px; border-radius: var(--rl-r-kontrol); background: var(--rl-ungu); color: #fff; font-weight: 700; }
-.is-gratis .rl-paket-kartu b { background: var(--rl-navy); }
+.is-free .rl-paket-kartu b { background: var(--rl-navy); }
 .rl :is(.is-terkunci, .is-tunggu) .rl-paket-kartu b { padding: 0; background: none; color: inherit; font-weight: 600; }
 .rl-paket .is-terkunci .rl-paket-kartu { background: var(--rl-navy-2); color: #fff; }
 .is-terkunci .rl-paket-kartu > span { color: #d5d4f5; }
 .is-terkunci .rl-paket-kartu strong::after { content: ""; display: inline-block; width: 24px; height: 28px; margin-left: 12px; vertical-align: -2px; background: #c9beff; mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28"><path d="M5 12V8a7 7 0 0 1 14 0v4" fill="none" stroke="black" stroke-width="3.4"/><rect y="11" width="24" height="17" rx="5"/></svg>') center / contain no-repeat; }
 .rl .rl-cepat { padding-top: 24px; }
 .rl .rl-cepat ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 12px; }
+
+/* Simulasi singkat di halaman ujian */
+.rl-coba { border: 1.5px solid var(--rl-garis); border-radius: 28px; scroll-margin-top: 24px; }
+.rl-coba > header { padding: 28px 20px; border-radius: 26px 26px 0 0; background: var(--rl-ungu); color: #fff; }
+.rl .rl-coba > header h2 { font-size: clamp(32px, 5.4vw, 56px); line-height: 1.02; }
+.rl .rl-coba > header p { margin-top: 12px; max-width: 62ch; font-size: 17px; font-weight: 500; }
+.rl-coba-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 4px 20px; padding: 10px 20px; background: var(--rl-navy); color: #fff; }
+.admin-bar .rl-coba-bar { top: var(--wp-admin--admin-bar--height, 0); }
+.rl .rl-coba-bar p { font-size: 15px; }
+.rl-coba-bar [data-petunjuk] { color: #d5d4f5; }
+.rl-coba-bar .rl-ujian-waktu { margin-left: auto; }
+@media (max-width: 599px) {
+  .rl-coba-bar { flex-wrap: wrap; }
+  .rl-coba-bar [data-petunjuk] { order: 3; flex-basis: 100%; }
+  .rl-coba-bar.is-jalan [data-petunjuk] { display: none; }
+}
+.rl-coba-isi { display: grid; gap: 32px; padding: 24px 20px; }
+.rl-coba-isi > * { min-width: 0; }
+.rl-coba-isi .rl-ujian-soal { scroll-margin-top: 110px; }
+.rl-coba-isi .rl-ujian-soal + .rl-ujian-soal { margin-top: 0; }
+.rl-coba-langkah { display: flex; justify-content: space-between; gap: 8px; margin-top: 24px; }
+.rl-coba .rl-ujian-nomor button { height: 44px; padding: 0; border: 0; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--rl-garis); color: var(--rl-navy); font: 700 15px var(--rl-isi); cursor: pointer; }
+.rl-coba .rl-ujian-nomor .is-dijawab { background: var(--rl-navy); color: #fff; box-shadow: none; }
+.rl-coba .rl-ujian-nomor .is-benar { background: var(--rl-toska-tua); color: #fff; box-shadow: none; }
+.rl-coba .rl-ujian-nomor .is-salah { background: #b3261e; color: #fff; box-shadow: none; }
+.rl-coba .rl-ujian-nomor button[aria-current] { outline: 3px solid var(--rl-ungu); outline-offset: 1px; }
+.rl-coba aside > .rl-btn { width: 100%; }
+.rl .rl-coba-kabar { margin-top: 12px; font-weight: 600; font-size: 15px; }
+.rl-coba-hasil { padding: 28px 20px; border-bottom: 1.5px solid var(--rl-garis); background: var(--rl-ungu-muda); scroll-margin-top: 24px; }
+.rl-coba-hasil:focus { outline: none; }
+.rl .rl-coba-hasil h3 { font-size: 24px; }
+.rl-coba-total strong { font: 800 72px/1 var(--rl-judul); }
+.rl-coba-total span { font-weight: 600; }
+.rl .rl-coba-hasil dl { display: grid; gap: 16px 40px; margin: 16px 0; }
+.rl-coba-hasil dt { font-weight: 700; }
+.rl-coba-hasil dd { margin: 0; font: 700 28px/1.2 var(--rl-judul); }
+.rl-coba-hasil dd small { display: block; font: 500 15px/1.5 var(--rl-isi); }
+.rl .rl-coba-hasil > p:not(.rl-coba-total) { max-width: 65ch; margin-bottom: 18px; font-size: 15px; }
+.rl-coba-hasil > .rl-btn { margin: 0 4px 8px 0; }
 
 /* Lembar ujian */
 .rl-ujian-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; background: var(--rl-navy); color: #fff; }
@@ -181,8 +232,13 @@
 
 @media (min-width: 640px) {
   .rl-paket { padding: 40px 36px 36px; }
+  .rl .rl-paket-manfaat { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 900px; }
+  .rl-coba > header, .rl-coba-hasil { padding: 36px; }
+  .rl-coba-bar { padding-inline: 36px; }
+  .rl .rl-coba-hasil dl { grid-template-columns: repeat(auto-fit, minmax(180px, max-content)); }
+  .rl-coba-isi { grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; padding: 32px 36px 36px; }
   .rl .rl-paket > ul { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
-  .rl .rl-paket.is-gratis > ul { grid-template-columns: repeat(auto-fit, minmax(250px, 420px)); }
+  .rl .rl-paket.is-free > ul { grid-template-columns: repeat(auto-fit, minmax(250px, 420px)); }
   .rl-tawaran { padding: 36px; }
   .rl-rapor-kepala { grid-template-columns: 1fr auto; align-items: end; padding: 36px; }
   .rl .rl-rapor-subtes { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 40px; }

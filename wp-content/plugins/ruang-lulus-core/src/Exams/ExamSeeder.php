@@ -16,15 +16,19 @@ final class ExamSeeder
     {
         $done = (int) get_option(self::OPTION, 0);
 
-        foreach ([1 => self::civilService(...), 2 => self::olympiad(...)] as $number => $create) {
+        foreach ([1 => self::civilService(...), 2 => self::olympiad(...), 3 => static fn (array $terms): bool => self::civilService($terms, 7, 30)] as $number => $create) {
             if ($number > $done && $create((array) get_option('rl_seeded_categories', []))) {
                 update_option(self::OPTION, $number, false);
             }
         }
     }
 
-    /** @param array<string, int> $terms */
-    private static function civilService(array $terms): bool
+    /**
+     * Paket 1 gratis, paket 2 sampai 10 untuk Premium, paket 11 sampai 30 khusus Pro. Setiap paket memakai soalnya sendiri.
+     *
+     * @param array<string, int> $terms
+     */
+    private static function civilService(array $terms, int $first = 1, int $last = 6): bool
     {
         // KepmenPANRB 674/2026: 110 soal dalam 100 menit, ambang umum 65, 80, dan 166.
         $sections = [['asn/cpns/twk', 30, 65], ['asn/cpns/tiu', 35, 80], ['asn/cpns/tkp', 45, 166]];
@@ -33,8 +37,7 @@ final class ExamSeeder
             return false;
         }
 
-        // Paket 1 gratis untuk dicoba, paket 2 sampai 6 untuk Premium. Setiap paket memakai soalnya sendiri.
-        foreach (range(1, 6) as $number) {
+        foreach (range($first, $last) as $number) {
             ExamRepository::save([
                 'term_id' => $terms['asn/cpns'],
                 'slug' => "simulasi-skd-cpns-2026-paket-{$number}",
@@ -42,8 +45,12 @@ final class ExamSeeder
                 'description' => 'TWK, TIU, dan TKP dalam satu sesi. Jumlah soal, waktu, dan ambang umum mengikuti KepmenPANRB Nomor 674 Tahun 2026. Soalnya latihan buatan Ruang Lulus.',
                 'duration_minutes' => 100,
                 'reference_year' => 2026,
-                'packet' => "cpns-0{$number}",
-                'min_tier' => ($number === 1 ? Tier::Free : Tier::Premium)->value,
+                'packet' => sprintf('cpns-%02d', $number),
+                'min_tier' => (match (true) {
+                    $number === 1 => Tier::Free,
+                    $number <= 10 => Tier::Premium,
+                    default => Tier::Pro,
+                })->value,
                 'status' => ExamStatus::Draft->value,
             ], array_map(static fn (array $section): array => [
                 'term_id' => $terms[$section[0]],

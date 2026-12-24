@@ -3,7 +3,7 @@
 /**
  * Paket simulasi dan latihan singkat. Dipakai halaman Simulasi dan setiap halaman ujian.
  *
- * @var array{exams: list<object>, practice: list<array<string, mixed>>, running: list<object>, userId: int, termId: int} $data
+ * @var array{exams: list<object>, practice: list<array<string, mixed>>, running: list<object>, userId: int, termId: int, quickTry: string} $data
  */
 
 declare(strict_types=1);
@@ -11,22 +11,57 @@ declare(strict_types=1);
 use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Exams\FreePlan;
 use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Plans\Plan;
+use RuangLulus\Core\Plans\PlanRepository;
+use RuangLulus\Core\Questions\QuestionRepository;
+use RuangLulus\Core\Support\Settings;
 
 defined('ABSPATH') || exit;
 
-['exams' => $exams, 'practice' => $practice, 'running' => $running, 'userId' => $userId, 'termId' => $termId] = $data;
+['exams' => $exams, 'practice' => $practice, 'running' => $running, 'userId' => $userId, 'termId' => $termId, 'quickTry' => $quickTry] = $data;
 
 $loginUrl = add_query_arg('lanjut', $termId > 0 ? "kategori-{$termId}" : 'simulasi', Pages::url('masuk'));
 $runningIds = array_column($running, 'id', 'exam_id');
-$groups = [
-    'gratis' => ['Gratis', 'Coba dulu, tanpa bayar.', array_filter($exams, static fn (object $exam): bool => (int) $exam->min_tier === Tier::Free->value)],
-    'member' => ['Member', 'Paket tambahan dengan soal yang berbeda di setiap paket.', array_filter($exams, static fn (object $exam): bool => (int) $exam->min_tier > Tier::Free->value)],
-];
+// Urutan judul biasa menaruh Paket 10 sebelum Paket 2.
+usort($exams, static fn (object $a, object $b): int => strnatcmp($a->title, $b->title));
+$isTeam = Capability::ManageQuestions->allowed();
+$packets = QuestionRepository::packets();
+// Paket yang belum bisa dibuka siapa pun diringkas, supaya tidak terlihat seolah sudah bisa dikerjakan.
+$isComing = static fn (object $exam): bool => $exam->status === ExamStatus::Draft->value
+    && (! $isTeam || ($exam->packet !== '' && ! in_array($exam->packet, $packets, true)));
+$count = static fn (Tier $tier): int => count(array_filter($exams, static fn (object $exam): bool => (int) $exam->min_tier > Tier::Free->value && (int) $exam->min_tier <= $tier->value));
+$premiumTotal = $count(Tier::Premium);
+$proTotal = $count(Tier::Pro);
+$proOnly = $proTotal - $premiumTotal;
+$freeTotal = count($exams) - $proTotal;
+$groups = array_filter([
+    [Tier::Free, 'Gratis', $freeTotal, 'Cukup daftar, tanpa bayar.', [
+        'Simulasi lengkap dengan batas waktu',
+        'Bisa dikerjakan ' . Settings::get('free_weekly_simulations') . ' kali dalam 7 hari',
+        Settings::get('free_full_explanations') ? 'Nilai, kunci, dan pembahasan setiap soal' : 'Nilai dan kunci setiap soal',
+    ]],
+    [Tier::Premium, 'Premium', $premiumTotal, 'Untuk satu ujian yang kamu pilih.', [
+        'Soal di setiap paket berbeda, juga dari paket gratis',
+        'Simulasi bisa diulang tanpa batas',
+        'Semua materi ujian itu terbuka sampai selesai',
+        'Pembahasan lengkap dan analisis materi terlemah',
+    ]],
+    [Tier::Pro, 'Pro', $proTotal, 'Untuk yang ingin latihan paling banyak atau menyiapkan lebih dari satu ujian.', [
+        $proOnly > 0 && $premiumTotal > 0 ? "Semua paket Premium, ditambah {$proOnly} paket khusus Pro" : 'Semua paket Premium',
+        'Semua manfaat Premium',
+        'Berlaku untuk semua ujian di Ruang Lulus',
+    ]],
+], static fn (array $group): bool => match ($group[0]) {
+    Tier::Free => $freeTotal > 0,
+    Tier::Premium => $premiumTotal > 0,
+    Tier::Pro => $proTotal > 0,
+});
 ?>
 <div class="rl-simulasi">
     <?php View::alert(); ?>
@@ -46,27 +81,56 @@ $groups = [
         </div>
     <?php endif; ?>
 
-    <?php if (Capability::ManageQuestions->allowed() && array_any($exams, static fn (object $exam): bool => $exam->status === ExamStatus::Draft->value)) : ?>
+    <?php if ($isTeam && array_any($exams, static fn (object $exam): bool => $exam->status === ExamStatus::Draft->value)) : ?>
         <p class="rl-pesan">Paket bertanda Draf hanya terlihat oleh tim. Terbitkan dari wp-admin, RUANG LULUS, Simulasi.</p>
     <?php endif; ?>
 
-    <?php foreach ($groups as $key => [$title, $text, $packages]) : ?>
-        <?php if ($packages !== []) : ?>
-            <section class="rl-paket is-<?php echo esc_attr($key); ?>" aria-labelledby="rl-paket-<?php echo esc_attr($key); ?>">
-                <header>
-                    <h2 id="rl-paket-<?php echo esc_attr($key); ?>"><?php echo esc_html($title); ?></h2>
-                    <p><?php echo esc_html($text); ?></p>
-                </header>
+    <?php echo $quickTry; ?>
+
+    <?php if ($groups !== [] && $termId > 0) : ?>
+        <header class="rl-pilih" id="pilih-paket">
+            <h2>Pilih paketmu</h2>
+            <p><?php echo esc_html($proTotal > 0
+                ? 'Mulai dari paket Gratis yang lengkap dan berwaktu. Kalau butuh lebih banyak soal, lanjutkan dengan Premium atau Pro.'
+                : 'Tekan paketnya untuk langsung memulai simulasi yang lengkap dan berwaktu.'); ?></p>
+        </header>
+    <?php endif; ?>
+
+    <?php foreach ($groups as [$tier, $title, $total, $text, $benefits]) : ?>
+        <?php $key = strtolower($tier->name); ?>
+        <?php $packages = array_filter($exams, static fn (object $exam): bool => (int) $exam->min_tier === $tier->value); ?>
+        <?php $coming = array_values(array_filter($packages, $isComing)); ?>
+        <?php $packages = array_udiff($packages, $coming, static fn (object $a, object $b): int => $a->id <=> $b->id); ?>
+        <?php $prices = array_map(static fn (Plan $plan): string => Plan::rupiah($plan->due()) . ' ' . $plan->period(), $tier === Tier::Free ? [] : PlanRepository::shown($tier)); ?>
+        <section class="rl-paket is-<?php echo esc_attr($key); ?>" aria-labelledby="rl-paket-<?php echo esc_attr($key); ?>">
+            <header>
+                <h2 id="rl-paket-<?php echo esc_attr($key); ?>"><?php echo esc_html($title); ?></h2>
+                <p class="rl-paket-jumlah"><strong><?php echo esc_html("{$total} paket soal"); ?></strong> <span><?php echo esc_html(implode(' atau ', $prices)); ?></span></p>
+                <p><?php echo esc_html($text); ?></p>
+                <ul class="rl-paket-manfaat">
+                    <?php foreach ($benefits as $benefit) : ?>
+                        <li><?php echo esc_html($benefit); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </header>
+            <?php if ($packages !== []) : ?>
                 <ul>
                     <?php foreach ($packages as $exam) : ?>
                         <?php echo View::render('paket', compact('exam', 'userId', 'loginUrl') + ['isRunning' => isset($runningIds[$exam->id])]); ?>
                     <?php endforeach; ?>
                 </ul>
-            </section>
-        <?php endif; ?>
+            <?php endif; ?>
+            <?php if ($coming !== []) : ?>
+                <div class="rl-paket-nanti">
+                    <h3><?php echo esc_html((ExamRepository::packageRange($coming) ?: count($coming) . ' paket') . ' segera hadir'); ?></h3>
+                    <p>Soalnya sedang ditulis dan diperiksa, lalu dibuka satu per satu.</p>
+                </div>
+            <?php endif; ?>
+        </section>
     <?php endforeach; ?>
 
-    <?php if ($practice !== []) : ?>
+    <?php // Latihan per subtes tidak ditawarkan di halaman yang sudah punya simulasi utuh. ?>
+    <?php if ($practice !== [] && $quickTry === '') : ?>
         <section class="rl-cepat" id="latihan">
             <h2>Latihan singkat</h2>
             <p class="rl-lead">Sepuluh soal sekali jalan. Pembahasannya langsung terbuka setelah kamu menjawab.</p>

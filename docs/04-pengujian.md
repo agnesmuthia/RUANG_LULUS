@@ -33,6 +33,6 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-osn.mjs
 
 ## Hasil terakhir
 
-24 Desember 2026: semua lulus pada WordPress 7.2, PHP 8.4.29, MySQL 8.4.13, dan nginx 1.30, dengan plugin dan tema dipasang dari file zip. `uji-pojok` menguji materi, harga langganan, dan pesan masuk. `uji-osn` menguji isian singkat dan paket setengah gratis. Pembaruan 0.3.1 ke 0.4.0 lewat wp-admin juga diuji: halaman yang sudah diedit tetap utuh.
+24 Desember 2026: semua lulus pada WordPress 7.2, PHP 8.4.29, MySQL 8.4.13, dan nginx 1.30, dengan plugin dan tema dipasang dari file zip. `uji-pojok` menguji materi, harga langganan, dan pesan masuk. `uji-osn` menguji isian singkat dan paket setengah gratis. `uji-coba.mjs` menguji simulasi singkat dan membutuhkan soal Paket 1 yang sudah terbit. Pembaruan 0.3.1 ke 0.4.0 lewat wp-admin juga diuji: halaman yang sudah diedit tetap utuh.
 
 Belum diuji: hosting asli, pengiriman email sungguhan, dan plugin tambahan seperti Rank Math.

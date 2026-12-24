@@ -18,6 +18,7 @@ use RuangLulus\Core\Exams\AttemptService;
 use RuangLulus\Core\Exams\ExamError;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\FreePlan;
+use RuangLulus\Core\Exams\QuickTry;
 use RuangLulus\Core\Learning\PracticeCatalog;
 use RuangLulus\Core\Learning\StudentStats;
 use RuangLulus\Core\Questions\Level;
@@ -227,6 +228,37 @@ foreach (range(1, 5) as $ignored) {
 }
 
 $check('soal Premium tidak bocor ke latihan gratis', $leaks === 0);
+
+WP_CLI::log('Simulasi singkat dan nomor paket');
+$titled = static fn (int ...$numbers): array => array_map(static fn (int $number): object => (object) ['title' => "Coba Paket {$number}"], $numbers);
+$check('nomor paket diringkas dengan benar', ExamRepository::packageRange($titled(10, 2, 3, 4, 5, 6, 7, 8, 9)) === 'Paket 2 sampai 10'
+    && ExamRepository::packageRange($titled(2, 5)) === 'Paket 2 dan 5' && ExamRepository::packageRange($titled(2, 3, 5)) === 'Paket 2, 3, dan 5');
+$packages = $wpdb->get_results($wpdb->prepare("SELECT packet, min_tier FROM %i WHERE packet LIKE 'cpns-__' ORDER BY packet", Table::Exams->name()), OBJECT_K);
+$check('30 paket CPNS: 1 gratis, 9 Premium, 20 Pro', array_count_values(array_column($packages, 'min_tier')) === ['0' => 1, '1' => 9, '2' => 20]
+    && $packages['cpns-10']->min_tier === '1' && $packages['cpns-11']->min_tier === '2');
+$check('40 menit untuk 45 dari 110 soal', QuickTry::minutes((object) ['duration_minutes' => 100, 'sections' => [(object) ['question_count' => 110]]], 45) === 40);
+wp_set_current_user(0);
+$check('paket member tidak pernah menjadi simulasi singkat', QuickTry::examFor($parent) === null);
+$wpdb->update(Table::Exams->name(), ['min_tier' => Tier::Free->value], ['id' => $paidExam]);
+$quick = QuickTry::examFor($parent);
+$quickIds = array_merge(...array_map(static fn (array $section): array => array_column($section['questions'], 'id'), QuickTry::sections($quick)));
+$ask = static function (array $answers) use ($parent): WP_REST_Response {
+    $request = new WP_REST_Request('POST', "/ruang-lulus/v1/coba/{$parent}");
+    $request->set_header('Content-Type', 'application/json');
+    $request->set_body(wp_json_encode(['jawaban' => $answers]));
+
+    return rest_do_request($request);
+};
+$foreign = (int) array_values(array_diff($ids, $quickIds))[0];
+$reply = $ask([['soal' => $foreign, 'opsi' => 1], ['soal' => (int) $quickIds[0], 'opsi' => 999999]])->get_data();
+$check('simulasi singkat hanya membuka soalnya sendiri', array_keys($reply['soal']) === array_map(intval(...), $quickIds));
+$check('pilihan yang bukan milik soalnya dianggap kosong', array_sum(array_column($reply['nilai'], 'poin')) === 0 && array_sum(array_column($reply['nilai'], 'dijawab')) === 0);
+$best = QuestionRepository::find((int) $quickIds[0]);
+$right = (int) array_find($best->options, static fn (object $option): bool => (int) $option->weight === max(array_map(intval(...), array_column($best->options, 'weight'))))->id;
+$reply = $ask([['soal' => (int) $best->id, 'opsi' => $right]])->get_data();
+$check('jawaban terbaik mendapat poin penuh', array_sum(array_column($reply['nilai'], 'poin')) === $reply['soal'][(int) $best->id]['terbaik']);
+$wpdb->update(Table::Exams->name(), ['status' => 'draft'], ['id' => $paidExam]);
+$check('simulasi singkat dari paket draf tertutup untuk pengunjung', $ask([])->get_status() === 404);
 
 WP_CLI::log('Data pribadi');
 $export = apply_filters('wp_privacy_personal_data_exporters', [])['ruang-lulus']['callback'](get_userdata($user)->user_email, 1);

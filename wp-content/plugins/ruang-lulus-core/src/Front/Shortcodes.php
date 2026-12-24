@@ -17,6 +17,7 @@ use RuangLulus\Core\Exams\AttemptService;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Exams\FreePlan;
+use RuangLulus\Core\Exams\QuickTry;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Learning\PracticeCatalog;
 use RuangLulus\Core\Learning\StudentStats;
@@ -81,7 +82,30 @@ final class Shortcodes
             'running' => $userId > 0 ? AttemptRepository::running($userId) : [],
             'userId' => $userId,
             'termId' => $termId,
+            'quickTry' => $termId > 0 ? self::quickTry($termId) : '',
         ]);
+    }
+
+    private static function quickTry(int $termId): string
+    {
+        $exam = QuickTry::examFor($termId);
+
+        if ($exam === null) {
+            return '';
+        }
+
+        $sections = QuickTry::sections($exam);
+
+        if ($sections !== []) {
+            wp_enqueue_script_module(
+                'rl-coba',
+                plugins_url('assets/coba.js', RL_CORE_FILE),
+                [ExamForms::explanationModule()],
+                (string) filemtime(RL_CORE_DIR . '/assets/coba.js'),
+            );
+        }
+
+        return View::render('coba', ['exam' => $exam, 'sections' => $sections]);
     }
 
     private static function lessons(): string

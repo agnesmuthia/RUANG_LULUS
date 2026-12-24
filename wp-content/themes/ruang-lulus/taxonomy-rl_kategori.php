@@ -45,7 +45,12 @@ get_header();
             <?php rl_theme_status($category); ?>
             <?php if ($ancestors !== [] && ($hasExams || $isOlympiad)) : ?>
                 <nav class="rl-pilah" aria-label="Isi ruang ini">
-                    <a href="#paket" aria-current="true">Paket soal</a>
+                    <?php if (str_contains($practice, 'id="coba"')) : ?>
+                        <a href="#coba" aria-current="true">Coba simulasi gratis</a>
+                        <a href="#pilih-paket">Paket soal</a>
+                    <?php else : ?>
+                        <a href="#paket" aria-current="true">Paket soal</a>
+                    <?php endif; ?>
                     <a href="<?php echo esc_url(rl_lessons_url($category)); ?>">Materi</a>
                 </nav>
             <?php endif; ?>

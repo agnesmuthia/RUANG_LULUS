@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RuangLulus\Core\Exams;
 
+use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Questions\Level;
@@ -22,7 +23,7 @@ final class FreePlan
     /** @return int|null Sisa soal latihan hari ini, atau null bila tidak dibatasi. */
     public static function practiceLeft(int $userId, Tier $tier): ?int
     {
-        if ($tier !== Tier::Free) {
+        if (self::isUnlimited($userId, $tier)) {
             return null;
         }
 
@@ -43,7 +44,7 @@ final class FreePlan
     /** @return int|null Sisa simulasi dalam tujuh hari terakhir, atau null bila tidak dibatasi. */
     public static function simulationsLeft(int $userId, Tier $tier): ?int
     {
-        if ($tier !== Tier::Free) {
+        if (self::isUnlimited($userId, $tier)) {
             return null;
         }
 
@@ -57,6 +58,12 @@ final class FreePlan
         ));
 
         return max(0, Settings::get('free_weekly_simulations') - $used);
+    }
+
+    /** Tim memeriksa soal berulang kali, jadi batas akun gratis tidak berlaku untuk mereka. */
+    private static function isUnlimited(int $userId, Tier $tier): bool
+    {
+        return $tier !== Tier::Free || user_can($userId, Capability::ManageQuestions->value);
     }
 
     public static function showsExplanations(Tier $tier): bool

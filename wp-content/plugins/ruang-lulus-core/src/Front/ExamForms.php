@@ -120,7 +120,7 @@ final class ExamForms
         wp_enqueue_script_module(
             'rl-ujian',
             plugins_url('assets/ujian.js', RL_CORE_FILE),
-            [],
+            [self::explanationModule()],
             (string) filemtime(RL_CORE_DIR . '/assets/ujian.js'),
         );
         add_filter('script_module_data_rl-ujian', static fn (array $data): array => $data + [
@@ -130,6 +130,19 @@ final class ExamForms
             'sisa' => AttemptService::secondsLeft($attempt),
             'latihan' => $attempt->exam_id === null,
         ]);
+    }
+
+    /** Modul bersama untuk menampilkan kunci dan pembahasan. */
+    public static function explanationModule(): string
+    {
+        wp_register_script_module(
+            'rl-pembahasan',
+            plugins_url('assets/pembahasan.js', RL_CORE_FILE),
+            [],
+            (string) filemtime(RL_CORE_DIR . '/assets/pembahasan.js'),
+        );
+
+        return 'rl-pembahasan';
     }
 
     private static function go(string $url): never

@@ -30,7 +30,7 @@ final class ExamRepository
         global $wpdb;
 
         return self::withSections($wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM %i ORDER BY FIELD(status, 'published', 'draft', 'archived'), id DESC",
+            "SELECT * FROM %i ORDER BY FIELD(status, 'published', 'draft', 'archived'), term_id, packet, id",
             Table::Exams->name(),
         )));
     }
@@ -57,6 +57,34 @@ final class ExamRepository
              ORDER BY starts_at IS NULL DESC, starts_at, title",
             [Table::Exams->name(), Time::now(), ...$filterArgs],
         )));
+    }
+
+    /**
+     * Nomor paket menjadi teks singkat. Contoh: [2, 3, 4] menjadi "Paket 2 sampai 4", dan [2, 5] menjadi "Paket 2 dan 5".
+     *
+     * @param list<object> $exams
+     */
+    public static function packageRange(array $exams): string
+    {
+        $numbers = array_values(array_filter(array_map(
+            static fn (object $exam): int => preg_match('/Paket (\d+)$/u', $exam->title, $match) === 1 ? (int) $match[1] : 0,
+            $exams,
+        )));
+        sort($numbers);
+
+        return match (true) {
+            $numbers === [] => '',
+            count($numbers) > 2 && end($numbers) - $numbers[0] === count($numbers) - 1 => "Paket {$numbers[0]} sampai " . end($numbers),
+            default => 'Paket ' . self::join($numbers),
+        };
+    }
+
+    /** @param list<int|string> $items */
+    public static function join(array $items): string
+    {
+        $last = array_pop($items);
+
+        return $items === [] ? (string) $last : implode(', ', $items) . (count($items) > 1 ? ',' : '') . " dan {$last}";
     }
 
     /**

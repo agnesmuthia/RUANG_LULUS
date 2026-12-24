@@ -19,9 +19,19 @@ Yang tertimpa hanya perubahan yang dibuat langsung di file tema atau plugin, mis
 | Simulasi | Terbuka untuk | Penanda soal |
 |---|---|---|
 | Simulasi SKD CPNS Paket 1 | Semua siswa | `cpns-01` |
-| Simulasi SKD CPNS Paket 2 sampai 6 | Premium dan Pro | `cpns-02` sampai `cpns-06` |
+| Simulasi SKD CPNS Paket 2 sampai 10 | Premium dan Pro | `cpns-02` sampai `cpns-10` |
+| Simulasi SKD CPNS Paket 11 sampai 30 | Pro | `cpns-11` sampai `cpns-30` |
 
-Semuanya masih draf. Setelah Paket 1 terbit, Paket 2 sampai 6 tampil sebagai **Segera hadir** sampai diterbitkan. Setiap simulasi hanya memakai soal yang bertanda paketnya, dan soal paket Premium tidak muncul di latihan gratis.
+Semuanya dibuat sebagai draf. Pengunjung melihat paket member yang masih draf sebagai **Segera hadir**. Setiap simulasi hanya memakai soal yang bertanda paketnya, dan soal paket member tidak muncul di latihan gratis. Tingkat setiap paket bisa diubah di **RUANG LULUS > Simulasi > Ubah**.
+
+## Simulasi singkat di halaman ujian
+
+Halaman CPNS langsung menampilkan 45 soal: 15 TWK, 15 TIU, dan 15 TKP dalam satu rangkaian selama 40 menit. Pengunjung tidak perlu masuk. Waktu berjalan sejak soal pertama dijawab, dan jawaban terkumpul sendiri saat waktunya habis. Hasilnya berisi poin, jumlah benar dan salah, serta pembahasan setiap soal.
+
+- Soalnya diambil dari paket gratis yang sudah terbit, jadi akan ditemui lagi di Paket 1. Paket member tidak pernah dipakai.
+- Tim melihatnya juga saat Paket 1 masih draf.
+- Kunci dikirim server setelah jawaban dikumpulkan. Jawaban pengunjung tidak disimpan.
+- Ujian lain mendapat simulasi singkat yang sama setelah paket gratisnya terbit, kecuali paket yang hanya gratis separuh seperti OSN.
 
 ## Menu ujian di kepala situs
 
@@ -55,11 +65,11 @@ CSV UTF-8, atau ZIP berisi satu CSV dan gambarnya. Contoh kosong bisa diunduh di
 
 | | Gratis | Premium |
 |---|---|---|
-| Simulasi | Paket gratis, 1 kali dalam 7 hari | Semua paket, tanpa batas |
+| Simulasi | Paket gratis, 1 kali dalam 7 hari | Paket sesuai tingkatnya, tanpa batas |
 | Latihan | 20 soal per hari, tingkat Pemula dan Menengah | Semua tingkat, tanpa batas |
 | Pembahasan simulasi | Lengkap | Lengkap |
 
-Angkanya diatur di **RUANG LULUS > Pengaturan**. Akses Premium diberikan admin lewat **RUANG LULUS > Siswa > Atur akses**. Pembelian oleh siswa baru ada di Phase 3.
+Angkanya diatur di **RUANG LULUS > Pengaturan**. Batas ini tidak berlaku untuk akun tim. Akses Premium diberikan admin lewat **RUANG LULUS > Siswa > Atur akses**. Pembelian oleh siswa baru ada di Phase 3.
 
 ## Supaya mudah ditemukan di Google
 

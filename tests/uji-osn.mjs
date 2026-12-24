@@ -61,6 +61,8 @@ await admin.fill('#rl-duration', '20');
 await admin.fill('#rl-packet', 'coba-osn');
 await pilihKategori('#rl-subtes-0', 'Informatika');
 await admin.locator('[name="sections[0][question_count]"]').fill('4');
+// Urutan tetap, supaya soal pertama selalu bisa ditebak.
+await admin.uncheck('[name="shuffle_questions"]');
 await admin.fill('#rl-free', '4');
 await admin.selectOption('#rl-status', 'published');
 await admin.getByRole('button', { name: 'Simpan simulasi' }).click();

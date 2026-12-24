@@ -15,7 +15,15 @@ use RuangLulus\Core\Support\Settings;
 defined('ABSPATH') || exit;
 
 $packets = array_column(ExamRepository::open(), null, 'packet');
-$civilPremium = array_filter(range(2, 6), static fn (int $number): bool => isset($packets["cpns-0{$number}"]));
+$civil = array_filter(ExamRepository::open(withDrafts: true), static fn (object $exam): bool => str_starts_with($exam->packet, 'cpns-'));
+/** @return array{int, string, bool} Jumlah paket CPNS satu tingkat, nomornya, dan apakah semuanya sudah terbit. */
+$civilIn = static function (Tier $tier) use ($civil, $packets): array {
+    $exams = array_values(array_filter($civil, static fn (object $exam): bool => (int) $exam->min_tier === $tier->value));
+
+    return [count($exams), ExamRepository::packageRange($exams), $exams !== [] && array_all($exams, static fn (object $exam): bool => isset($packets[$exam->packet]))];
+};
+[$premiumTotal, $premiumNumbers, $premiumReady] = $civilIn(Tier::Premium);
+[$proOnly, $proNumbers, $proReady] = $civilIn(Tier::Pro);
 $hasOlympiad = array_any($packets, static fn (object $exam): bool => (int) $exam->free_questions > 0);
 $hasLessons = Lessons::exist();
 $showsExplanations = (bool) Settings::get('free_full_explanations');
@@ -23,7 +31,7 @@ $showsExplanations = (bool) Settings::get('free_full_explanations');
 // Tiap baris: manfaat, dan apakah sudah bisa dipakai sekarang.
 $plans = [
     [Tier::Free, 'Gratis', 'Untuk mencoba dan mengukur kemampuan awal.', [
-        ['Paket 1 CPNS lengkap', isset($packets['cpns-01'])],
+        ['1 paket CPNS lengkap', isset($packets['cpns-01'])],
         ['Separuh pertama paket OSN', $hasOlympiad],
         ['Bagian awal setiap materi', $hasLessons],
         ['Latihan ' . Settings::get('free_daily_questions') . ' soal per hari', true],
@@ -31,7 +39,7 @@ $plans = [
         [$showsExplanations ? 'Kunci dan pembahasan' : 'Kunci dan skor', true],
     ]],
     [Tier::Premium, 'Premium', 'Untuk fokus pada satu ujian yang kamu pilih.', [
-        ['Semua paket soal ujian pilihanmu, misalnya CPNS Paket 2 sampai 6', count($civilPremium) === 5],
+        ["{$premiumTotal} paket CPNS: {$premiumNumbers}", $premiumReady],
         ['Paket OSN utuh sampai soal terakhir', $hasOlympiad],
         ['Semua materi ujian itu sampai selesai', $hasLessons],
         ['Latihan tanpa batas harian di semua tingkat kesulitan', true],
@@ -40,6 +48,7 @@ $plans = [
     ]],
     [Tier::Pro, 'Pro', 'Untuk kamu yang menyiapkan lebih dari satu ujian.', [
         ['Semua manfaat Premium', true],
+        [$proOnly > 0 ? ($premiumTotal + $proOnly) . " paket CPNS: semua paket Premium ditambah {$proNumbers}" : "{$premiumTotal} paket CPNS yang sama dengan Premium", $premiumReady && ($proOnly === 0 || $proReady)],
         ['Berlaku untuk semua ujian, dari CPNS sampai OSN', true],
         ['Jalur belajar pribadi', false],
         ['Tryout khusus Pro', false],

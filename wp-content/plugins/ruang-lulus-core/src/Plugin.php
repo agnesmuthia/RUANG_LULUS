@@ -21,6 +21,7 @@ use RuangLulus\Core\Database\Schema;
 use RuangLulus\Core\Exams\AttemptApi;
 use RuangLulus\Core\Exams\AttemptCron;
 use RuangLulus\Core\Exams\ExamSeeder;
+use RuangLulus\Core\Exams\QuickTryApi;
 use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\Seo;
@@ -54,6 +55,7 @@ final class Plugin
         ContactForm::register();
         Seo::register();
         AttemptApi::register();
+        QuickTryApi::register();
         AttemptCron::register();
 
         if (is_admin()) {
