@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RuangLulus\Core\Catalog;
+
+/** Mengisi kategori awal. Kategori yang sudah pernah dibuat tidak ditimpa dan tidak dibuat ulang setelah dihapus admin. */
+final class CatalogSeeder
+{
+    private const string OPTION = 'rl_seeded_categories';
+
+    /** @var array<string, int> kunci => term_id */
+    private array $seeded;
+
+    /** @var array<string, int> berapa kali sebuah slug muncul pada data awal */
+    private array $slugUsage = [];
+
+    private function __construct()
+    {
+        $this->seeded = (array) get_option(self::OPTION, []);
+    }
+
+    public static function run(): void
+    {
+        $seeder = new self();
+        $rooms = require RL_CORE_DIR . '/data/kategori.php';
+        $order = 0;
+
+        foreach ($rooms as $room) {
+            $seeder->countSlugs($room['children']);
+        }
+
+        foreach ($rooms as $slug => $room) {
+            $id = $seeder->create($slug, 0, $slug, $room['name'], ++$order, $room['description']);
+            $seeder->createChildren($room['children'], $slug, $id);
+        }
+
+        update_option(self::OPTION, $seeder->seeded, false);
+        Catalog::forget();
+    }
+
+    /** @param array<int|string, mixed> $children */
+    private function createChildren(array $children, string $parentKey, int $parentId, string $parentSlug = ''): void
+    {
+        if ($parentId === 0) {
+            return;
+        }
+
+        $order = 0;
+
+        foreach ($children as $name => $grandChildren) {
+            if (is_int($name)) {
+                [$name, $grandChildren] = [$grandChildren, []];
+            }
+
+            $part = sanitize_title($name);
+            $key = "{$parentKey}/{$part}";
+            // Slug taksonomi harus unik, jadi "matematika" di bawah TKA SD menjadi "matematika-tka-sd".
+            $slug = $this->slugUsage[$part] > 1 ? "{$part}-{$parentSlug}" : $part;
+            $id = $this->create($key, $parentId, $slug, $name, ++$order);
+
+            $this->createChildren($grandChildren, $key, $id, $part);
+        }
+    }
+
+    /** @param array<int|string, mixed> $children */
+    private function countSlugs(array $children): void
+    {
+        foreach ($children as $name => $grandChildren) {
+            $slug = sanitize_title(is_int($name) ? $grandChildren : $name);
+            $this->slugUsage[$slug] = ($this->slugUsage[$slug] ?? 0) + 1;
+
+            if (is_array($grandChildren)) {
+                $this->countSlugs($grandChildren);
+            }
+        }
+    }
+
+    /** @return int 0 bila kategori sudah dihapus admin atau gagal dibuat. */
+    private function create(string $key, int $parentId, string $slug, string $name, int $order, string $description = ''): int
+    {
+        if (isset($this->seeded[$key])) {
+            return term_exists($this->seeded[$key], CategoryTaxonomy::NAME) ? $this->seeded[$key] : 0;
+        }
+
+        $result = wp_insert_term($name, CategoryTaxonomy::NAME, [
+            'parent' => $parentId,
+            'slug' => $slug,
+            'description' => $description,
+        ]);
+
+        if (is_wp_error($result)) {
+            return 0;
+        }
+
+        $id = (int) $result['term_id'];
+        $isFirstToLaunch = $key === 'asn' || str_starts_with("{$key}/", 'asn/cpns/');
+
+        update_term_meta($id, CategoryTaxonomy::META_KEY, $key);
+        update_term_meta($id, CategoryTaxonomy::META_ORDER, $order);
+        update_term_meta(
+            $id,
+            CategoryTaxonomy::META_STATUS,
+            ($isFirstToLaunch ? CategoryStatus::Next : CategoryStatus::Preparing)->value,
+        );
+
+        if ($parentId === 0) {
+            update_term_meta($id, CategoryTaxonomy::META_ICON, $key);
+        }
+
+        return $this->seeded[$key] = $id;
+    }
+}

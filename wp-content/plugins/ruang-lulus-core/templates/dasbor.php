@@ -1,0 +1,179 @@
+<?php
+
+/** @var array<string, mixed> $data */
+
+declare(strict_types=1);
+
+
+use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Account\Profile;
+use RuangLulus\Core\Catalog\Catalog;
+use RuangLulus\Core\Catalog\CategoryStatus;
+use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Front\View;
+
+defined('ABSPATH') || exit;
+
+[
+    'user' => $user, 'tier' => $tier, 'targets' => $targets, 'goal' => $goal, 'today' => $today,
+    'totals' => $totals, 'attempts' => $attempts, 'tryouts' => $tryouts, 'announcement' => $announcement,
+] = $data;
+
+$progress = min(100, (int) round($today / $goal * 100));
+$open = array_filter($targets, static fn ($target): bool => $target->status === CategoryStatus::Open);
+$scores = array_reverse(array_filter($attempts, static fn (object $attempt): bool => $attempt->percent !== null));
+$trend = count($scores) > 1 ? (int) end($scores)->percent - (int) reset($scores)->percent : 0;
+?>
+<div class="rl-dasbor">
+    <header class="rl-dasbor-sapa">
+        <span class="rl-avatar" aria-hidden="true"><?php echo esc_html(Profile::initials($user->display_name)); ?></span>
+        <div>
+            <h1>Halo, <?php echo esc_html($user->display_name); ?></h1>
+            <p><span class="rl-lencana-tier"><?php echo esc_html($tier->label()); ?></span></p>
+        </div>
+        <nav aria-label="Akun">
+            <a href="<?php echo esc_url(Pages::url('profil')); ?>">Profil</a>
+            <a href="<?php echo esc_url(wp_logout_url(home_url('/'))); ?>">Keluar</a>
+        </nav>
+    </header>
+
+    <?php if ($announcement !== '') : ?>
+        <p class="rl-pesan"><?php echo esc_html($announcement); ?></p>
+    <?php endif; ?>
+
+    <?php if ($targets === []) : ?>
+        <form class="rl-kotak rl-lebar-penuh" method="post">
+            <h2>Kamu sedang menyiapkan ujian apa?</h2>
+            <p>Pilihanmu menentukan isi dasbor ini dan membantu kami menentukan materi yang dibuat lebih dulu.</p>
+            <?php
+            View::action('target');
+            echo View::render('pilih-target', ['targets' => []]);
+            ?>
+            <button class="rl-btn" type="submit">Simpan pilihan</button>
+        </form>
+    <?php endif; ?>
+
+    <div class="rl-dasbor-grid">
+        <section class="rl-kotak rl-kotak-utama">
+            <h2>Target hari ini</h2>
+            <div class="rl-cincin" style="--p:<?php echo esc_attr((string) $progress); ?>" role="img"
+                aria-label="<?php echo esc_attr("{$today} dari {$goal} soal"); ?>">
+                <strong><?php echo esc_html("{$today}/{$goal}"); ?></strong>
+            </div>
+            <p>
+                <?php
+                echo esc_html(match (true) {
+                    $today >= $goal => 'Target hari ini tercapai. Istirahat juga bagian dari belajar.',
+                    $today > 0 => 'Tinggal ' . ($goal - $today) . ' soal lagi untuk hari ini.',
+                    $open !== [] => "Mulai dengan {$goal} soal. Sebentar saja sudah cukup.",
+                    default => "Targetmu {$goal} soal per hari. Hitungannya mulai begitu latihan pertama dibuka.",
+                });
+                ?>
+            </p>
+            <a class="rl-tautan" href="<?php echo esc_url(Pages::url('profil')); ?>">Ubah target</a>
+        </section>
+
+        <section class="rl-kotak">
+            <h2>Progres belajar</h2>
+            <?php if ($totals['answered'] > 0) : ?>
+                <dl class="rl-angka">
+                    <div><dt>Soal dikerjakan</dt><dd><?php echo esc_html(number_format_i18n($totals['answered'])); ?></dd></div>
+                    <?php if ($totals['correct_percent'] !== null) : ?>
+                        <div><dt>Jawaban benar</dt><dd><?php echo esc_html("{$totals['correct_percent']}%"); ?></dd></div>
+                    <?php endif; ?>
+                </dl>
+            <?php else : ?>
+                <p>Belum ada soal yang kamu kerjakan. Jumlah soal dan persentase benar akan muncul setelah latihan pertamamu.</p>
+            <?php endif; ?>
+        </section>
+
+        <section class="rl-kotak">
+            <h2>Perkembangan nilai</h2>
+            <?php if (count($scores) > 1) : ?>
+                <ol class="rl-grafik">
+                    <?php foreach ($scores as $attempt) : ?>
+                        <li style="--n:<?php echo esc_attr((string) $attempt->percent); ?>">
+                            <span><?php echo esc_html("{$attempt->percent}%"); ?></span>
+                            <small><?php echo esc_html(get_date_from_gmt($attempt->submitted_at, 'j/n')); ?></small>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+                <p>
+                    <?php
+                    echo esc_html(match (true) {
+                        $trend > 0 => "Naik {$trend} poin sejak pengerjaan pertama di grafik ini.",
+                        $trend < 0 => 'Nilai terakhir lebih rendah. Lihat pembahasannya, lalu coba lagi bagian yang sulit.',
+                        default => 'Nilaimu stabil. Coba tingkat kesulitan berikutnya.',
+                    });
+                    ?>
+                </p>
+            <?php else : ?>
+                <p>Grafik muncul setelah kamu menyelesaikan dua simulasi, supaya perkembangannya bisa dibandingkan.</p>
+            <?php endif; ?>
+        </section>
+
+        <?php if ($targets !== []) : ?>
+            <section class="rl-kotak rl-lebar-penuh">
+                <h2>Rekomendasi untukmu</h2>
+                <ul class="rl-daftar-ujian">
+                    <?php foreach ($targets as $target) : ?>
+                        <li>
+                            <a href="<?php echo esc_url($target->url); ?>">
+                                <strong><?php echo esc_html($target->name); ?></strong>
+                                <span><?php echo esc_html(Catalog::find($target->parentId)?->name ?? ''); ?></span>
+                                <em><?php echo esc_html($target->status->label()); ?></em>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
+        <?php endif; ?>
+
+        <section class="rl-kotak">
+            <h2>Aktivitas terakhir</h2>
+            <?php if ($attempts !== []) : ?>
+                <ul class="rl-aktivitas">
+                    <?php foreach (array_slice($attempts, 0, 4) as $attempt) : ?>
+                        <li>
+                            <strong><?php echo esc_html($attempt->title ?? Catalog::find((int) $attempt->term_id)?->name ?? 'Latihan'); ?></strong>
+                            <span>
+                                <?php echo esc_html(get_date_from_gmt($attempt->submitted_at, 'j M Y')); ?>
+                                <?php echo $attempt->percent !== null ? esc_html("Nilai {$attempt->percent}%") : ''; ?>
+                            </span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else : ?>
+                <p>Riwayat latihan dan simulasimu akan tercatat di sini.</p>
+            <?php endif; ?>
+        </section>
+
+        <section class="rl-kotak">
+            <h2>Jadwal tryout</h2>
+            <?php if ($tryouts !== []) : ?>
+                <ul class="rl-aktivitas">
+                    <?php foreach ($tryouts as $tryout) : ?>
+                        <li>
+                            <strong><?php echo esc_html($tryout->title); ?></strong>
+                            <span><?php echo esc_html(get_date_from_gmt($tryout->starts_at, 'l, j F Y, H.i')); ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else : ?>
+                <p>Belum ada tryout terjadwal.</p>
+            <?php endif; ?>
+        </section>
+
+        <section class="rl-kotak">
+            <h2>Pencapaian</h2>
+            <p>Lencana pertamamu terbuka setelah fitur pencapaian diluncurkan. Semua latihan yang kamu kerjakan sebelumnya tetap dihitung.</p>
+        </section>
+
+        <?php if ($tier === Tier::Free) : ?>
+            <section class="rl-kotak rl-lebar-penuh rl-kotak-paket">
+                <h2>Kamu memakai paket gratis</h2>
+                <p>Paket Premium dan Pro sedang disiapkan. Kamu tidak perlu membayar apa pun saat ini.</p>
+            </section>
+        <?php endif; ?>
+    </div>
+</div>

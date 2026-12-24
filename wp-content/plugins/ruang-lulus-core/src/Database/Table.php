@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RuangLulus\Core\Database;
+
+/** Nama semua tabel khusus. Selalu pakai Table::Questions->name(), jangan menulis nama tabel manual. */
+enum Table: string
+{
+    case Sources = 'sources';
+    case Questions = 'questions';
+    case QuestionOptions = 'question_options';
+    case Exams = 'exams';
+    case ExamSections = 'exam_sections';
+    case Attempts = 'attempts';
+    case AttemptAnswers = 'attempt_answers';
+    case Plans = 'plans';
+    case PlanScopes = 'plan_scopes';
+    case Entitlements = 'entitlements';
+    case GuardianConsents = 'guardian_consents';
+    case RateLimits = 'rate_limits';
+    case AuditLog = 'audit_log';
+
+    public function name(): string
+    {
+        global $wpdb;
+
+        return $wpdb->prefix . 'rl_' . $this->value;
+    }
+}

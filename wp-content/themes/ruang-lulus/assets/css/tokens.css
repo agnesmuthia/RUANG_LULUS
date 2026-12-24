@@ -1,0 +1,19 @@
+/* Token desain Ruang Lulus. Muat file ini sebelum beranda.css. */
+@font-face{font-family:"Gabarito";src:url("../fonts/gabarito-latin-wght-normal.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";src:url("../fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");font-weight:200 800;font-display:swap}
+:root{
+  --rl-navy:#17195C;        /* warna utama, teks, hero, footer */
+  --rl-navy-2:#24277A;      /* permukaan di atas navy */
+  --rl-ungu:#6B4EF0;        /* pendukung, tombol utama di latar putih */
+  --rl-ungu-tua:#5538D6;    /* hover tombol ungu */
+  --rl-ungu-muda:#EFECFF;   /* latar bagian */
+  --rl-toska:#21D4C2;       /* aksen, tombol utama di latar navy */
+  --rl-toska-tua:#0B756B;   /* teks toska di latar putih */
+  --rl-kuning:#FFC53D;      /* khusus progres dan pencapaian */
+  --rl-putih:#FFFFFF;
+  --rl-redup:#575A85;       /* teks sekunder di latar putih */
+  --rl-garis:#DDDBF0;
+  --rl-judul:"Gabarito","Plus Jakarta Sans",system-ui,sans-serif;
+  --rl-isi:"Plus Jakarta Sans",system-ui,sans-serif;
+  --rl-r-kontrol:12px; --rl-r-kartu:20px;
+}

@@ -1,0 +1,221 @@
+// Pengujian alur pengguna di browser sungguhan. Jalankan HANYA di situs uji:
+//   ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=... node tests/uji-alur.mjs
+// EMAIL_LOG berisi satu objek JSON per baris dari setiap email keluar (to, subject, message).
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const { ALAMAT = 'http://localhost:8099', EMAIL_LOG, ADMIN = 'admin', SANDI, GAMBAR } = process.env;
+const stempel = Date.now();
+const sandi = 'kalimat sandi siswa';
+const galat = [];
+
+const browser = await chromium.launch();
+const halamanBaru = async (opsi = {}) => {
+  const konteks = await browser.newContext({ viewport: { width: 390, height: 844 }, ...opsi });
+  konteks.setDefaultTimeout(8000);
+  const page = await konteks.newPage();
+  page.on('pageerror', (e) => galat.push(`${page.url()}: ${e.message}`));
+  page.on('console', (m) => {
+    // Foto profil Gravatar dimuat dari internet. Gagal memuatnya bukan galat situs ini.
+    const luar = m.location().url && !m.location().url.startsWith(ALAMAT);
+    if (m.type() === 'error' && !luar) galat.push(`${page.url()}: ${m.text()}`);
+  });
+  return page;
+};
+const potret = (page, nama) => (GAMBAR ? page.screenshot({ path: `${GAMBAR}/${nama}.png`, fullPage: true }) : null);
+const tautanUntuk = (alamat) => {
+  const email = readFileSync(EMAIL_LOG, 'utf8').trim().split('\n').map(JSON.parse).filter((e) => e.to === alamat).at(-1);
+  return email.message.match(/https?:\S+token=\S+/)[0];
+};
+const tahunLahir = (usia) => `${new Date().getFullYear() - usia}-01-01`;
+// Bila gagal, simpan gambar semua halaman yang terbuka supaya penyebabnya terlihat.
+process.on('uncaughtException', async (e) => {
+  console.error(`GAGAL: ${e.message}`);
+  for (const [i, page] of browser.contexts().flatMap((k) => k.pages()).entries()) {
+    console.error(`  halaman ${i}: ${page.url()}`);
+    await potret(page, `gagal-${i}`);
+  }
+  await browser.close();
+  process.exit(1);
+});
+const lulus = (teks) => console.log(`  lulus  ${teks}`);
+
+const daftar = async (page, { nama, email, usia, wali }) => {
+  await page.goto(`${ALAMAT}/daftar/`);
+  await page.getByLabel('Nama').fill(nama);
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Kata sandi').fill(sandi);
+  await page.getByLabel('Tanggal lahir').fill(tahunLahir(usia));
+  if (wali) await page.getByLabel('Email orang tua atau wali').fill(wali);
+  else assert.equal(await page.getByLabel('Email orang tua atau wali').isVisible(), false);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Buat akun gratis' }).click();
+  await page.getByRole('heading', { name: 'Cek emailmu' }).waitFor();
+};
+const verifikasi = async (page, email) => {
+  await page.goto(tautanUntuk(email));
+  await page.getByLabel('Kata sandi').fill(sandi);
+  await page.getByRole('button', { name: 'Aktifkan akun' }).click();
+};
+
+const admin = await halamanBaru({ viewport: { width: 1280, height: 900 } });
+await admin.goto(`${ALAMAT}/wp-login.php`);
+await admin.fill('#user_login', ADMIN);
+await admin.fill('#user_pass', SANDI);
+await admin.click('#wp-submit');
+await admin.waitForURL('**/wp-admin/**');
+await admin.goto(`${ALAMAT}/wp-admin/admin.php?page=ruang-lulus`);
+await potret(admin, 'admin-ringkasan');
+const terapkan = admin.getByRole('button', { name: 'Terapkan semua' });
+if (await terapkan.count()) {
+  await terapkan.click();
+  await admin.getByText('Pengaturan dasar sudah diterapkan').waitFor();
+}
+lulus('admin menerapkan pengaturan dasar');
+const calon = await halamanBaru();
+await calon.goto(`${ALAMAT}/daftar/`);
+assert.ok(await calon.getByText('Pendaftaran belum dibuka').isVisible());
+lulus('pendaftaran terkunci sebelum halaman kebijakan terbit');
+await admin.goto(`${ALAMAT}/wp-admin/admin.php?page=rl-sumber`);
+await admin.locator('tr', { hasText: 'https://www.bkn.go.id/' }).getByRole('button', { name: 'Sudah diperiksa' }).click();
+await admin.getByText('Sumber ditandai sudah diperiksa').waitFor();
+await potret(admin, 'admin-sumber');
+await admin.goto(`${ALAMAT}/wp-admin/admin.php?page=rl-pengaturan`);
+await admin.getByLabel('Email bantuan').fill('bantuan@example.com');
+await admin.getByLabel('Usia minimal pendaftar').evaluate((el) => { el.min = 1; el.value = 5; });
+await admin.getByRole('button', { name: 'Simpan pengaturan' }).click();
+assert.equal(await admin.getByLabel('Usia minimal pendaftar').inputValue(), '13');
+lulus('pengaturan tersimpan dan usia minimal tidak bisa di bawah 13');
+await admin.goto(`${ALAMAT}/wp-admin/edit-tags.php?taxonomy=rl_kategori`);
+await potret(admin, 'admin-kategori');
+await admin.getByLabel('Name', { exact: true }).or(admin.locator('#tag-name')).first().fill('Kategori Uji');
+await admin.locator('#rl-status').selectOption('disembunyikan');
+await admin.locator('#submit').click();
+await admin.locator('tr', { hasText: 'Kategori Uji' }).getByText('Disembunyikan').waitFor();
+lulus('admin menambah kategori lengkap dengan statusnya');
+
+// Menerbitkan kedua halaman kebijakan lewat API WordPress, seperti tombol Terbitkan di editor.
+await admin.goto(`${ALAMAT}/wp-admin/post-new.php?post_type=page`);
+await admin.waitForFunction(() => window.wp?.apiFetch);
+await admin.evaluate(async () => {
+  for (const slug of ['kebijakan-privasi', 'syarat-layanan']) {
+    const [halaman] = await wp.apiFetch({ path: `/wp/v2/pages?slug=${slug}&status=draft,publish` });
+    await wp.apiFetch({ path: `/wp/v2/pages/${halaman.id}`, method: 'POST', data: { status: 'publish' } });
+  }
+});
+
+const rusak = await admin.evaluate(async () => {
+  const semua = await wp.apiFetch({ path: '/wp/v2/pages?per_page=50&context=edit' });
+  const periksa = (blok) => blok.flatMap((b) => [...(b.isValid ? [] : [b.name]), ...periksa(b.innerBlocks)]);
+  return semua.flatMap((h) => periksa(wp.blocks.parse(h.content.raw)).map((nama) => `${h.slug}: ${nama}`));
+});
+assert.deepEqual(rusak, []);
+lulus('semua halaman bawaan bisa diedit di editor WordPress');
+
+const siswa = await halamanBaru();
+const emailDewasa = `dewasa${stempel}@example.com`;
+await siswa.goto(`${ALAMAT}/daftar/`);
+await potret(siswa, 'daftar');
+await daftar(siswa, { nama: "Rani D'Angelo <b>", email: emailDewasa, usia: 25 });
+await verifikasi(siswa, emailDewasa);
+await siswa.waitForURL('**/dasbor/');
+assert.ok(await siswa.getByRole('heading', { name: "Halo, Rani D'Angelo" }).isVisible());
+lulus('siswa dewasa mendaftar, verifikasi, dan masuk dasbor');
+await potret(siswa, 'dasbor-kosong');
+await siswa.getByRole('checkbox', { name: 'CPNS' }).check({ force: true });
+await siswa.getByRole('checkbox', { name: 'LPDP' }).check({ force: true });
+await siswa.getByRole('checkbox', { name: 'TOEFL iBT' }).check({ force: true });
+assert.ok(await siswa.getByRole('checkbox', { name: 'PPPK' }).isDisabled());
+await siswa.getByRole('button', { name: 'Simpan pilihan' }).click();
+await siswa.getByRole('heading', { name: 'Rekomendasi untukmu' }).waitFor();
+await potret(siswa, 'dasbor');
+lulus('target ujian tersimpan, maksimal tiga');
+await siswa.goto(`${ALAMAT}/wp-admin/`);
+assert.match(siswa.url(), /\/dasbor\/$/);
+const ditolak = await siswa.request.get(`${ALAMAT}/wp-admin/admin.php?page=rl-anggota`);
+assert.ok(ditolak.status() === 403 && ! (await ditolak.text()).includes(emailDewasa));
+lulus('siswa tidak bisa membuka wp-admin');
+await siswa.goto(`${ALAMAT}/profil/`);
+await potret(siswa, 'profil');
+await siswa.getByLabel('Target soal per hari').selectOption('20');
+await siswa.getByRole('button', { name: 'Simpan perubahan' }).click();
+await siswa.getByText('Perubahan tersimpan').waitFor();
+await siswa.goto(`${ALAMAT}/dasbor/`);
+assert.ok(await siswa.getByText('0/20').isVisible());
+lulus('profil dan target harian tersimpan');
+
+const anak = await halamanBaru();
+const emailAnak = `anak${stempel}@example.com`;
+const emailWali = `wali${stempel}@example.com`;
+await daftar(anak, { nama: 'Bima', email: emailAnak, usia: 15, wali: emailWali });
+await verifikasi(anak, emailAnak);
+await anak.getByRole('heading', { name: 'Tinggal satu langkah lagi' }).waitFor();
+await anak.goto(`${ALAMAT}/masuk/`);
+await anak.getByLabel('Email').fill(emailAnak);
+await anak.getByLabel('Kata sandi').fill(sandi);
+await anak.getByRole('button', { name: 'Masuk' }).click();
+assert.ok(await anak.getByText('menunggu persetujuan orang tua').isVisible());
+await potret(anak, 'masuk-menunggu');
+const wali = await halamanBaru();
+await wali.goto(tautanUntuk(emailWali));
+await potret(wali, 'wali');
+await wali.getByRole('button', { name: /setuju/ }).click();
+await wali.getByText('persetujuan Anda tersimpan').waitFor();
+await anak.getByLabel('Email').fill(emailAnak);
+await anak.getByLabel('Kata sandi').fill(sandi);
+await anak.getByRole('button', { name: 'Masuk' }).click();
+await anak.waitForURL('**/dasbor/');
+lulus('siswa di bawah umur baru bisa masuk setelah wali setuju');
+await wali.goto(tautanUntuk(emailWali));
+assert.ok(await wali.getByText('Tautan sudah tidak berlaku').isVisible());
+lulus('tautan wali tidak bisa dipakai dua kali');
+
+await anak.goto(`${ALAMAT}/profil/`);
+await anak.getByText('Hapus akun', { exact: true }).click();
+await anak.getByLabel('Ketik kata sandi').fill('salah sekali');
+await anak.getByRole('button', { name: 'Hapus akun saya' }).click();
+await anak.getByText('akun tidak dihapus').waitFor();
+await anak.getByLabel('Ketik kata sandi').fill(sandi);
+await anak.getByRole('button', { name: 'Hapus akun saya' }).click();
+await anak.getByText('Akunmu sudah dihapus').waitFor();
+lulus('siswa bisa menghapus akunnya sendiri');
+
+const tamu = await halamanBaru();
+assert.equal((await tamu.request.get(`${ALAMAT}/ruang/kategori-uji/`)).status(), 404);
+lulus('kategori tersembunyi tidak bisa dibuka pengunjung');
+await tamu.goto(`${ALAMAT}/dasbor/`);
+assert.match(tamu.url(), /\/masuk\//);
+await tamu.goto(ALAMAT);
+await tamu.getByLabel('Mau persiapan ujian apa?').fill('tiu');
+await tamu.locator('.rl-hasil a').first().click();
+await tamu.waitForURL('**/ruang/asn/cpns/tiu/');
+assert.equal(await tamu.locator('meta[name=robots]').getAttribute('content'), 'noindex, follow');
+assert.ok(await tamu.getByRole('link', { name: 'BKN', exact: true }).isVisible());
+assert.equal(await tamu.getByRole('link', { name: 'SSCASN BKN' }).count(), 0);
+lulus('pencarian, noindex, dan sumber yang sudah diperiksa');
+await tamu.goto(ALAMAT);
+await tamu.getByRole('button', { name: 'LPDP' }).click();
+await tamu.getByRole('heading', { name: /Hasil untuk/ }).waitFor();
+lulus('tombol pintasan membuka hasil pencarian');
+await tamu.goto(ALAMAT);
+await tamu.getByRole('button', { name: '11.15' }).click();
+assert.ok(await tamu.getByText('Benar, pintunya terbuka').isVisible());
+lulus('contoh soal di beranda berfungsi');
+
+for (const [lebar, tinggi] of [[360, 740], [768, 1024], [1280, 800], [1600, 900]]) {
+  await tamu.setViewportSize({ width: lebar, height: tinggi });
+  for (const alamat of ['/', '/ruang/', '/ruang/asn/', '/ruang/polri-tni/akpol/', '/daftar/', '/tentang/', '/kebijakan-privasi/', '/tidak-ada/']) {
+    await tamu.goto(ALAMAT + alamat);
+    const lebih = await tamu.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(lebih <= 0, `${alamat} melebar ${lebih}px pada ${lebar}px`);
+    if (lebar === 360 || lebar === 1280) await potret(tamu, `${lebar}${alamat.replaceAll('/', '_')}`);
+  }
+}
+lulus('tidak ada halaman yang melebar pada HP, tablet, laptop, dan desktop');
+
+await browser.close();
+// Halaman 404 sengaja dibuka, jadi pesan browser untuk alamat itu bukan galat situs.
+const nyata = galat.filter((g) => !g.includes('/tidak-ada/'));
+assert.deepEqual(nyata, []);
+console.log('Semua alur lulus tanpa galat JavaScript.');

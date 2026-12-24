@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RuangLulus\Core\Database;
+
+/**
+ * Struktur tabel. Untuk menambah kolom: ubah definisi di bawah lalu naikkan VERSION.
+ * dbDelta() hanya menambah, tidak pernah menghapus kolom atau data.
+ */
+final class Schema
+{
+    public const int VERSION = 1;
+
+    private const string OPTION = 'rl_schema_version';
+
+    public static function isOutdated(): bool
+    {
+        return (int) get_option(self::OPTION, 0) < self::VERSION;
+    }
+
+    public static function migrate(): void
+    {
+        global $wpdb;
+
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+        $charset = $wpdb->get_charset_collate();
+
+        foreach (self::definitions() as $table => $columns) {
+            $name = Table::from($table)->name();
+            dbDelta("CREATE TABLE {$name} (\n{$columns}\n) {$charset};");
+        }
+
+        update_option(self::OPTION, self::VERSION);
+    }
+
+    /**
+     * Semua kolom waktu disimpan dalam UTC. dbDelta mensyaratkan dua spasi setelah PRIMARY KEY.
+     *
+     * @return array<string, string>
+     */
+    private static function definitions(): array
+    {
+        return [
+            Table::Sources->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+term_id bigint(20) unsigned NOT NULL DEFAULT 0,
+name varchar(190) NOT NULL,
+url varchar(500) NOT NULL,
+note varchar(500) NOT NULL DEFAULT '',
+needs_update tinyint(1) NOT NULL DEFAULT 0,
+checked_at datetime DEFAULT NULL,
+checked_by bigint(20) unsigned NOT NULL DEFAULT 0,
+created_at datetime NOT NULL,
+PRIMARY KEY  (id),
+KEY term_id (term_id),
+KEY checked_at (checked_at)",
+
+            Table::Questions->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+code varchar(40) NOT NULL,
+term_id bigint(20) unsigned NOT NULL,
+topic varchar(190) NOT NULL DEFAULT '',
+indicator varchar(255) NOT NULL DEFAULT '',
+grade varchar(20) NOT NULL DEFAULT '',
+level varchar(20) NOT NULL DEFAULT 'beginner',
+type varchar(20) NOT NULL DEFAULT 'single',
+body longtext NOT NULL,
+image_id bigint(20) unsigned DEFAULT NULL,
+explanation longtext NOT NULL,
+reference_year smallint(5) unsigned DEFAULT NULL,
+source_id bigint(20) unsigned DEFAULT NULL,
+source_note varchar(255) NOT NULL DEFAULT '',
+status varchar(20) NOT NULL DEFAULT 'draft',
+created_by bigint(20) unsigned NOT NULL DEFAULT 0,
+verified_by bigint(20) unsigned DEFAULT NULL,
+verified_at datetime DEFAULT NULL,
+created_at datetime NOT NULL,
+updated_at datetime NOT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY code (code),
+KEY pool (term_id,status,level),
+KEY status (status)",
+
+            Table::QuestionOptions->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+question_id bigint(20) unsigned NOT NULL,
+position tinyint(3) unsigned NOT NULL,
+body text NOT NULL,
+image_id bigint(20) unsigned DEFAULT NULL,
+weight smallint(6) NOT NULL DEFAULT 0,
+PRIMARY KEY  (id),
+UNIQUE KEY question_position (question_id,position)",
+
+            Table::Exams->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+term_id bigint(20) unsigned NOT NULL,
+slug varchar(190) NOT NULL,
+title varchar(190) NOT NULL,
+description text NOT NULL,
+duration_minutes smallint(5) unsigned NOT NULL,
+min_tier tinyint(3) unsigned NOT NULL DEFAULT 0,
+shuffle_questions tinyint(1) NOT NULL DEFAULT 1,
+shuffle_options tinyint(1) NOT NULL DEFAULT 1,
+reference_year smallint(5) unsigned DEFAULT NULL,
+source_id bigint(20) unsigned DEFAULT NULL,
+status varchar(20) NOT NULL DEFAULT 'draft',
+starts_at datetime DEFAULT NULL,
+ends_at datetime DEFAULT NULL,
+created_at datetime NOT NULL,
+updated_at datetime NOT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY slug (slug),
+KEY listing (status,term_id),
+KEY starts_at (starts_at)",
+
+            Table::ExamSections->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+exam_id bigint(20) unsigned NOT NULL,
+term_id bigint(20) unsigned NOT NULL,
+position tinyint(3) unsigned NOT NULL,
+question_count smallint(5) unsigned NOT NULL,
+passing_score smallint(5) unsigned DEFAULT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY exam_position (exam_id,position)",
+
+            Table::Attempts->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+user_id bigint(20) unsigned NOT NULL,
+exam_id bigint(20) unsigned DEFAULT NULL,
+term_id bigint(20) unsigned NOT NULL,
+status varchar(20) NOT NULL DEFAULT 'running',
+question_count smallint(5) unsigned NOT NULL DEFAULT 0,
+score decimal(8,2) DEFAULT NULL,
+max_score decimal(8,2) DEFAULT NULL,
+started_at datetime NOT NULL,
+deadline_at datetime DEFAULT NULL,
+submitted_at datetime DEFAULT NULL,
+PRIMARY KEY  (id),
+KEY user_history (user_id,status,submitted_at),
+KEY exam_id (exam_id),
+KEY overdue (status,deadline_at)",
+
+            Table::AttemptAnswers->value => "attempt_id bigint(20) unsigned NOT NULL,
+question_id bigint(20) unsigned NOT NULL,
+position smallint(5) unsigned NOT NULL,
+option_order varchar(255) NOT NULL DEFAULT '',
+option_id bigint(20) unsigned DEFAULT NULL,
+is_doubtful tinyint(1) NOT NULL DEFAULT 0,
+is_correct tinyint(1) DEFAULT NULL,
+score smallint(6) DEFAULT NULL,
+answered_at datetime DEFAULT NULL,
+PRIMARY KEY  (attempt_id,question_id),
+KEY question_id (question_id)",
+
+            Table::Plans->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+slug varchar(100) NOT NULL,
+name varchar(190) NOT NULL,
+tier tinyint(3) unsigned NOT NULL,
+duration_days smallint(5) unsigned NOT NULL,
+price int(10) unsigned NOT NULL,
+sale_price int(10) unsigned DEFAULT NULL,
+is_all_access tinyint(1) NOT NULL DEFAULT 0,
+is_active tinyint(1) NOT NULL DEFAULT 0,
+created_at datetime NOT NULL,
+updated_at datetime NOT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY slug (slug)",
+
+            Table::PlanScopes->value => "plan_id bigint(20) unsigned NOT NULL,
+term_id bigint(20) unsigned NOT NULL,
+PRIMARY KEY  (plan_id,term_id)",
+
+            Table::Entitlements->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+user_id bigint(20) unsigned NOT NULL,
+plan_id bigint(20) unsigned DEFAULT NULL,
+tier tinyint(3) unsigned NOT NULL,
+term_id bigint(20) unsigned NOT NULL DEFAULT 0,
+origin varchar(40) NOT NULL,
+starts_at datetime NOT NULL,
+ends_at datetime NOT NULL,
+revoked_at datetime DEFAULT NULL,
+created_at datetime NOT NULL,
+PRIMARY KEY  (id),
+KEY active_access (user_id,ends_at)",
+
+            Table::GuardianConsents->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+user_id bigint(20) unsigned NOT NULL,
+guardian_email varchar(190) NOT NULL,
+status varchar(20) NOT NULL DEFAULT 'pending',
+policy_version varchar(40) NOT NULL DEFAULT '',
+requested_at datetime NOT NULL,
+decided_at datetime DEFAULT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY user_id (user_id)",
+
+            Table::RateLimits->value => "bucket char(64) NOT NULL,
+hits int(10) unsigned NOT NULL,
+expires_at datetime NOT NULL,
+PRIMARY KEY  (bucket),
+KEY expires_at (expires_at)",
+
+            Table::AuditLog->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+actor_id bigint(20) unsigned NOT NULL DEFAULT 0,
+action varchar(60) NOT NULL,
+object_type varchar(40) NOT NULL DEFAULT '',
+object_id bigint(20) unsigned NOT NULL DEFAULT 0,
+detail varchar(500) NOT NULL DEFAULT '',
+created_at datetime NOT NULL,
+PRIMARY KEY  (id),
+KEY created_at (created_at)",
+        ];
+    }
+}

@@ -1,0 +1,60 @@
+<?php
+
+/** @var array<string, mixed> $data */
+
+declare(strict_types=1);
+
+
+use RuangLulus\Core\Account\Registration;
+use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Support\Settings;
+
+defined('ABSPATH') || exit;
+?>
+<form class="rl-form" method="post" data-rl-daftar data-usia-dewasa="<?php echo esc_attr((string) Settings::ADULT_AGE); ?>">
+    <?php
+    View::alert();
+    View::action('daftar');
+    View::field('name', 'Nama', attributes: ['autocomplete' => 'name', 'required' => true, 'maxlength' => 60]);
+    View::field('email', 'Email', 'email', attributes: ['autocomplete' => 'email', 'required' => true]);
+    View::field(
+        'password',
+        'Kata sandi',
+        'password',
+        'Minimal ' . Registration::MIN_PASSWORD_LENGTH . ' karakter. Kalimat pendek lebih mudah diingat.',
+        ['autocomplete' => 'new-password', 'required' => true, 'minlength' => Registration::MIN_PASSWORD_LENGTH],
+    );
+    View::field(
+        'birth_date',
+        'Tanggal lahir',
+        'date',
+        'Dipakai untuk memastikan perlindungan data anak. Tidak ditampilkan ke siapa pun.',
+        ['autocomplete' => 'bday', 'required' => true, 'max' => wp_date('Y-m-d')],
+    );
+    ?>
+    <div data-rl-wali>
+        <?php
+        View::field(
+            'guardian_email',
+            'Email orang tua atau wali',
+            'email',
+            'Wajib bila usiamu di bawah 18 tahun. Kami mengirim permintaan persetujuan ke alamat ini.',
+        );
+        ?>
+    </div>
+    <div class="rl-jebakan" aria-hidden="true">
+        <label for="rl-website">Biarkan kosong</label>
+        <input type="text" name="website" id="rl-website" tabindex="-1" autocomplete="off">
+    </div>
+    <label class="rl-centang">
+        <input type="checkbox" name="agree" value="1" required>
+        <span>
+            Saya setuju dengan
+            <a href="<?php echo esc_url(get_privacy_policy_url()); ?>" target="_blank">Kebijakan Privasi</a> dan
+            <a href="<?php echo esc_url(Registration::termsUrl()); ?>" target="_blank">Syarat Layanan</a>.
+        </span>
+    </label>
+    <button class="rl-btn" type="submit">Buat akun gratis</button>
+    <p class="rl-form-kaki">Sudah punya akun? <a href="<?php echo esc_url(Pages::url('masuk')); ?>">Masuk</a></p>
+</form>

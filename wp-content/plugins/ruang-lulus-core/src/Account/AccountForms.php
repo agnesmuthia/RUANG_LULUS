@@ -1,0 +1,281 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RuangLulus\Core\Account;
+
+use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Front\FormState;
+use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Support\RateLimiter;
+use WP_User;
+
+/** Menerima semua formulir akun. Aturan bisnisnya berada di Registration dan Profile. */
+final class AccountForms
+{
+    public static function register(): void
+    {
+        add_action('template_redirect', self::handle(...), 5);
+    }
+
+    private static function handle(): void
+    {
+        self::redirectByLoginState();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || ! isset($_POST['rl_aksi'])) {
+            return;
+        }
+
+        $action = sanitize_key(wp_unslash($_POST['rl_aksi']));
+
+        if (! wp_verify_nonce(self::text('_rl_nonce'), "rl_{$action}")) {
+            FormState::fail(['' => 'Halaman ini sudah terlalu lama terbuka. Silakan kirim ulang.']);
+
+            return;
+        }
+
+        match ($action) {
+            'daftar' => self::signUp(),
+            'masuk' => self::signIn(),
+            'kirim_ulang' => self::resend(),
+            'verifikasi_email' => self::confirmEmail(),
+            'keputusan_wali' => self::guardianDecision(),
+            'profil' => self::saveProfile(),
+            'target' => self::saveTargets(),
+            'hapus_akun' => self::deleteAccount(),
+            default => null,
+        };
+    }
+
+    private static function redirectByLoginState(): void
+    {
+        if (is_user_logged_in() && (Pages::is('masuk') || Pages::is('daftar'))) {
+            self::go('dasbor');
+        }
+
+        if (! is_user_logged_in() && (Pages::is('dasbor') || Pages::is('profil'))) {
+            self::go('masuk', ['lanjut' => Pages::is('profil') ? 'profil' : 'dasbor']);
+        }
+    }
+
+    private static function signUp(): void
+    {
+        if (! Registration::isOpen()) {
+            return;
+        }
+
+        $data = [
+            'name' => self::text('name'),
+            'email' => sanitize_email(self::raw('email')),
+            'password' => self::raw('password'),
+            'birth_date' => self::text('birth_date'),
+            'guardian_email' => sanitize_email(self::raw('guardian_email')),
+            'agree' => self::raw('agree') === '1',
+        ];
+        $errors = Registration::validate($data);
+
+        // Kolom jebakan yang tidak terlihat manusia. Bot yang mengisinya diberi kesan berhasil.
+        if (self::raw('website') !== '') {
+            self::go('verifikasi', ['info' => 'cek-email']);
+        }
+
+        if ($errors === [] && RateLimiter::hit('daftar:' . RateLimiter::clientIp(), HOUR_IN_SECONDS) > 40) {
+            $errors[''] = 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi satu jam lagi.';
+        }
+
+        if ($errors === [] && self::tooManyEmails($data['email'])) {
+            $errors[''] = 'Kami sudah mengirim beberapa email ke alamat itu. Cek folder spam atau coba lagi satu jam lagi.';
+        }
+
+        if ($errors === [] && ! Registration::register($data)) {
+            $errors[''] = 'Email verifikasi belum berhasil dikirim. Coba lagi beberapa menit lagi.';
+        }
+
+        if ($errors !== []) {
+            unset($data['password'], $data['agree']);
+            FormState::fail($errors, $data);
+
+            return;
+        }
+
+        self::go('verifikasi', ['info' => 'cek-email']);
+    }
+
+    private static function signIn(): void
+    {
+        $email = self::text('email');
+        $user = wp_signon([
+            'user_login' => $email,
+            'user_password' => self::raw('password'),
+            'remember' => self::raw('remember') === '1',
+        ]);
+
+        if (is_wp_error($user)) {
+            $isOurs = str_starts_with((string) $user->get_error_code(), 'rl_');
+            FormState::fail(
+                ['' => $isOurs ? $user->get_error_message() : 'Isi email dan kata sandi dengan benar.'],
+                ['email' => $email, 'inactive' => $user->get_error_code() === 'rl_inactive' ? '1' : ''],
+            );
+
+            return;
+        }
+
+        self::go(self::text('lanjut') === 'profil' ? 'profil' : 'dasbor');
+    }
+
+    private static function resend(): void
+    {
+        $email = sanitize_email(self::raw('email'));
+        $user = get_user_by('email', $email);
+
+        if ($user && ! self::tooManyEmails($email)) {
+            Registration::resend($user);
+        }
+
+        // Jawaban selalu sama agar tidak membocorkan email mana yang terdaftar.
+        self::go('verifikasi', ['info' => 'cek-email']);
+    }
+
+    private static function confirmEmail(): void
+    {
+        $user = self::userFromToken(ActivationToken::Email);
+
+        if (! $user) {
+            return;
+        }
+
+        if (RateLimiter::hit("verifikasi:{$user->ID}", HOUR_IN_SECONDS) > 10) {
+            FormState::fail(['' => 'Terlalu banyak percobaan. Coba lagi satu jam lagi.']);
+
+            return;
+        }
+
+        if (! wp_check_password(self::raw('password'), $user->user_pass, $user->ID)) {
+            FormState::fail(['password' => 'Kata sandi salah. Pakai kata sandi yang kamu buat saat mendaftar.']);
+
+            return;
+        }
+
+        if (Registration::confirmEmail($user) === AccountStatus::PendingGuardian) {
+            self::go('verifikasi', ['info' => 'tunggu-wali']);
+        }
+
+        wp_set_auth_cookie($user->ID);
+        self::go('dasbor');
+    }
+
+    private static function guardianDecision(): void
+    {
+        $user = self::userFromToken(ActivationToken::Guardian);
+
+        if (! $user) {
+            return;
+        }
+
+        if (self::raw('keputusan') === 'setuju') {
+            Registration::approveByGuardian($user);
+            self::go('verifikasi', ['info' => 'wali-setuju']);
+        }
+
+        if (self::raw('keputusan') === 'tolak') {
+            Registration::rejectByGuardian($user);
+            self::go('verifikasi', ['info' => 'wali-tolak']);
+        }
+    }
+
+    private static function saveProfile(): void
+    {
+        $userId = get_current_user_id();
+        $name = self::text('name');
+
+        if ($userId === 0) {
+            return;
+        }
+
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 60) {
+            FormState::fail(['name' => 'Isi nama 2 sampai 60 huruf.'], ['name' => $name]);
+
+            return;
+        }
+
+        wp_update_user(['ID' => $userId, 'display_name' => $name, 'first_name' => $name]);
+        Profile::saveDailyGoal($userId, absint(self::raw('daily_goal')));
+        self::storeTargets($userId);
+        self::go('profil', ['info' => 'tersimpan']);
+    }
+
+    private static function saveTargets(): void
+    {
+        if (is_user_logged_in()) {
+            self::storeTargets(get_current_user_id());
+            self::go('dasbor');
+        }
+    }
+
+    private static function storeTargets(int $userId): void
+    {
+        Profile::saveTargets($userId, array_map(absint(...), (array) wp_unslash($_POST['targets'] ?? [])));
+    }
+
+    private static function deleteAccount(): void
+    {
+        $user = wp_get_current_user();
+
+        // Akun staf hanya bisa dihapus administrator dari wp-admin.
+        if (! in_array(Roles::STUDENT, $user->roles, true) || count($user->roles) !== 1) {
+            return;
+        }
+
+        if (
+            RateLimiter::hit("hapus:{$user->ID}", HOUR_IN_SECONDS) > 10
+            || ! wp_check_password(self::raw('password'), $user->user_pass, $user->ID)
+        ) {
+            FormState::fail(['password' => 'Kata sandi salah, akun tidak dihapus.']);
+
+            return;
+        }
+
+        wp_logout();
+        Registration::delete($user->ID);
+        self::go('verifikasi', ['info' => 'akun-dihapus']);
+    }
+
+    /** Mengembalikan pengguna hanya bila token cocok dengan tahap akunnya saat ini. */
+    public static function userFromToken(ActivationToken $purpose): ?WP_User
+    {
+        $user = get_userdata(absint($_REQUEST['akun'] ?? 0));
+        $expected = $purpose === ActivationToken::Email ? AccountStatus::PendingEmail : AccountStatus::PendingGuardian;
+
+        return $user
+            && AccountStatus::of($user->ID) === $expected
+            && $purpose->isValid($user->ID, sanitize_text_field(wp_unslash($_REQUEST['token'] ?? '')))
+                ? $user
+                : null;
+    }
+
+    /** Mencegah formulir dipakai untuk membanjiri kotak masuk orang lain. */
+    private static function tooManyEmails(string $email): bool
+    {
+        return RateLimiter::hit('email:' . mb_strtolower($email), HOUR_IN_SECONDS) > 4;
+    }
+
+    private static function text(string $key): string
+    {
+        return sanitize_text_field(self::raw($key));
+    }
+
+    /** Nilai apa adanya. Kata sandi tidak boleh disanitasi karena karakternya bisa berubah. */
+    private static function raw(string $key): string
+    {
+        $value = wp_unslash($_POST[$key] ?? '');
+
+        return is_string($value) ? $value : '';
+    }
+
+    /** @param array<string, string> $query */
+    private static function go(string $page, array $query = []): never
+    {
+        wp_safe_redirect(add_query_arg($query, Pages::url($page)));
+        exit;
+    }
+}

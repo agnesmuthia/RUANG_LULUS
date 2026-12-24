@@ -1,0 +1,11 @@
+.rl-admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.rl-admin .card { max-width: none; margin: 0; padding: 8px 20px 20px; border-radius: 8px; }
+.rl-admin form.card { margin-top: 24px; max-width: 520px; }
+.rl-admin-wide { grid-column: 1 / -1; }
+.rl-number { font-size: 32px; font-weight: 700; line-height: 1.2; margin: 8px 0; color: #17195c; }
+.rl-number small { font-size: 14px; font-weight: 400; color: #50575e; }
+.rl-checklist li { display: flex; gap: 10px; }
+.rl-checklist p { margin: 2px 0 0; }
+.rl-checklist .dashicons { color: #996800; }
+.rl-checklist .is-done .dashicons { color: #008a20; }
+.rl-badge { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #fcf0c9; color: #674700; font-size: 12px; }

@@ -1,0 +1,29 @@
+# Database
+
+Tabel dibuat otomatis saat plugin diaktifkan. Definisinya di `wp-content/plugins/ruang-lulus-core/src/Database/Schema.php`. Awalan `wp_` mengikuti pengaturan situs. Semua waktu disimpan dalam UTC.
+
+| Tabel | Isi | Dipakai sejak |
+|---|---|---|
+| `wp_rl_sources` | Sumber resmi, tanggal dan pemeriksanya | Phase 1 |
+| `wp_rl_guardian_consents` | Bukti persetujuan wali | Phase 1 |
+| `wp_rl_rate_limits` | Pembatas percobaan masuk dan daftar | Phase 1 |
+| `wp_rl_audit_log` | Catatan tindakan penting | Phase 1 |
+| `wp_rl_questions` | Soal, pembahasan, tahun acuan, status verifikasi | Phase 2 |
+| `wp_rl_question_options` | Opsi jawaban dan bobotnya | Phase 2 |
+| `wp_rl_exams` | Paket simulasi | Phase 2 |
+| `wp_rl_exam_sections` | Subtes, jumlah soal, ambang batas | Phase 2 |
+| `wp_rl_attempts` | Percobaan siswa dan nilainya | Phase 2 |
+| `wp_rl_attempt_answers` | Jawaban per soal | Phase 2 |
+| `wp_rl_plans` | Paket harga | Phase 3 |
+| `wp_rl_plan_scopes` | Kategori yang dibuka sebuah paket | Phase 3 |
+| `wp_rl_entitlements` | Masa akses siswa | Phase 3 |
+
+Kategori ujian memakai taksonomi WordPress `rl_kategori`. Akun siswa memakai tabel pengguna WordPress.
+
+## Mengubah struktur
+
+1. Buat cadangan database.
+2. Ubah `Schema.php`, lalu naikkan `VERSION`.
+3. Buka wp-admin. Perubahan diterapkan otomatis.
+
+`dbDelta` menambah tabel dan kolom, tetapi tidak menghapus kolom lama.

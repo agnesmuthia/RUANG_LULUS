@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RuangLulus\Core\Admin;
+
+use RuangLulus\Core\Access\Capability;
+use RuangLulus\Core\Account\Registration;
+use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Support\AuditLog;
+use RuangLulus\Core\Support\Settings;
+
+/** Daftar periksa kesiapan situs yang tampil di halaman Ringkasan. */
+final class SetupChecklist
+{
+    /** Pengaturan WordPress yang disarankan. Hanya diterapkan bila admin menekan tombolnya. */
+    private const array RECOMMENDED = [
+        'permalink_structure' => ['/%postname%/', 'Alamat halaman yang mudah dibaca'],
+        'timezone_string' => ['Asia/Jakarta', 'Zona waktu WIB'],
+        'default_comment_status' => ['closed', 'Komentar artikel ditutup'],
+        'users_can_register' => ['0', 'Pendaftaran bawaan WordPress ditutup karena RUANG LULUS punya formulir sendiri'],
+    ];
+
+    /** @return list<array{label: string, done: bool, help: string, url: string}> */
+    public static function items(): array
+    {
+        $privacyId = (int) get_option('wp_page_for_privacy_policy');
+
+        return [
+            [
+                'label' => 'Kebijakan Privasi sudah diterbitkan',
+                'done' => get_privacy_policy_url() !== '',
+                'help' => 'Lengkapi bagian dalam kurung siku. Pendaftaran siswa terkunci sampai halaman ini terbit.',
+                'url' => (string) get_edit_post_link($privacyId, 'raw'),
+            ],
+            [
+                'label' => 'Syarat Layanan sudah diterbitkan',
+                'done' => Registration::termsUrl() !== '',
+                'help' => 'Pendaftaran siswa terkunci sampai halaman ini terbit.',
+                'url' => (string) get_edit_post_link(Pages::id('syarat-layanan'), 'raw'),
+            ],
+            [
+                'label' => 'Email bantuan sudah diisi',
+                'done' => Settings::get('contact_email') !== '',
+                'help' => 'Tampil di kaki situs dan di setiap email.',
+                'url' => Menu::url('rl-pengaturan'),
+            ],
+            [
+                'label' => 'Situs memakai HTTPS',
+                'done' => wp_is_using_https(),
+                'help' => 'Aktifkan SSL di panel hosting. Di komputer sendiri bagian ini boleh diabaikan.',
+                'url' => admin_url('site-health.php'),
+            ],
+            [
+                'label' => 'Google boleh mengindeks situs',
+                'done' => (bool) get_option('blog_public'),
+                'help' => 'Aktifkan saat situs siap diluncurkan.',
+                'url' => admin_url('options-reading.php'),
+            ],
+        ];
+    }
+
+    /** @return list<string> Penjelasan pengaturan yang masih berbeda dari saran. */
+    public static function pendingRecommendations(): array
+    {
+        $pending = [];
+
+        foreach (self::RECOMMENDED as $option => [$value, $label]) {
+            if ((string) get_option($option) !== $value) {
+                $pending[] = $label;
+            }
+        }
+
+        return $pending;
+    }
+
+    public static function apply(): void
+    {
+        Menu::authorize(Capability::ManageSettings, 'rl_apply_setup');
+
+        foreach (self::RECOMMENDED as $option => [$value]) {
+            update_option($option, $value);
+        }
+
+        // WP_Rewrite sudah membaca nilai lama di awal permintaan ini.
+        $GLOBALS['wp_rewrite']->set_permalink_structure(self::RECOMMENDED['permalink_structure'][0]);
+        flush_rewrite_rules();
+        AuditLog::record('setup_applied');
+        wp_safe_redirect(Menu::url(query: ['pesan' => 'diterapkan']));
+        exit;
+    }
+}

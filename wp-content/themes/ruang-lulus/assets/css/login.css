@@ -1,0 +1,7 @@
+/* Tampilan wp-login.php, dipakai siswa saat mengganti kata sandi. */
+body.login { background: var(--rl-ungu-muda); color: var(--rl-navy); font-family: var(--rl-isi); }
+.login h1 a { width: 280px; height: 62px; background: url("../logo/logo-horizontal-terang.svg") center / contain no-repeat; }
+.login form { border: 0; border-radius: var(--rl-r-kartu); box-shadow: none; }
+.login form .input { min-height: 48px; border: 1.5px solid #8b8db5; border-radius: var(--rl-r-kontrol); font-size: 16px; }
+.login .button-primary.button-large { min-height: 44px; border: 0; border-radius: var(--rl-r-kontrol); background: var(--rl-ungu); font-weight: 700; }
+.login .button-primary.button-large:is(:hover, :focus) { background: var(--rl-ungu-tua); }

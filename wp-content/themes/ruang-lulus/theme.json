@@ -1,0 +1,29 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/theme.json",
+	"version": 3,
+	"settings": {
+		"layout": { "contentSize": "720px", "wideSize": "1240px" },
+		"color": {
+			"defaultPalette": false,
+			"defaultGradients": false,
+			"palette": [
+				{ "slug": "navy", "name": "Navy", "color": "#17195C" },
+				{ "slug": "ungu", "name": "Ungu", "color": "#6B4EF0" },
+				{ "slug": "toska", "name": "Toska", "color": "#21D4C2" },
+				{ "slug": "ungu-muda", "name": "Ungu muda", "color": "#EFECFF" },
+				{ "slug": "putih", "name": "Putih", "color": "#FFFFFF" }
+			]
+		},
+		"typography": {
+			"defaultFontSizes": false,
+			"fontFamilies": [
+				{ "slug": "judul", "name": "Gabarito", "fontFamily": "\"Gabarito\", system-ui, sans-serif" },
+				{ "slug": "isi", "name": "Plus Jakarta Sans", "fontFamily": "\"Plus Jakarta Sans\", system-ui, sans-serif" }
+			]
+		}
+	},
+	"styles": {
+		"color": { "text": "var(--wp--preset--color--navy)" },
+		"elements": { "link": { "color": { "text": "var(--rl-ungu-tua, #5538D6)" } } }
+	}
+}

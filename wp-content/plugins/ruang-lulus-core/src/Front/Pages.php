@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RuangLulus\Core\Front;
+
+use WP_Post;
+
+/** Halaman WordPress yang dibutuhkan plugin. Judul dan teksnya boleh diedit admin, shortcode-nya jangan dihapus. */
+final class Pages
+{
+    private const string OPTION = 'rl_pages';
+
+    /** Halaman pribadi atau berisi formulir: tidak boleh disimpan cache dan tidak diindeks Google. */
+    private const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil'];
+
+    private const array DEFINITIONS = [
+        // Daftar ruang dan hasil pencarian ditampilkan tema lewat page-ruang.php.
+        'ruang' => ['Semua Ruang', '', 'publish'],
+        'daftar' => ['Daftar', '[rl_daftar]', 'publish'],
+        'masuk' => ['Masuk', '[rl_masuk]', 'publish'],
+        'verifikasi' => ['Verifikasi Akun', '[rl_verifikasi]', 'publish'],
+        'dasbor' => ['Dasbor', '[rl_dasbor]', 'publish'],
+        'profil' => ['Profil', '[rl_profil]', 'publish'],
+        'tentang' => ['Belajar dari soal yang jelas asalnya', 'file:tentang', 'publish'],
+        // Dua halaman ini berisi draf hukum yang harus dibaca dan dilengkapi admin sebelum diterbitkan.
+        'kebijakan-privasi' => ['Kebijakan Privasi', 'file:kebijakan-privasi', 'draft'],
+        'syarat-layanan' => ['Syarat Layanan', 'file:syarat-layanan', 'draft'],
+    ];
+
+    /** Kalimat pembuka di bawah judul, diedit lewat panel Kutipan pada editor halaman. */
+    private const array EXCERPTS = [
+        'ruang' => 'Cari ujianmu, atau masuk lewat salah satu dari delapan ruang di bawah ini.',
+        'tentang' => 'Ruang Lulus adalah tempat latihan untuk CPNS, TKA, UTBK, beasiswa, dan ujian lain di Indonesia. Halaman ini menjelaskan kenapa kami membuatnya.',
+    ];
+
+    public static function register(): void
+    {
+        add_action('init', static fn () => add_post_type_support('page', 'excerpt'));
+        add_action('template_redirect', self::protectFromCache(...), 1);
+        add_filter('wp_robots', static fn (array $robots): array
+            => self::isPrivate() ? ['noindex' => true, 'follow' => true] : $robots);
+        add_filter('wp_sitemaps_posts_query_args', self::sitemapArgs(...), 10, 2);
+    }
+
+    /** Membuat halaman yang belum pernah dibuat. Halaman yang sudah ada tidak diubah. */
+    public static function install(): void
+    {
+        $pages = (array) get_option(self::OPTION, []);
+
+        foreach (self::DEFINITIONS as $slug => [$title, $content, $status]) {
+            if (isset($pages[$slug])) {
+                continue;
+            }
+
+            $existing = get_page_by_path($slug);
+
+            $pages[$slug] = $existing instanceof WP_Post ? $existing->ID : wp_insert_post([
+                'post_type' => 'page',
+                'post_title' => $title,
+                'post_name' => $slug,
+                'post_status' => $status,
+                'post_content' => match (true) {
+                    $content === '' => '',
+                    str_starts_with($content, 'file:')
+                        => (string) file_get_contents(RL_CORE_DIR . '/data/' . substr($content, 5) . '.html'),
+                    default => "<!-- wp:shortcode -->{$content}<!-- /wp:shortcode -->",
+                },
+                'post_excerpt' => self::EXCERPTS[$slug] ?? '',
+                'comment_status' => 'closed',
+                'ping_status' => 'closed',
+            ]);
+        }
+
+        update_option(self::OPTION, $pages);
+
+        // Instalasi WordPress baru sudah menunjuk draf bawaan berbahasa Inggris, jadi diganti selama belum terbit.
+        if (get_privacy_policy_url() === '') {
+            update_option('wp_page_for_privacy_policy', $pages['kebijakan-privasi']);
+        }
+    }
+
+    public static function id(string $slug): int
+    {
+        return (int) (get_option(self::OPTION, [])[$slug] ?? 0);
+    }
+
+    public static function url(string $slug): string
+    {
+        return get_permalink(self::id($slug)) ?: home_url("/{$slug}/");
+    }
+
+    public static function is(string $slug): bool
+    {
+        $id = self::id($slug);
+
+        return $id > 0 && is_page($id);
+    }
+
+    public static function isPrivate(): bool
+    {
+        return array_any(self::PRIVATE_PAGES, self::is(...));
+    }
+
+    private static function protectFromCache(): void
+    {
+        if (! self::isPrivate()) {
+            return;
+        }
+
+        // Dikenali oleh plugin cache populer seperti LiteSpeed Cache dan WP Super Cache.
+        defined('DONOTCACHEPAGE') || define('DONOTCACHEPAGE', true);
+        nocache_headers();
+        // Tautan verifikasi memuat token, jadi alamatnya tidak boleh ikut terkirim ke situs lain.
+        header('Referrer-Policy: no-referrer');
+    }
+
+    /**
+     * @param array<string, mixed> $args
+     * @return array<string, mixed>
+     */
+    private static function sitemapArgs(array $args, string $postType): array
+    {
+        if ($postType === 'page') {
+            $args['post__not_in'] = array_map(self::id(...), self::PRIVATE_PAGES);
+        }
+
+        return $args;
+    }
+}

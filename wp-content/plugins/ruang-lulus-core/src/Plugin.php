@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RuangLulus\Core;
+
+use RuangLulus\Core\Access\AdminAccess;
+use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Account\AccountCleanup;
+use RuangLulus\Core\Account\AccountForms;
+use RuangLulus\Core\Account\LoginGuard;
+use RuangLulus\Core\Account\PrivacyTools;
+use RuangLulus\Core\Admin\Menu;
+use RuangLulus\Core\Catalog\Catalog;
+use RuangLulus\Core\Catalog\CatalogApi;
+use RuangLulus\Core\Catalog\CatalogSeeder;
+use RuangLulus\Core\Catalog\CategoryFields;
+use RuangLulus\Core\Catalog\CategorySeo;
+use RuangLulus\Core\Catalog\CategoryTaxonomy;
+use RuangLulus\Core\Database\Schema;
+use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Front\Shortcodes;
+use RuangLulus\Core\Sources\SourceSeeder;
+
+/** Titik masuk plugin: menyalakan setiap modul dan menyiapkan data awal. */
+final class Plugin
+{
+    public static function boot(): void
+    {
+        CategoryTaxonomy::register();
+        Catalog::register();
+        CategorySeo::register();
+        CatalogApi::register();
+        LoginGuard::register();
+        AdminAccess::register();
+        AccountForms::register();
+        AccountCleanup::register();
+        PrivacyTools::register();
+        Pages::register();
+        Shortcodes::register();
+
+        if (is_admin()) {
+            CategoryFields::register();
+            Menu::register();
+        }
+
+        // File plugin bisa diperbarui tanpa aktivasi ulang, jadi versinya dicek di sini.
+        add_action('init', static function (): void {
+            if (Schema::isOutdated()) {
+                self::install();
+            }
+        }, 20);
+    }
+
+    public static function activate(): void
+    {
+        CategoryTaxonomy::registerTaxonomy();
+        self::install();
+        flush_rewrite_rules();
+    }
+
+    public static function deactivate(): void
+    {
+        AccountCleanup::unschedule();
+        flush_rewrite_rules();
+        // Data tidak dihapus. Menonaktifkan plugin tidak boleh menghilangkan data siswa.
+    }
+
+    /** Aman dijalankan berkali-kali: hanya menambah yang belum ada. */
+    private static function install(): void
+    {
+        Schema::migrate();
+        Roles::install();
+        CatalogSeeder::run();
+        SourceSeeder::run();
+        Pages::install();
+        AccountCleanup::schedule();
+    }
+}

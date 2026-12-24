@@ -1,0 +1,3 @@
+/* Membuat editor artikel mirip dengan tampilan di situs. */
+body { font-family: var(--rl-isi); font-size: 17px; line-height: 1.75; color: var(--rl-navy); }
+h1, h2, h3, h4 { font-family: var(--rl-judul); line-height: 1.2; }

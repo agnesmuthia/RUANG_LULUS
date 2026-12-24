@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RuangLulus\Core\Admin;
+
+use RuangLulus\Core\Access\Capability;
+use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Account\AccountStatus;
+use RuangLulus\Core\Account\Profile;
+use RuangLulus\Core\Catalog\Catalog;
+use RuangLulus\Core\Database\Table;
+use RuangLulus\Core\Sources\SourceRepository;
+use RuangLulus\Core\Support\AuditLog;
+
+final class OverviewPage
+{
+    private const array ACTION_LABELS = [
+        'guardian_approved' => 'Wali menyetujui akun siswa',
+        'guardian_rejected' => 'Wali menolak, akun siswa dihapus',
+        'setup_applied' => 'Pengaturan dasar diterapkan',
+        'source_saved' => 'Sumber resmi disimpan',
+        'source_checked' => 'Sumber resmi diperiksa',
+        'source_flagged' => 'Sumber ditandai perlu diperbarui',
+        'source_deleted' => 'Sumber resmi dihapus',
+        'activation_resent' => 'Email aktivasi dikirim ulang',
+    ];
+
+    public static function render(): void
+    {
+        ?>
+        <div class="wrap rl-admin">
+            <h1>RUANG LULUS</h1>
+            <?php if (($_GET['pesan'] ?? '') === 'diterapkan') : ?>
+                <div class="notice notice-success"><p>Pengaturan dasar sudah diterapkan.</p></div>
+            <?php endif; ?>
+            <div class="rl-admin-grid">
+                <?php
+                Capability::ManageSettings->allowed() && self::checklist();
+                Capability::ViewMembers->allowed() && self::members();
+                Capability::ManageQuestions->allowed() && self::content();
+                Capability::ManageSettings->allowed() && self::activity();
+                ?>
+            </div>
+        </div>
+        <?php
+    }
+
+    private static function checklist(): void
+    {
+        $pending = SetupChecklist::pendingRecommendations();
+        ?>
+        <section class="card rl-admin-wide">
+            <h2>Daftar periksa sebelum diluncurkan</h2>
+            <ul class="rl-checklist">
+                <?php foreach (SetupChecklist::items() as $item) : ?>
+                    <li class="<?php echo $item['done'] ? 'is-done' : ''; ?>">
+                        <span class="dashicons dashicons-<?php echo $item['done'] ? 'yes-alt' : 'marker'; ?>" aria-hidden="true"></span>
+                        <div>
+                            <strong><?php echo esc_html($item['label']); ?></strong>
+                            <span class="screen-reader-text"><?php echo $item['done'] ? 'Selesai' : 'Belum selesai'; ?></span>
+                            <?php if (! $item['done']) : ?>
+                                <p><?php echo esc_html($item['help']); ?> <a href="<?php echo esc_url($item['url']); ?>">Buka</a></p>
+                            <?php endif; ?>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if ($pending !== []) : ?>
+                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                    <p>Pengaturan WordPress yang disarankan dan belum aktif:</p>
+                    <ul class="ul-disc">
+                        <?php foreach ($pending as $label) : ?>
+                            <li><?php echo esc_html($label); ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <input type="hidden" name="action" value="rl_apply_setup">
+                    <?php wp_nonce_field('rl_apply_setup'); ?>
+                    <button class="button button-primary">Terapkan semua</button>
+                </form>
+            <?php endif; ?>
+        </section>
+        <?php
+    }
+
+    private static function members(): void
+    {
+        $counts = self::countStudents();
+        $demand = self::targetDemand();
+        ?>
+        <section class="card">
+            <h2>Siswa</h2>
+            <p class="rl-number"><?php echo esc_html(number_format_i18n($counts[AccountStatus::Active->value])); ?> <small>akun aktif</small></p>
+            <p>
+                <?php
+                printf(
+                    '%s menunggu verifikasi email, %s menunggu persetujuan wali.',
+                    esc_html(number_format_i18n($counts[AccountStatus::PendingEmail->value])),
+                    esc_html(number_format_i18n($counts[AccountStatus::PendingGuardian->value])),
+                );
+                ?>
+            </p>
+            <a href="<?php echo esc_url(Menu::url('rl-anggota')); ?>">Lihat semua siswa</a>
+        </section>
+        <section class="card">
+            <h2>Ujian paling diminati</h2>
+            <?php if ($demand === []) : ?>
+                <p>Belum ada siswa yang memilih target ujian. Data ini membantu menentukan materi yang dibuat berikutnya.</p>
+            <?php else : ?>
+                <ol>
+                    <?php foreach ($demand as $row) : ?>
+                        <li>
+                            <?php echo esc_html(Catalog::find((int) $row->term_id)->name ?? 'Kategori tersembunyi'); ?>:
+                            <?php echo esc_html(number_format_i18n((int) $row->total)); ?> siswa
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            <?php endif; ?>
+        </section>
+        <?php
+    }
+
+    private static function content(): void
+    {
+        global $wpdb;
+
+        $review = SourceRepository::countNeedingReview();
+        $questions = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', Table::Questions->name()));
+        ?>
+        <section class="card">
+            <h2>Bank soal</h2>
+            <p class="rl-number"><?php echo esc_html(number_format_i18n($questions)); ?> <small>soal</small></p>
+            <p>Layar untuk menambah dan mengimpor soal dibuat di Phase 2.</p>
+        </section>
+        <section class="card">
+            <h2>Sumber resmi</h2>
+            <?php if ($review > 0) : ?>
+                <p class="rl-number"><?php echo esc_html(number_format_i18n($review)); ?> <small>perlu diperiksa</small></p>
+                <p>Buka setiap situs, pastikan alamatnya benar, lalu tandai sudah diperiksa. Sumber yang belum pernah diperiksa tidak tampil ke pengunjung.</p>
+            <?php else : ?>
+                <p>Semua sumber sudah diperiksa.</p>
+            <?php endif; ?>
+            <a href="<?php echo esc_url(Menu::url('rl-sumber')); ?>">Buka sumber resmi</a>
+        </section>
+        <?php
+    }
+
+    private static function activity(): void
+    {
+        $entries = AuditLog::latest();
+        ?>
+        <section class="card">
+            <h2>Aktivitas terakhir</h2>
+            <?php if ($entries === []) : ?>
+                <p>Belum ada aktivitas.</p>
+            <?php else : ?>
+                <ul>
+                    <?php foreach ($entries as $entry) : ?>
+                        <li>
+                            <?php echo esc_html(self::ACTION_LABELS[$entry->action] ?? $entry->action); ?>
+                            <small><?php echo esc_html(get_date_from_gmt($entry->created_at, 'j M Y H.i')); ?></small>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </section>
+        <?php
+    }
+
+    /** @return array<string, int> */
+    private static function countStudents(): array
+    {
+        $total = (int) (count_users()['avail_roles'][Roles::STUDENT] ?? 0);
+        $counts = [];
+
+        foreach ([AccountStatus::PendingEmail, AccountStatus::PendingGuardian] as $status) {
+            $counts[$status->value] = new \WP_User_Query([
+                'role' => Roles::STUDENT,
+                'meta_key' => AccountStatus::META,
+                'meta_value' => $status->value,
+                'fields' => 'ID',
+                'number' => 1,
+            ])->get_total();
+        }
+
+        // Akun buatan admin tidak punya meta status, jadi yang aktif dihitung dari sisanya.
+        $counts[AccountStatus::Active->value] = $total - array_sum($counts);
+
+        return $counts;
+    }
+
+    /** @return list<object> */
+    private static function targetDemand(): array
+    {
+        global $wpdb;
+
+        return $wpdb->get_results($wpdb->prepare(
+            'SELECT meta_value AS term_id, COUNT(*) AS total FROM %i WHERE meta_key = %s
+             GROUP BY meta_value ORDER BY total DESC LIMIT 5',
+            $wpdb->usermeta,
+            Profile::META_TARGETS,
+        ));
+    }
+}

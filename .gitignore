@@ -1,0 +1,25 @@
+# WordPress inti dan isi situs tidak ikut disimpan
+/wp-admin/
+/wp-includes/
+/wp-*.php
+/index.php
+/xmlrpc.php
+/wp-content/*
+!/wp-content/plugins/
+!/wp-content/themes/
+/wp-content/plugins/*
+!/wp-content/plugins/ruang-lulus-core/
+/wp-content/themes/*
+!/wp-content/themes/ruang-lulus/
+
+# Rahasia, cadangan, dan bank soal tidak boleh masuk repo publik
+.env*
+*.sql
+*.sql.gz
+*.log
+*.csv
+/bank-soal/
+
+/dist/
+node_modules/
+.DS_Store
