@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace RuangLulus\Core\Requests;
+namespace RuangLulus\Core\Contact;
 
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Front\FormState;
@@ -10,15 +10,15 @@ use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Support\RateLimiter;
 use RuangLulus\Core\Support\Settings;
 
-/** Formulir "Minta contoh soal". Permintaan disimpan dulu, baru dikirim ke email pengembang. */
-final class RequestForm
+/** Formulir "Hubungi kami". Pesan disimpan dulu, baru dikirim ke email pengembang. */
+final class ContactForm
 {
     public const int MIN_LENGTH = 10;
     public const int MAX_LENGTH = 1000;
 
     /** Satu sekolah sering memakai satu alamat IP, jadi batasnya tidak terlalu ketat. */
     private const int PER_HOUR = 10;
-    /** Lewat batas ini permintaan tetap tersimpan, tetapi kotak masuk tidak ikut dibanjiri. */
+    /** Lewat batas ini pesan tetap tersimpan, tetapi kotak masuk tidak ikut dibanjiri. */
     private const int EMAILS_PER_DAY = 50;
 
     public static function register(): void
@@ -36,8 +36,8 @@ final class RequestForm
     {
         if (
             ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
-            || self::raw('rl_aksi') !== 'minta_soal'
-            || ! wp_verify_nonce(self::raw('_rl_nonce'), 'rl_minta_soal')
+            || self::raw('rl_aksi') !== 'kontak'
+            || ! wp_verify_nonce(self::raw('_rl_nonce'), 'rl_kontak')
         ) {
             return;
         }
@@ -49,46 +49,51 @@ final class RequestForm
 
         $message = trim(sanitize_textarea_field(self::raw('message')));
         $email = trim(self::raw('reply_email'));
+        $kind = MessageKind::tryFrom(self::raw('kind'));
         $category = Catalog::find(absint(self::raw('exam')));
         $length = mb_strlen($message);
+        // Alamat halaman di situs ini boleh ditulis, misalnya untuk menunjukkan letak kesalahan.
+        $outside = (string) preg_replace('~https?://(www\.)?' . preg_quote((string) wp_parse_url(home_url(), PHP_URL_HOST), '~') . '(?=[:/\s]|$)~i', '', $message);
         $errors = array_filter([
+            'kind' => $kind === null ? 'Pilih salah satu perihal.' : '',
             'message' => match (true) {
-                $length < self::MIN_LENGTH => 'Jelaskan tipe soalnya, minimal ' . self::MIN_LENGTH . ' huruf.',
+                $length < self::MIN_LENGTH => 'Tulis sedikit lebih jelas, minimal ' . self::MIN_LENGTH . ' huruf.',
                 $length > self::MAX_LENGTH => 'Paling panjang ' . self::MAX_LENGTH . " huruf. Sekarang {$length}.",
-                preg_match('~https?://|www\.~i', $message) === 1 => 'Tulis tanpa tautan. Jelaskan tipe soalnya dengan kata-katamu sendiri.',
+                preg_match('~https?://|www\.~i', $outside) === 1 => 'Tulis tanpa tautan ke situs lain. Jelaskan dengan kata-katamu sendiri.',
                 default => '',
             },
             'reply_email' => $email !== '' && ! is_email($email) ? 'Alamat email ini belum lengkap. Perbaiki atau kosongkan saja.' : '',
         ]);
 
-        if ($errors === [] && RateLimiter::hit('minta-soal:' . RateLimiter::clientIp(), HOUR_IN_SECONDS) > self::PER_HOUR) {
-            $errors[''] = 'Terlalu banyak permintaan dari jaringan ini. Coba lagi satu jam lagi.';
+        if ($errors === [] && RateLimiter::hit('kontak:' . RateLimiter::clientIp(), HOUR_IN_SECONDS) > self::PER_HOUR) {
+            $errors[''] = 'Terlalu banyak pesan dari jaringan ini. Coba lagi satu jam lagi.';
         }
 
         if ($errors !== []) {
-            FormState::fail($errors, ['message' => $message, 'reply_email' => $email, 'exam' => (string) ($category->id ?? '')]);
+            FormState::fail($errors, ['kind' => $kind->value ?? '', 'message' => $message, 'reply_email' => $email, 'exam' => (string) ($category->id ?? '')]);
 
             return;
         }
 
-        $id = RequestRepository::add($category->id ?? 0, $message, $email);
+        $id = MessageRepository::add($kind, $category->id ?? 0, $message, $email);
 
-        if (RateLimiter::hit('minta-soal:email', DAY_IN_SECONDS) <= self::EMAILS_PER_DAY && self::notify($category->name ?? 'Ujian lain', $message, $email)) {
-            RequestRepository::markEmailed($id);
+        if (RateLimiter::hit('kontak:email', DAY_IN_SECONDS) <= self::EMAILS_PER_DAY && self::notify($kind, $category->name ?? '', $message, $email)) {
+            MessageRepository::markEmailed($id);
         }
 
         self::done();
     }
 
-    private static function notify(string $exam, string $message, string $replyEmail): bool
+    private static function notify(MessageKind $kind, string $exam, string $message, string $replyEmail): bool
     {
-        $list = admin_url('admin.php?page=rl-permintaan');
+        $subject = $kind->label() . ($exam !== '' ? ": {$exam}" : '');
+        $list = admin_url('admin.php?page=rl-pesan');
         $reply = $replyEmail !== '' ? "Balas ke: {$replyEmail}" : 'Pengirim tidak meninggalkan email.';
 
         return wp_mail(
             self::recipient(),
-            "Permintaan contoh soal: {$exam} | RUANG LULUS",
-            "Ujian: {$exam}\n\n{$message}\n\n{$reply}\n\nSemua permintaan: {$list}",
+            $subject . ' | RUANG LULUS',
+            "{$subject}\n\n{$message}\n\n{$reply}\n\nSemua pesan: {$list}",
             $replyEmail !== '' ? ["Reply-To: {$replyEmail}"] : [],
         );
     }
@@ -102,7 +107,7 @@ final class RequestForm
 
     private static function done(): never
     {
-        wp_safe_redirect(add_query_arg('info', 'terkirim', Pages::url('minta-soal')));
+        wp_safe_redirect(add_query_arg('info', 'terkirim', Pages::url('kontak')));
         exit;
     }
 }

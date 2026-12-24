@@ -2,22 +2,23 @@
 
 declare(strict_types=1);
 
-namespace RuangLulus\Core\Requests;
+namespace RuangLulus\Core\Contact;
 
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Support\Time;
 
-/** Permintaan contoh soal dari pengunjung. Nama, alamat IP, dan akun pengirimnya sengaja tidak disimpan. */
-final class RequestRepository
+/** Pesan dari pengunjung dan siswa: permintaan contoh soal, keluhan, dan pertanyaan. Nama, alamat IP, dan akun pengirimnya sengaja tidak disimpan. */
+final class MessageRepository
 {
-    /** Permintaan dihapus otomatis setelah enam bulan. */
+    /** Pesan dihapus otomatis setelah enam bulan. */
     public const int KEEP_DAYS = 180;
 
-    public static function add(int $termId, string $message, string $replyEmail): int
+    public static function add(MessageKind $kind, int $termId, string $message, string $replyEmail): int
     {
         global $wpdb;
 
         $wpdb->insert(Table::Requests->name(), [
+            'kind' => $kind->value,
             'term_id' => $termId,
             'message' => $message,
             'reply_email' => $replyEmail,

@@ -36,6 +36,7 @@ $trend = count($scores) > 1 ? (int) end($scores)->percent - (int) reset($scores)
         </div>
         <nav aria-label="Akun">
             <a href="<?php echo esc_url(Pages::url('profil')); ?>">Profil</a>
+            <a href="<?php echo esc_url(Pages::url('kontak')); ?>">Hubungi kami</a>
             <a href="<?php echo esc_url(wp_logout_url(home_url('/'))); ?>">Keluar</a>
         </nav>
     </header>

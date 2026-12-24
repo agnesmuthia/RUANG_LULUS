@@ -31,7 +31,7 @@ final class Shortcodes
         add_shortcode('rl_profil', self::profile(...));
         add_shortcode('rl_simulasi', static fn (): string => self::exams());
         add_shortcode('rl_ujian', self::exam(...));
-        add_shortcode('rl_minta_soal', static fn (): string => View::render('minta-soal'));
+        add_shortcode('rl_kontak', static fn (): string => View::render('kontak'));
         add_shortcode('rl_hasil', self::result(...));
     }
 

@@ -6,7 +6,7 @@ namespace RuangLulus\Core\Admin;
 
 use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
-use RuangLulus\Core\Requests\RequestRepository;
+use RuangLulus\Core\Contact\MessageRepository;
 use RuangLulus\Core\Support\Settings;
 
 /** Menu "RUANG LULUS" di wp-admin. Setiap submenu punya izin sendiri. */
@@ -37,7 +37,7 @@ final class Menu
         add_action('admin_post_rl_question_review', ReviewPage::handle(...));
         add_action('admin_post_rl_question_import', ImportPage::handle(...));
         add_action('admin_post_rl_question_template', ImportPage::template(...));
-        add_action('admin_post_rl_request', RequestsPage::handle(...));
+        add_action('admin_post_rl_message', MessagesPage::handle(...));
         add_action('admin_post_rl_exam_save', ExamsPage::save(...));
     }
 
@@ -72,15 +72,15 @@ final class Menu
             ['rl-simulasi', 'Simulasi', Capability::ManageQuestions->value, ExamsPage::render(...)],
             ['rl-sumber', 'Sumber Resmi', Capability::ManageSources->value, SourcesPage::render(...)],
             ['rl-anggota', 'Siswa', Capability::ViewMembers->value, MembersPage::render(...)],
-            ['rl-permintaan', 'Permintaan Soal', Capability::ViewMembers->value, RequestsPage::render(...)],
+            ['rl-pesan', 'Pesan Masuk', Capability::ViewMembers->value, MessagesPage::render(...)],
             ['rl-pengaturan', 'Pengaturan', Capability::ManageSettings->value, SettingsPage::render(...)],
         ];
 
-        $open = Capability::ViewMembers->allowed() ? RequestRepository::countOpen() : 0;
+        $open = Capability::ViewMembers->allowed() ? MessageRepository::countOpen() : 0;
 
         foreach ($pages as [$slug, $title, $capability, $callback]) {
-            // Angka merah bawaan WordPress untuk permintaan yang belum ditangani.
-            $label = $slug === 'rl-permintaan' && $open > 0 ? $title . ' <span class="awaiting-mod">' . number_format_i18n($open) . '</span>' : $title;
+            // Angka merah bawaan WordPress untuk pesan yang belum ditangani.
+            $label = $slug === 'rl-pesan' && $open > 0 ? $title . ' <span class="awaiting-mod">' . number_format_i18n($open) . '</span>' : $title;
             $hook = add_submenu_page(self::SLUG, $title, $label, $capability, $slug, $callback ?? '');
 
             if ($slug === 'rl-soal' && $hook !== false) {

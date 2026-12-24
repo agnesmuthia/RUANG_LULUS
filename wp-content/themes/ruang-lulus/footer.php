@@ -12,13 +12,14 @@ $about = get_page_by_path('tentang');
 
 $info = array_filter([
     'Tentang kami' => $about?->post_status === 'publish' ? get_permalink($about) : '',
+    'Hubungi kami' => rl_url('kontak'),
     'Kebijakan Privasi' => $privacy,
     'Syarat Layanan' => $terms?->post_status === 'publish' ? get_permalink($terms) : '',
     "Instagram @{$instagram}" => $instagram !== '' ? "https://www.instagram.com/{$instagram}/" : '',
     $contact => $contact !== '' ? "mailto:{$contact}" : '',
 ]);
 $columns = [
-    'Belajar' => array_column(rl_theme_menu(), 1, 0),
+    'Belajar' => array_column(array_filter(rl_theme_menu(), static fn (array $item): bool => $item[0] !== 'Hubungi kami'), 1, 0),
     'Akun' => is_user_logged_in()
         ? ['Dasbor' => rl_url('dasbor'), 'Profil' => rl_url('profil')]
         : ['Daftar' => rl_url('daftar'), 'Masuk' => rl_url('masuk')],

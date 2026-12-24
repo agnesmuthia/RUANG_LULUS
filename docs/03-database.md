@@ -15,7 +15,7 @@ Tabel dibuat otomatis saat plugin diaktifkan. Definisinya di `wp-content/plugins
 | `wp_rl_exam_sections` | Subtes, jumlah soal, ambang batas | Phase 2 |
 | `wp_rl_attempts` | Percobaan siswa dan nilainya | Phase 2 |
 | `wp_rl_attempt_answers` | Jawaban per soal | Phase 2 |
-| `wp_rl_requests` | Permintaan contoh soal | Versi 0.3.0 |
+| `wp_rl_requests` | Pesan masuk: permintaan contoh soal, keluhan, dan pertanyaan | Versi 0.3.0 |
 | `wp_rl_plans` | Paket harga | Phase 3 |
 | `wp_rl_plan_scopes` | Kategori yang dibuka sebuah paket | Phase 3 |
 | `wp_rl_entitlements` | Masa akses siswa | Phase 2, diberikan admin |

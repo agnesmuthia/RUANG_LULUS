@@ -61,9 +61,9 @@ function rl_theme_menu(): array
         ['Ruang ujian', rl_url('ruang')],
         ['Simulasi', rl_url('simulasi')],
         ['Pojok Ilmu', rl_knowledge_url()],
-        ['Minta contoh soal', rl_url('minta-soal')],
         ['Cara belajar', home_url('/#cara')],
         ['E-book', home_url('/#ebook')],
+        ['Hubungi kami', rl_url('kontak')],
     ];
 }
 

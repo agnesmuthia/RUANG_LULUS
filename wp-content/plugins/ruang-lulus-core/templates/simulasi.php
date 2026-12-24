@@ -141,5 +141,5 @@ $loginUrl = add_query_arg('lanjut', 'simulasi', Pages::url('masuk'));
         </ul>
         <p class="rl-catatan">Tingkat dibuat oleh tim kami untuk membantu urutan belajar, bukan tingkat kesulitan resmi.</p>
     <?php endif; ?>
-    <p class="rl-catatan">Belum menemukan tipe soal yang kamu cari? <a href="<?php echo esc_url(Pages::url('minta-soal')); ?>">Minta contohnya</a>.</p>
+    <p class="rl-catatan">Belum menemukan tipe soal yang kamu cari? <a href="<?php echo esc_url(add_query_arg('perihal', 'soal', Pages::url('kontak'))); ?>">Minta contohnya</a>.</p>
 </div>

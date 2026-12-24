@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Pengujian Pojok Ilmu dan permintaan soal. Jalankan HANYA di situs uji, karena membuat dan menghapus data:
+ * Pengujian Pojok Ilmu dan pesan masuk. Jalankan HANYA di situs uji, karena membuat dan menghapus data:
  *
  *     wp eval-file tests/uji-pojok.php
  */
@@ -12,7 +12,8 @@ use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\ArticleSeeder;
 use RuangLulus\Core\Knowledge\Recommendations;
-use RuangLulus\Core\Requests\RequestRepository;
+use RuangLulus\Core\Contact\MessageKind;
+use RuangLulus\Core\Contact\MessageRepository;
 use RuangLulus\Core\Support\Time;
 
 if (wp_get_environment_type() === 'production' && getenv('RL_UJI') !== 'ya') {
@@ -53,19 +54,19 @@ $check('materi terlemah tampil lebih dulu, tulisan umum terakhir', $found([$nume
 $check('urutan mengikuti nilai', $found([$numerik => 0.1, $pancasila => 0.2], $cpns) === [$strong, $weak, $general]);
 $check('draf dan ujian lain tidak ikut tampil', $found([$pancasila => 0.0], $cpns) === [$weak, $general]);
 
-WP_CLI::log('Permintaan soal');
+WP_CLI::log('Pesan masuk');
 $email = 'minta-uji@example.com';
-$id = RequestRepository::add($twk, 'Soal uji permintaan', $email);
-$old = RequestRepository::add(0, 'Permintaan lama', '');
+$id = MessageRepository::add(MessageKind::Complaint, $twk, 'Soal uji permintaan', $email);
+$old = MessageRepository::add(MessageKind::Other, 0, 'Permintaan lama', '');
 $wpdb->update(Table::Requests->name(), ['created_at' => Time::now('-181 days')], ['id' => $old]);
 AccountCleanup::run();
-$left = array_map(intval(...), array_column(RequestRepository::latest(), 'id'));
+$left = array_map(intval(...), array_column(MessageRepository::latest(), 'id'));
 $check('permintaan lama terhapus, yang baru tetap ada', in_array($id, $left, true) && ! in_array($old, $left, true));
 $export = apply_filters('wp_privacy_personal_data_exporters', [])['ruang-lulus']['callback']($email, 1);
-$check('ekspor data pribadi memuat permintaan', $export['data'][0]['group_id'] === 'ruang-lulus-permintaan');
+$check('ekspor data pribadi memuat permintaan', $export['data'][0]['group_id'] === 'ruang-lulus-pesan');
 $erased = apply_filters('wp_privacy_personal_data_erasers', [])['ruang-lulus']['callback']($email, 1);
-$check('penghapusan data pribadi ikut menghapus permintaan', $erased['items_removed'] && RequestRepository::byEmail($email) === []);
-$check('email kosong tidak menghapus permintaan anonim', RequestRepository::deleteByEmail('') === 0);
+$check('penghapusan data pribadi ikut menghapus permintaan', $erased['items_removed'] && MessageRepository::byEmail($email) === []);
+$check('email kosong tidak menghapus permintaan anonim', MessageRepository::deleteByEmail('') === 0);
 
 array_walk($ids, static fn (int $id) => wp_delete_post($id, true));
 

@@ -37,7 +37,7 @@ rl_theme_page_header(
             <div class="rl-siap">
                 <h2>Tulisan pertama sedang disiapkan</h2>
                 <p>Sambil menunggu, kamu bisa berlatih atau meminta contoh soal yang ingin dibahas.</p>
-                <a class="rl-btn" href="<?php echo esc_url(rl_url('minta-soal')); ?>">Minta contoh soal</a>
+                <a class="rl-btn" href="<?php echo esc_url(add_query_arg('perihal', 'soal', rl_url('kontak'))); ?>">Minta contoh soal</a>
             </div>
         <?php endif; ?>
     </div>

@@ -10,7 +10,8 @@ use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Learning\StudentStats;
-use RuangLulus\Core\Requests\RequestRepository;
+use RuangLulus\Core\Contact\MessageKind;
+use RuangLulus\Core\Contact\MessageRepository;
 use RuangLulus\Core\Support\Time;
 
 /** Melengkapi menu Tools > Export/Erase Personal Data bawaan WordPress dengan data plugin ini. */
@@ -43,7 +44,7 @@ final class PrivacyTools
         $user = get_user_by('email', $email);
 
         if (! $user) {
-            return ['data' => self::requests($email), 'done' => true];
+            return ['data' => self::messages($email), 'done' => true];
         }
 
         $targets = array_map(static fn (Category $target): string => $target->name, Profile::targets($user->ID));
@@ -60,7 +61,7 @@ final class PrivacyTools
                     ['name' => 'Target ujian', 'value' => implode(', ', $targets)],
                     ['name' => 'Target harian', 'value' => Profile::dailyGoal($user->ID) . ' soal'],
                 ],
-            ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::requests($email)],
+            ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::messages($email)],
             'done' => true,
         ];
     }
@@ -95,18 +96,19 @@ final class PrivacyTools
         ], Entitlements::forUser($userId));
     }
 
-    /** @return list<array<string, mixed>> Permintaan soal bisa dikirim tanpa akun, jadi dicari lewat emailnya. */
-    private static function requests(string $email): array
+    /** @return list<array<string, mixed>> Pesan bisa dikirim tanpa akun, jadi dicari lewat emailnya. */
+    private static function messages(string $email): array
     {
-        return array_map(static fn (object $request): array => [
-            'group_id' => 'ruang-lulus-permintaan',
-            'group_label' => 'Permintaan contoh soal',
-            'item_id' => "permintaan-{$request->id}",
+        return array_map(static fn (object $message): array => [
+            'group_id' => 'ruang-lulus-pesan',
+            'group_label' => 'Pesan ke pengembang',
+            'item_id' => "pesan-{$message->id}",
             'data' => [
-                ['name' => 'Pesan', 'value' => $request->message],
-                ['name' => 'Dikirim', 'value' => Time::show($request->created_at, 'j F Y, H.i')],
+                ['name' => 'Perihal', 'value' => MessageKind::tryFrom($message->kind)?->label() ?? ''],
+                ['name' => 'Pesan', 'value' => $message->message],
+                ['name' => 'Dikirim', 'value' => Time::show($message->created_at, 'j F Y, H.i')],
             ],
-        ], RequestRepository::byEmail($email));
+        ], MessageRepository::byEmail($email));
     }
 
     /** @return array{items_removed: bool, items_retained: bool, messages: list<string>, done: bool} */
@@ -115,14 +117,14 @@ final class PrivacyTools
         $user = get_user_by('email', $email);
         $isStudent = $user && in_array(Roles::STUDENT, $user->roles, true);
 
-        $requests = RequestRepository::deleteByEmail($email);
+        $messages = MessageRepository::deleteByEmail($email);
 
         if ($isStudent) {
             Registration::delete($user->ID);
         }
 
         return [
-            'items_removed' => $isStudent || $requests > 0,
+            'items_removed' => $isStudent || $messages > 0,
             'items_retained' => false,
             'messages' => [],
             'done' => true,

@@ -6,7 +6,7 @@ namespace RuangLulus\Core\Account;
 
 use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Database\Table;
-use RuangLulus\Core\Requests\RequestRepository;
+use RuangLulus\Core\Contact\MessageRepository;
 use RuangLulus\Core\Support\RateLimiter;
 use RuangLulus\Core\Support\Time;
 
@@ -53,7 +53,7 @@ final class AccountCleanup
             Registration::delete((int) $userId);
         }
 
-        RequestRepository::purgeOld();
+        MessageRepository::purgeOld();
         RateLimiter::purgeExpired();
     }
 

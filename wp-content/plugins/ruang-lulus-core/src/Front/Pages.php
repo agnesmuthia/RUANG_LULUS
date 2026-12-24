@@ -12,7 +12,7 @@ final class Pages
     private const string OPTION = 'rl_pages';
 
     /** Halaman pribadi atau berisi formulir: tidak boleh disimpan cache dan tidak diindeks Google. */
-    private const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil', 'minta-soal'];
+    private const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil', 'kontak'];
 
     /** Halaman yang hanya bisa dibuka setelah masuk. */
     public const array MEMBER_PAGES = ['dasbor', 'profil', 'ujian', 'hasil'];
@@ -23,7 +23,7 @@ final class Pages
         'simulasi' => ['Simulasi dan latihan', '[rl_simulasi]', 'publish'],
         'ujian' => ['Ujian', '[rl_ujian]', 'publish'],
         'hasil' => ['Hasil', '[rl_hasil]', 'publish'],
-        'minta-soal' => ['Minta contoh soal', '[rl_minta_soal]', 'publish'],
+        'kontak' => ['Hubungi kami', '[rl_kontak]', 'publish'],
         'daftar' => ['Daftar', '[rl_daftar]', 'publish'],
         'masuk' => ['Masuk', '[rl_masuk]', 'publish'],
         'verifikasi' => ['Verifikasi Akun', '[rl_verifikasi]', 'publish'],
@@ -54,7 +54,7 @@ final class Pages
     /** Membuat halaman yang belum pernah dibuat. Halaman yang sudah ada tidak diubah. */
     public static function install(): void
     {
-        $pages = (array) get_option(self::OPTION, []);
+        $pages = self::renameRequestPage((array) get_option(self::OPTION, []));
 
         foreach (self::DEFINITIONS as $slug => [$title, $content, $status]) {
             if (isset($pages[$slug])) {
@@ -86,6 +86,31 @@ final class Pages
         if (get_privacy_policy_url() === '') {
             update_option('wp_page_for_privacy_policy', $pages['kebijakan-privasi']);
         }
+    }
+
+    /**
+     * Versi 0.3.0 membuat halaman "Minta contoh soal". Halaman itu sekarang menjadi "Hubungi kami".
+     *
+     * @param array<string, int> $pages
+     * @return array<string, int>
+     */
+    private static function renameRequestPage(array $pages): array
+    {
+        $page = get_post($pages['minta-soal'] ?? 0);
+
+        if (isset($pages['minta-soal']) && ! isset($pages['kontak']) && $page instanceof WP_Post) {
+            $pages['kontak'] = $page->ID;
+            wp_update_post([
+                'ID' => $page->ID,
+                'post_name' => 'kontak',
+                'post_title' => $page->post_title === 'Minta contoh soal' ? 'Hubungi kami' : $page->post_title,
+                'post_content' => str_replace('[rl_minta_soal]', '[rl_kontak]', $page->post_content),
+            ]);
+        }
+
+        unset($pages['minta-soal']);
+
+        return $pages;
     }
 
     public static function id(string $slug): int

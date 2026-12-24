@@ -108,15 +108,15 @@ body { margin: 0; background: var(--rl-putih); }
 .rl-pilih legend small { font-weight: 500; font-size: 14px; color: var(--rl-redup); }
 .rl-pilih-ruang { margin-top: 18px; }
 .rl .rl-pilih-ruang h3 { font-size: 16px; }
-.rl-pilih-ruang > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.rl-pilih-ruang label { position: relative; }
-.rl-pilih-ruang input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.rl-pilih-ruang span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--rl-garis); border-radius: 99px; font-weight: 600; font-size: 15px; transition: background .15s, border-color .15s; }
-.rl-pilih-ruang input:hover + span { border-color: var(--rl-ungu); }
-.rl-pilih-ruang input:checked + span { background: var(--rl-ungu); border-color: var(--rl-ungu); color: #fff; }
+.rl-pilih-ruang > div, .rl-pilih-baris { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+:is(.rl-pilih-ruang, .rl-pilih-baris) label { position: relative; }
+:is(.rl-pilih-ruang, .rl-pilih-baris) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+:is(.rl-pilih-ruang, .rl-pilih-baris) span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--rl-garis); border-radius: 99px; font-weight: 600; font-size: 15px; transition: background .15s, border-color .15s; }
+:is(.rl-pilih-ruang, .rl-pilih-baris) input:hover + span { border-color: var(--rl-ungu); }
+:is(.rl-pilih-ruang, .rl-pilih-baris) input:checked + span { background: var(--rl-ungu); border-color: var(--rl-ungu); color: #fff; }
 .rl-pilih-ruang input:disabled { cursor: not-allowed; }
 .rl-pilih-ruang input:disabled + span { color: var(--rl-redup); border-style: dashed; border-color: var(--rl-garis); }
-.rl-pilih-ruang input:focus-visible + span { outline: 3px solid var(--rl-kuning); outline-offset: 2px; }
+:is(.rl-pilih-ruang, .rl-pilih-baris) input:focus-visible + span { outline: 3px solid var(--rl-kuning); outline-offset: 2px; }
 
 /* Dasbor dan profil */
 .rl-dasbor-sapa { display: grid; grid-template-columns: auto 1fr; gap: 14px 16px; align-items: center; margin-bottom: 28px; }

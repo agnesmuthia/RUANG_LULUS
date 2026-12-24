@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 3;
+    public const int VERSION = 4;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -213,6 +213,7 @@ PRIMARY KEY  (bucket),
 KEY expires_at (expires_at)",
 
             Table::Requests->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+kind varchar(20) NOT NULL DEFAULT 'soal',
 term_id bigint(20) unsigned NOT NULL DEFAULT 0,
 message text NOT NULL,
 reply_email varchar(190) NOT NULL DEFAULT '',

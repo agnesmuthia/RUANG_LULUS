@@ -27,7 +27,7 @@ use RuangLulus\Core\Front\Seo;
 use RuangLulus\Core\Front\Shortcodes;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\ArticleSeeder;
-use RuangLulus\Core\Requests\RequestForm;
+use RuangLulus\Core\Contact\ContactForm;
 use RuangLulus\Core\Sources\SourceSeeder;
 
 /** Titik masuk plugin: menyalakan setiap modul dan menyiapkan data awal. */
@@ -48,7 +48,7 @@ final class Plugin
         Pages::register();
         Shortcodes::register();
         ExamForms::register();
-        RequestForm::register();
+        ContactForm::register();
         Seo::register();
         AttemptApi::register();
         AttemptCron::register();
