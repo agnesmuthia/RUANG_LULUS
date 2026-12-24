@@ -23,6 +23,12 @@ Yang tertimpa hanya perubahan yang dibuat langsung di file tema atau plugin, mis
 
 Semuanya masih draf. Draf tidak terlihat oleh siswa. Setiap simulasi hanya memakai soal yang bertanda paketnya, dan soal paket Premium tidak muncul di latihan gratis.
 
+## Menu ujian di kepala situs
+
+Isinya CPNS, PPPK, TNI/Polri, LPDP, IELTS, TKA, dan Simulasi. Tanda **Disiapkan** hilang sendiri setelah status kategorinya diubah di **RUANG LULUS > Kategori Ujian**. Kategori yang disembunyikan tidak tampil.
+
+Untuk menyusun menu sendiri, buat menu di **Appearance > Menus** dan pilih lokasi **Menu utama**. Menu itu menggantikan daftar bawaan.
+
 ## Mengisi soal
 
 1. **RUANG LULUS > Impor Soal**, pilih file ZIP soal, klik **Impor**. ZIP soal tidak perlu diekstrak.

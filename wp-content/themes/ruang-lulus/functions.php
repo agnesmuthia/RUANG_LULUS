@@ -19,7 +19,8 @@ add_action('after_setup_theme', static function (): void {
 add_action('wp_enqueue_scripts', static function (): void {
     rl_theme_style('tokens');
     rl_theme_style('beranda', ['rl-tokens']);
-    rl_theme_style('situs', ['rl-beranda']);
+    rl_theme_style('menu', ['rl-beranda']);
+    rl_theme_style('situs', ['rl-menu']);
     rl_theme_style('ujian', ['rl-situs']);
 
     wp_enqueue_script_module('rl-situs', get_theme_file_uri('assets/js/situs.js'), [], rl_theme_version('assets/js/situs.js'));

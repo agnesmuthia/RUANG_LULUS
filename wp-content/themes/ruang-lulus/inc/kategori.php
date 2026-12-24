@@ -37,6 +37,92 @@ function rl_theme_status(Category $category): void
     printf('<span class="rl-tag%s">%s</span>', $highlight ? ' on' : '', esc_html($category->status->label()));
 }
 
+/**
+ * Menu ujian di kepala situs. Menu dari Tampilan > Menu didahulukan bila admin sudah membuatnya.
+ *
+ * @return list<array{title: string, url: string, soon: bool, active: bool, children: list<array{title: string, url: string, soon: bool, active: bool}>}>
+ */
+function rl_theme_header_menu(): array
+{
+    if (has_nav_menu('utama')) {
+        return array_map(
+            static fn (array $item): array => ['title' => $item[0], 'url' => $item[1], 'soon' => false, 'active' => false, 'children' => []],
+            rl_theme_menu(),
+        );
+    }
+
+    $current = rl_current_category();
+    $path = $current === null ? [] : [$current->id, ...array_column(rl_category_ancestors($current), 'id')];
+    $link = static fn (Category $category, ?string $title = null): array => [
+        'title' => $title ?? $category->name,
+        'url' => $category->url,
+        'soon' => $category->status === CategoryStatus::Preparing,
+        'active' => in_array($category->id, $path, true),
+        'children' => [],
+    ];
+    $soldiers = rl_category('polri-tni');
+    $entries = [
+        'CPNS' => [rl_category('asn/cpns')],
+        'PPPK' => [rl_category('asn/pppk')],
+        'TNI/Polri' => $soldiers === null ? [] : rl_category_children($soldiers->id),
+        'LPDP' => [rl_category('scholarship/lpdp')],
+        'IELTS' => array_map(rl_category(...), ['bahasa/ielts-academic', 'bahasa/ielts-general-training']),
+        'TKA' => array_map(rl_category(...), ['sekolah/tka-sd', 'sekolah/tka-smp', 'sekolah/tka-sma', 'sekolah/tka-smk']),
+    ];
+    $menu = [];
+
+    foreach ($entries as $title => $categories) {
+        // Kategori yang disembunyikan admin bernilai null, jadi tidak ikut tampil.
+        $links = array_map($link, array_values(array_filter($categories)));
+
+        if (count($links) === 1) {
+            $menu[] = ['title' => $title] + $links[0];
+        } elseif ($links !== []) {
+            $menu[] = [
+                'title' => $title,
+                'url' => '',
+                'soon' => array_all($links, static fn (array $child): bool => $child['soon']),
+                'active' => array_any($links, static fn (array $child): bool => $child['active']),
+                'children' => $links,
+            ];
+        }
+    }
+
+    return [...$menu, ['title' => 'Simulasi', 'url' => rl_url('simulasi'), 'soon' => false, 'active' => rl_is_page('simulasi'), 'children' => []]];
+}
+
+/** @param array{title: string, url: string, soon: bool, active: bool} $item */
+function rl_theme_menu_link(array $item): void
+{
+    printf(
+        '<a href="%s"%s>%s%s</a>',
+        esc_url($item['url']),
+        $item['active'] ? ' aria-current="true"' : '',
+        esc_html($item['title']),
+        $item['soon'] ? ' <small>Disiapkan</small>' : '',
+    );
+}
+
+/** Ujian dengan beberapa jenjang dibuka sebagai daftar, sisanya langsung menjadi tautan. */
+function rl_theme_menu_item(array $item, string $group): void
+{
+    if ($item['children'] === []) {
+        rl_theme_menu_link($item);
+
+        return;
+    }
+
+    printf(
+        '<details class="rl-turun" name="%s"><summary%s>%s%s</summary><div>',
+        esc_attr($group),
+        $item['active'] ? ' aria-current="true"' : '',
+        esc_html($item['title']),
+        $item['soon'] ? ' <small>Disiapkan</small>' : '',
+    );
+    array_walk($item['children'], static fn (array $child) => rl_theme_menu_link($child));
+    echo '</div></details>';
+}
+
 /** Ringkasan isi, misalnya "TWK, TIU, TKP, dan 1 lainnya". */
 function rl_theme_children_summary(Category $category, int $limit = 3): string
 {

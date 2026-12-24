@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-$menu = rl_theme_menu();
+$menu = rl_theme_header_menu();
+// Halaman umum tetap ada di menu HP dan di kaki situs.
+$general = has_nav_menu('utama') ? [] : array_filter(rl_theme_menu(), static fn (array $item): bool => $item[0] !== 'Simulasi');
 $account = is_user_logged_in() ? ['Dasbor', rl_url('dasbor')] : ['Masuk', rl_url('masuk')];
 ?>
 <!doctype html>
@@ -24,8 +26,8 @@ $account = is_user_logged_in() ? ['Dasbor', rl_url('dasbor')] : ['Masuk', rl_url
                 <?php rl_theme_svg('logo/logo-horizontal-gelap'); ?>
             </a>
             <ul>
-                <?php foreach ($menu as [$title, $url]) : ?>
-                    <li><a href="<?php echo esc_url($url); ?>"><?php echo esc_html($title); ?></a></li>
+                <?php foreach ($menu as $item) : ?>
+                    <li><?php rl_theme_menu_item($item, 'rl-menu-atas'); ?></li>
                 <?php endforeach; ?>
             </ul>
             <?php if (is_user_logged_in()) : ?>
@@ -39,7 +41,11 @@ $account = is_user_logged_in() ? ['Dasbor', rl_url('dasbor')] : ['Masuk', rl_url
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
                 </summary>
                 <div>
-                    <?php foreach ([...$menu, $account] as [$title, $url]) : ?>
+                    <?php foreach ($menu as $item) : ?>
+                        <?php rl_theme_menu_item($item, 'rl-menu-hp'); ?>
+                    <?php endforeach; ?>
+                    <hr>
+                    <?php foreach ([...$general, $account] as [$title, $url]) : ?>
                         <a href="<?php echo esc_url($url); ?>"><?php echo esc_html($title); ?></a>
                     <?php endforeach; ?>
                 </div>

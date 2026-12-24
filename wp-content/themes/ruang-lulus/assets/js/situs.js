@@ -117,11 +117,27 @@ const pasangPilihan = (kelompok) => {
   perbarui();
 };
 
+/** Menu yang terbuka ditutup saat pengunjung mengeklik di luarnya atau menekan Escape. */
+const pasangMenu = (nav) => {
+  const terbuka = () => [...nav.querySelectorAll('details[open]')];
+
+  document.addEventListener('click', (e) => {
+    for (const menu of terbuka()) if (!menu.contains(e.target)) menu.open = false;
+  });
+  nav.addEventListener('keydown', (e) => {
+    const menu = terbuka().at(-1);
+    if (e.key !== 'Escape' || !menu) return;
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  });
+};
+
 const { cari } = ambilData();
 
 if (cari) {
   document.querySelectorAll('[data-rl-cari]').forEach((form) => pasangPencarian(form, cari));
 }
+document.querySelectorAll('.rl-nav').forEach(pasangMenu);
 document.querySelectorAll('.rl-adegan').forEach(pasangContohSoal);
 document.querySelectorAll('[data-rl-daftar]').forEach(pasangFormDaftar);
 document.querySelectorAll('[data-rl-maks]').forEach(pasangPilihan);
