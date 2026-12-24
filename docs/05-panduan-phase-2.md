@@ -25,7 +25,7 @@ Semuanya masih draf. Draf tidak terlihat oleh siswa. Setiap simulasi hanya memak
 
 ## Menu ujian di kepala situs
 
-Isinya CPNS, PPPK, TNI/Polri, LPDP, IELTS, TKA, dan Simulasi. Tanda **Disiapkan** hilang sendiri setelah status kategorinya diubah di **RUANG LULUS > Kategori Ujian**. Kategori yang disembunyikan tidak tampil.
+Isinya Beranda, CPNS, PPPK, TNI/Polri, LPDP, IELTS, TKA, dan Simulasi. Tanda **Disiapkan** hilang sendiri setelah status kategorinya diubah di **RUANG LULUS > Kategori Ujian**. Kategori yang disembunyikan tidak tampil.
 
 Untuk menyusun menu sendiri, buat menu di **Appearance > Menus** dan pilih lokasi **Menu utama**. Menu itu menggantikan daftar bawaan.
 

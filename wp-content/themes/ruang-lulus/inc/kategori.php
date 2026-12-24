@@ -88,7 +88,14 @@ function rl_theme_header_menu(): array
         }
     }
 
-    return [...$menu, ['title' => 'Simulasi', 'url' => rl_url('simulasi'), 'soon' => false, 'active' => rl_is_page('simulasi'), 'children' => []]];
+    $page = static fn (string $title, string $url, bool $active): array
+        => ['title' => $title, 'url' => $url, 'soon' => false, 'active' => $active, 'children' => []];
+
+    return [
+        $page('Beranda', home_url('/'), is_front_page()),
+        ...$menu,
+        $page('Simulasi', rl_url('simulasi'), rl_is_page('simulasi')),
+    ];
 }
 
 /** @param array{title: string, url: string, soon: bool, active: bool} $item */
