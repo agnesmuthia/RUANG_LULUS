@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       RUANG LULUS Core
  * Description:       Data, hak akses, akun siswa, kategori ujian, dan dashboard admin RUANG LULUS.
- * Version:           0.9.0
+ * Version:           0.9.1
  * Requires at least: 7.0
  * Requires PHP:      8.4
  * Author:            RUANG LULUS

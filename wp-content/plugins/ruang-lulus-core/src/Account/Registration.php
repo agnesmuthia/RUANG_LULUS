@@ -29,16 +29,16 @@ final class Registration
     }
 
     /**
-     * @param array{name: string, email: string, password: string, birth_date: string, guardian_email: string, agree: bool} $data
+     * @param array{full_name: string, email: string, password: string, birth_date: string, guardian_email: string, agree: bool} $data
      * @return array<string, string> Pesan kesalahan per kolom. Kosong berarti valid.
      */
     public static function validate(array $data): array
     {
         $errors = [];
-        $nameLength = mb_strlen($data['name']);
+        $nameLength = mb_strlen($data['full_name']);
 
         if ($nameLength < 2 || $nameLength > 60) {
-            $errors['name'] = 'Isi nama 2 sampai 60 huruf.';
+            $errors['full_name'] = 'Isi nama 2 sampai 60 huruf.';
         }
 
         if (! is_email($data['email'])) {
@@ -78,7 +78,7 @@ final class Registration
     /**
      * Hasilnya selalu sama di mata pengunjung, sehingga orang lain tidak bisa menebak email siapa yang terdaftar.
      *
-     * @param array{name: string, email: string, password: string, birth_date: string, guardian_email: string, agree: bool} $data
+     * @param array{full_name: string, email: string, password: string, birth_date: string, guardian_email: string, agree: bool} $data
      */
     public static function register(array $data): bool
     {
@@ -100,8 +100,8 @@ final class Registration
             'user_login' => 'siswa_' . bin2hex(random_bytes(6)),
             'user_email' => $data['email'],
             'user_pass' => $data['password'],
-            'display_name' => $data['name'],
-            'first_name' => $data['name'],
+            'display_name' => $data['full_name'],
+            'first_name' => $data['full_name'],
             'role' => Roles::STUDENT,
             'meta_input' => [
                 AccountStatus::META => AccountStatus::PendingEmail->value,

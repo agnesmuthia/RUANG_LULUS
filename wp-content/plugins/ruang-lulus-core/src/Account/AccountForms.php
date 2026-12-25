@@ -77,10 +77,15 @@ final class AccountForms
         }
 
         $data = [
-            'name' => self::text('name'),
+            'full_name' => self::text('full_name'),
             'email' => sanitize_email(self::raw('email')),
             'password' => self::raw('password'),
-            'birth_date' => self::text('birth_date'),
+            'birth_date' => sprintf(
+                '%04d-%02d-%02d',
+                (int) self::text('birth_year'),
+                (int) self::text('birth_month'),
+                (int) self::text('birth_day'),
+            ),
             'guardian_email' => sanitize_email(self::raw('guardian_email')),
             'agree' => self::raw('agree') === '1',
         ];
@@ -212,14 +217,14 @@ final class AccountForms
     private static function saveProfile(): void
     {
         $userId = get_current_user_id();
-        $name = self::text('name');
+        $name = self::text('full_name');
 
         if ($userId === 0) {
             return;
         }
 
         if (mb_strlen($name) < 2 || mb_strlen($name) > 60) {
-            FormState::fail(['name' => 'Isi nama 2 sampai 60 huruf.'], ['name' => $name]);
+            FormState::fail(['full_name' => 'Isi nama 2 sampai 60 huruf.'], ['full_name' => $name]);
 
             return;
         }

@@ -41,7 +41,7 @@ $check = static function (string $label, bool $passed) use (&$failures): void {
 $yearsAgo = static fn (int $years, string $shift = ''): string
     => current_datetime()->modify("-{$years} years {$shift}")->format('Y-m-d');
 $form = static fn (array $changes = []): array => $changes + [
-    'name' => 'Siswa Uji',
+    'full_name' => 'Siswa Uji',
     'email' => 'uji-' . wp_generate_password(8, false) . '@example.com',
     'password' => 'kalimat sandi uji',
     'birth_date' => $yearsAgo(20),

@@ -14,7 +14,7 @@ use RuangLulus\Core\Front\View;
 defined('ABSPATH') || exit;
 
 ['user' => $user, 'targets' => $targets, 'goal' => $goal] = $data;
-$name = FormState::old('name') ?: $user->display_name;
+$name = FormState::old('full_name') ?: $user->display_name;
 ?>
 <div class="rl-profil">
     <p><a class="rl-tautan" href="<?php echo esc_url(Pages::url('dasbor')); ?>">Kembali ke dasbor</a></p>
@@ -26,7 +26,7 @@ $name = FormState::old('name') ?: $user->display_name;
         <h2>Data dan target belajar</h2>
         <?php
         View::action('profil');
-        View::field('name', 'Nama', attributes: ['value' => $name, 'autocomplete' => 'name', 'required' => true, 'maxlength' => 60]);
+        View::field('full_name', 'Nama', attributes: ['value' => $name, 'autocomplete' => 'name', 'required' => true, 'maxlength' => 60]);
         ?>
         <div class="rl-isian">
             <label for="rl-email-tetap">Email</label>

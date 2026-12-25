@@ -28,7 +28,11 @@ const tautanUntuk = (alamat) => {
   const email = readFileSync(EMAIL_LOG, 'utf8').trim().split('\n').map(JSON.parse).filter((e) => e.to === alamat).at(-1);
   return email.message.match(/https?:\S+token=\S+/)[0];
 };
-const tahunLahir = (usia) => `${new Date().getFullYear() - usia}-01-01`;
+const isiLahir = async (page, usia) => {
+  await page.getByLabel('Tanggal', { exact: true }).selectOption('1');
+  await page.getByLabel('Bulan').selectOption({ label: 'Januari' });
+  await page.getByLabel('Tahun').selectOption(String(new Date().getFullYear() - usia));
+};
 // Bila gagal, simpan gambar semua halaman yang terbuka supaya penyebabnya terlihat.
 process.on('uncaughtException', async (e) => {
   console.error(`GAGAL: ${e.message}`);
@@ -46,7 +50,12 @@ const daftar = async (page, { nama, email, usia, wali }) => {
   await page.getByLabel('Nama').fill(nama);
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Kata sandi').fill(sandi);
-  await page.getByLabel('Tanggal lahir').fill(tahunLahir(usia));
+  await page.getByRole('button', { name: 'Lihat', exact: true }).click();
+  assert.equal(await page.getByLabel('Kata sandi').getAttribute('type'), 'text');
+  await page.getByRole('button', { name: 'Sembunyikan' }).click();
+  assert.equal(await page.getByLabel('Kata sandi').getAttribute('type'), 'password');
+  assert.equal(await page.getByLabel('Email orang tua atau wali').isVisible(), false);
+  await isiLahir(page, usia);
   if (wali) await page.getByLabel('Email orang tua atau wali').fill(wali);
   else assert.equal(await page.getByLabel('Email orang tua atau wali').isVisible(), false);
   await page.getByRole('checkbox').check();
@@ -138,12 +147,40 @@ assert.ok(ditolak.status() === 403 && ! (await ditolak.text()).includes(emailDew
 lulus('siswa tidak bisa membuka wp-admin');
 await siswa.goto(`${ALAMAT}/profil/`);
 await potret(siswa, 'profil');
+await siswa.getByLabel('Nama').fill('A');
+await siswa.getByRole('button', { name: 'Simpan perubahan' }).click();
+await siswa.getByText('Isi nama 2 sampai 60 huruf').waitFor();
+await siswa.getByLabel('Nama').fill('Sari');
 await siswa.getByLabel('Target soal per hari').selectOption('20');
 await siswa.getByRole('button', { name: 'Simpan perubahan' }).click();
 await siswa.getByText('Perubahan tersimpan').waitFor();
 await siswa.goto(`${ALAMAT}/dasbor/`);
 assert.ok(await siswa.getByText('0/20').isVisible());
 lulus('profil dan target harian tersimpan');
+
+const lama = await halamanBaru();
+await lama.goto(`${ALAMAT}/daftar/`);
+await isiLahir(lama, 15);
+await lama.getByLabel('Email orang tua atau wali').waitFor();
+await potret(lama, 'daftar-anak');
+await lama.getByLabel('Tahun').selectOption('1996');
+assert.equal(await lama.getByLabel('Email orang tua atau wali').isVisible(), false);
+await potret(lama, 'daftar-dewasa');
+lulus('tahun 1996 langsung dipilih, email wali hanya muncul untuk usia di bawah 18');
+
+const tanpaJs = await halamanBaru({ javaScriptEnabled: false });
+const emailTanpaJs = `tanpajs${stempel}@example.com`;
+await tanpaJs.goto(`${ALAMAT}/daftar/`);
+await tanpaJs.getByLabel('Nama').fill('Rani');
+await tanpaJs.getByLabel('Email', { exact: true }).fill(emailTanpaJs);
+await tanpaJs.getByLabel('Kata sandi').fill(sandi);
+await isiLahir(tanpaJs, 15);
+await tanpaJs.getByRole('checkbox').check();
+await tanpaJs.getByRole('button', { name: 'Buat akun gratis' }).click();
+await tanpaJs.getByText('Isi email orang tua atau wali karena').waitFor();
+assert.equal(await tanpaJs.getByLabel('Tahun').inputValue(), String(new Date().getFullYear() - 15));
+assert.equal(readFileSync(EMAIL_LOG, 'utf8').includes(emailTanpaJs), false);
+lulus('tanpa JavaScript, server tetap meminta email wali dan isian tidak hilang');
 
 const anak = await halamanBaru();
 const emailAnak = `anak${stempel}@example.com`;

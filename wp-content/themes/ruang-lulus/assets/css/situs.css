@@ -92,6 +92,16 @@ body { margin: 0; background: var(--rl-putih); }
 .rl-isian :is(input, select, textarea) { width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid #8b8db5; border-radius: var(--rl-r-kontrol); background: #fff; color: var(--rl-navy); font: 500 16px var(--rl-isi); }
 .rl-isian textarea { padding-block: 12px; line-height: 1.6; resize: vertical; }
 .rl .rl-isian :is(input, select, textarea):focus-visible { outline: 3px solid var(--rl-ungu); outline-offset: 0; border-color: transparent; }
+.rl-tanggal { margin: 0; padding: 0; border: 0; min-width: 0; }
+.rl-tanggal legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.rl-tanggal > div { display: grid; grid-template-columns: 1fr 1.35fr 1.1fr; gap: 8px; }
+.rl-sandi { position: relative; }
+.rl-isian .rl-sandi input { padding-right: 124px; }
+.rl-sandi button { position: absolute; inset: 3px 3px 3px auto; min-width: 44px; padding: 0 14px; border: 0; border-radius: var(--rl-r-kontrol); background: none; color: var(--rl-ungu); font: 600 14px var(--rl-isi); cursor: pointer; }
+.rl-sandi button:hover { text-decoration: underline; }
+.rl-sandi button:focus-visible { outline: 3px solid var(--rl-ungu); outline-offset: -3px; }
+/* Tanpa JavaScript kolom wali selalu tampil, karena usianya baru diketahui setelah formulir dikirim. */
+@media (scripting: enabled) { .rl-wali:not(.is-perlu) { display: none; } }
 .rl-isian input:disabled { background: var(--rl-ungu-muda); border-color: var(--rl-garis); color: var(--rl-redup); }
 .rl-isian [aria-invalid="true"] { border-color: #b3261e; }
 .rl-isian small { font-size: 14px; line-height: 1.45; color: var(--rl-redup); }

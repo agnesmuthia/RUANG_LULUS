@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 
 use RuangLulus\Core\Account\Registration;
+use RuangLulus\Core\Front\FormState;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Support\Settings;
@@ -16,7 +17,7 @@ defined('ABSPATH') || exit;
     <?php
     View::alert();
     View::action('daftar');
-    View::field('name', 'Nama', attributes: ['autocomplete' => 'name', 'required' => true, 'maxlength' => 60]);
+    View::field('full_name', 'Nama', attributes: ['autocomplete' => 'name', 'required' => true, 'maxlength' => 60]);
     View::field('email', 'Email', 'email', attributes: ['autocomplete' => 'email', 'required' => true]);
     View::field(
         'password',
@@ -25,15 +26,10 @@ defined('ABSPATH') || exit;
         'Minimal ' . Registration::MIN_PASSWORD_LENGTH . ' karakter. Kalimat pendek lebih mudah diingat.',
         ['autocomplete' => 'new-password', 'required' => true, 'minlength' => Registration::MIN_PASSWORD_LENGTH],
     );
-    View::field(
-        'birth_date',
-        'Tanggal lahir',
-        'date',
-        'Dipakai untuk memastikan perlindungan data anak. Tidak ditampilkan ke siapa pun.',
-        ['autocomplete' => 'bday', 'required' => true, 'max' => wp_date('Y-m-d')],
-    );
+    View::birthDate('Tanggal lahir', 'Tidak ditampilkan ke siapa pun.');
+    $age = Registration::age(FormState::old('birth_date'));
     ?>
-    <div data-rl-wali>
+    <div class="rl-wali<?php echo $age !== null && $age < Settings::ADULT_AGE ? ' is-perlu' : ''; ?>" data-rl-wali>
         <?php
         View::field(
             'guardian_email',

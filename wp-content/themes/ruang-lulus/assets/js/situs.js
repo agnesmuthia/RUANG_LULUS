@@ -86,21 +86,44 @@ const pasangContohSoal = (adegan) => {
 
 /** Kolom email wali hanya tampil untuk pendaftar di bawah umur. Aturan sebenarnya tetap diperiksa server. */
 const pasangFormDaftar = (form) => {
-  const lahir = form.elements.birth_date;
+  const { birth_day: hari, birth_month: bulan, birth_year: tahun } = form.elements;
   const wali = form.querySelector('[data-rl-wali]');
   const inputWali = form.elements.guardian_email;
   const usiaDewasa = Number(form.dataset.usiaDewasa);
 
   const perbarui = () => {
-    const [tahun, bulan, hari] = lahir.value.split('-').map(Number);
-    const dewasaPada = new Date(tahun + usiaDewasa, bulan - 1, hari);
-    const anak = lahir.value !== '' && dewasaPada > new Date();
+    const lengkap = [hari, bulan, tahun].every((kolom) => kolom.value !== '');
+    const dewasaPada = new Date(Number(tahun.value) + usiaDewasa, bulan.value - 1, hari.value);
+    const anak = lengkap && dewasaPada > new Date();
+    wali.classList.toggle('is-perlu', anak);
     wali.hidden = !anak;
     inputWali.required = anak;
   };
 
-  lahir.addEventListener('input', perbarui);
+  for (const kolom of [hari, bulan, tahun]) kolom.addEventListener('change', perbarui);
   perbarui();
+};
+
+/** Tombol untuk melihat kata sandi yang sedang diketik. Saat formulir dikirim, kata sandi disembunyikan lagi. */
+const pasangLihatSandi = (input) => {
+  const bungkus = document.createElement('div');
+  const tombol = document.createElement('button');
+  bungkus.className = 'rl-sandi';
+  tombol.type = 'button';
+  input.replaceWith(bungkus);
+  bungkus.append(input, tombol);
+
+  const tampilkan = (terlihat) => {
+    input.type = terlihat ? 'text' : 'password';
+    tombol.textContent = terlihat ? 'Sembunyikan' : 'Lihat';
+    tombol.title = `${tombol.textContent} kata sandi`;
+  };
+
+  input.autocapitalize = 'none';
+  input.spellcheck = false;
+  tombol.addEventListener('click', () => tampilkan(input.type === 'password'));
+  input.form.addEventListener('submit', () => tampilkan(false));
+  tampilkan(false);
 };
 
 /** Membatasi jumlah target ujian yang bisa dicentang. */
@@ -140,4 +163,5 @@ if (cari) {
 document.querySelectorAll('.rl-nav').forEach(pasangMenu);
 document.querySelectorAll('.rl-adegan').forEach(pasangContohSoal);
 document.querySelectorAll('[data-rl-daftar]').forEach(pasangFormDaftar);
+document.querySelectorAll('.rl-isian input[type="password"]').forEach(pasangLihatSandi);
 document.querySelectorAll('[data-rl-maks]').forEach(pasangPilihan);
