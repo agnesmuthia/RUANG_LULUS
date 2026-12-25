@@ -18,6 +18,7 @@ RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-toko.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-belajar.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-pencapaian.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-bentuk.php
+RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-asisten.php
 ```
 
 Yang diuji: pendaftaran, persetujuan wali, penghapusan akun, pembatas percobaan masuk, hak akses paket, statistik, dan sumber resmi. `uji-ujian.php` menguji impor, alur editorial, penilaian, batas akun gratis, dan pemisahan paket.
@@ -38,6 +39,7 @@ ALAMAT=http://ruang-lulus.local node tests/uji-panduan.mjs
 ALAMAT=http://ruang-lulus.local node tests/uji-menu.mjs
 ALAMAT=http://ruang-lulus.local PRO=... GRATIS=... SANDI=... node tests/uji-belajar.mjs
 ALAMAT=http://ruang-lulus.local PRO=... GRATIS=... SANDI=... node tests/uji-pencapaian.mjs
+ALAMAT=http://ruang-lulus.local PRO=... GRATIS=... SANDI=... node tests/uji-asisten.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-bayar.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-toko.mjs
 ```
@@ -67,3 +69,5 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-toko.mjs
 `uji-toko` (versi 0.10.0) menguji e-book, unduhan yang ditolak sebelum lunas, voucher, dan diskon member.
 
 Belum diuji: pembayaran dengan rekening sungguhan, hosting asli, IndexNow dan AdSense sungguhan, pengiriman email sungguhan, dan plugin tambahan seperti Rank Math.
+
+`uji-asisten` (versi 0.14.0) menguji hak akses, batas biaya, jatah harian, dan data yang dikirim, memakai penyedia tiruan tanpa internet dan tanpa biaya. Untuk versi browsernya, salin `tests/penyedia-ai-tiruan.php` ke `wp-content/mu-plugins/` di situs uji.

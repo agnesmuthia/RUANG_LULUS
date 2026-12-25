@@ -25,6 +25,8 @@ Tabel dibuat otomatis saat plugin diaktifkan. Definisinya di `wp-content/plugins
 | `wp_rl_experience` | XP per pengerjaan, satu baris per sesi | Versi 0.12.0 |
 | `wp_rl_badges` | Lencana yang didapat member | Versi 0.12.0 |
 | `wp_rl_bookmarks` | Soal yang disimpan member | Versi 0.11.0 |
+| `wp_rl_assistant_uses` | Pemakaian dan biaya asisten AI, tanpa isi pertanyaannya | Versi 0.14.0 |
+| `wp_rl_assistant_answers` | Jawaban asisten yang bisa dipakai ulang, tanpa data siswa | Versi 0.14.0 |
 
 Materi memakai jenis konten WordPress `rl_ilmu`. Harga langganan ada di tabel `plans`. Kategori ujian memakai taksonomi WordPress `rl_kategori`. Akun siswa memakai tabel pengguna WordPress. Kolom `packet` pada soal dan simulasi menghubungkan soal dengan paketnya.
 

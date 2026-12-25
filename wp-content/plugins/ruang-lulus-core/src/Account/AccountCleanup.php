@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Account;
 
 use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Assistant\UsageLog;
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Contact\MessageRepository;
 use RuangLulus\Core\Payments\OrderRepository;
@@ -55,6 +56,7 @@ final class AccountCleanup
         }
 
         MessageRepository::purgeOld();
+        UsageLog::purgeOld();
         RateLimiter::purgeExpired();
     }
 
@@ -63,6 +65,7 @@ final class AccountCleanup
         global $wpdb;
 
         OrderRepository::anonymize($userId);
+        UsageLog::forgetUser($userId);
 
         $wpdb->query($wpdb->prepare(
             'DELETE a FROM %i a INNER JOIN %i t ON t.id = a.attempt_id WHERE t.user_id = %d',

@@ -173,3 +173,26 @@
   .rl .rl-lencana-daftar { grid-template-columns: repeat(3, 1fr); }
   .rl-papan { grid-template-columns: minmax(0, 1fr) 320px; gap: 56px; }
 }
+
+/* Asisten belajar */
+.rl-asisten-soal { margin-top: 20px; padding: 18px 20px; border-radius: 14px; background: var(--rl-ungu-muda); }
+.rl .rl-asisten-soal > p { margin: 0 0 10px; }
+.rl-asisten-soal > div:first-of-type { display: flex; flex-wrap: wrap; gap: 8px; }
+.rl-asisten-soal button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: #fff; color: var(--rl-navy); font: 600 15px var(--rl-isi); cursor: pointer; }
+.rl-asisten-soal button:hover { background: var(--rl-navy); color: #fff; }
+.rl-asisten-soal button:disabled { opacity: .6; cursor: wait; }
+.rl-asisten-jawab:not(:empty) { margin-top: 18px; max-width: 68ch; }
+.rl .rl-asisten-jawab p { margin: 0 0 12px; }
+.rl .rl-asisten-jawab ul { margin: 0 0 12px; padding-left: 20px; list-style: disc; }
+.rl-asisten-jawab li { margin-bottom: 6px; }
+.rl-asisten-jawab a { display: inline-block; padding: 6px 0; font-weight: 600; }
+.rl-asisten-jawab summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
+.rl-asisten-jawab small { display: block; margin-top: 8px; font-size: 14px; color: var(--rl-redup); }
+.rl-asisten-catatan { max-width: 68ch; padding: 20px; border: 1.5px solid var(--rl-garis); border-radius: var(--rl-r-kartu); }
+.rl .rl-asisten-catatan p + p { margin-top: 10px; }
+.rl-asisten-form { display: grid; justify-items: start; gap: 8px; max-width: 760px; margin-top: 16px; }
+.rl-asisten-form label { margin-top: 8px; font-weight: 600; }
+.rl-asisten-form :is(select, input, textarea) { width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid var(--rl-garis); border-radius: var(--rl-r-kontrol); background: #fff; color: var(--rl-navy); font: 500 16px/1.5 var(--rl-isi); }
+.rl-asisten-form .rl-btn { margin-top: 8px; }
+.rl .rl-asisten-tanya { font: 700 20px/1.35 var(--rl-judul); }
+.rl .rl-asisten-tanya:empty { display: none; }

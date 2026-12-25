@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 15;
+    public const int VERSION = 16;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -192,6 +192,27 @@ question_id bigint(20) unsigned NOT NULL,
 created_at datetime NOT NULL,
 PRIMARY KEY  (user_id,question_id),
 KEY question_id (question_id)",
+
+            // Biaya dalam sepersejuta dolar. Isi pertanyaan siswa sengaja tidak disimpan.
+            Table::AssistantUses->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+user_id bigint(20) unsigned NOT NULL,
+task varchar(20) NOT NULL,
+question_id bigint(20) unsigned DEFAULT NULL,
+status varchar(10) NOT NULL,
+model varchar(100) NOT NULL,
+input_tokens int(10) unsigned NOT NULL DEFAULT 0,
+output_tokens int(10) unsigned NOT NULL DEFAULT 0,
+cost bigint(20) unsigned NOT NULL DEFAULT 0,
+created_at datetime NOT NULL,
+PRIMARY KEY  (id),
+KEY user_created (user_id,created_at),
+KEY created_at (created_at)",
+
+            Table::AssistantAnswers->value => "hash char(64) NOT NULL,
+body longtext NOT NULL,
+created_at datetime NOT NULL,
+PRIMARY KEY  (hash),
+KEY created_at (created_at)",
 
             Table::Plans->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 slug varchar(100) NOT NULL,

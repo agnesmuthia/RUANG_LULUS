@@ -9,6 +9,7 @@
 
 declare(strict_types=1);
 
+use RuangLulus\Core\Assistant\Assistant;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Questions\Material;
 use RuangLulus\Core\Questions\QuestionAudio;
@@ -91,6 +92,9 @@ $marks = (array) $feedback['tanda'];
                 <?php endif; ?>
             </p>
         <?php endif; ?>
+    <?php endif; ?>
+    <?php if ($isOpen && Assistant::canAskAbout($question)) : ?>
+        <?php echo View::render('tanya-asisten', ['questionId' => (int) $question->id, 'isMissed' => ($chosen !== null || (string) $feedback['isian'] !== '') && ! $feedback['benar']]); ?>
     <?php endif; ?>
     <?php echo View::render('simpan-soal', ['questionId' => (int) $question->id, 'isSaved' => $isSaved]); ?>
     <p class="rl-bahas-lapor"><a href="<?php echo esc_url($feedback['lapor']); ?>" target="_blank" rel="noopener">Laporkan soal ini</a></p>

@@ -7,6 +7,7 @@ namespace RuangLulus\Core\Account;
 use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Assistant\UsageLog;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Learning\Bookmarks;
@@ -162,6 +163,7 @@ final class PrivacyTools
                 ['name' => 'Total XP', 'value' => (string) Experience::total($userId)],
                 ['name' => 'Lencana', 'value' => implode(', ', array_filter(array_map(static fn (string $code): ?string => Badge::tryFrom($code)?->label(), array_keys(Badges::owned($userId)))))],
                 ['name' => 'Nama samaran di papan peringkat', 'value' => Leaderboard::alias($userId) ?: 'Tidak ikut'],
+                ['name' => 'Pertanyaan ke asisten belajar', 'value' => UsageLog::countFor($userId) . ' kali. Isinya tidak disimpan.'],
             ],
         ]];
     }

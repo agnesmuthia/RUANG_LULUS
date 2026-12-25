@@ -43,6 +43,12 @@ final class Time
         return self::startOf('monday this week');
     }
 
+    /** Tanggal 1 bulan ini pukul 00.00 menurut zona waktu situs, dalam UTC. */
+    public static function startOfMonth(): string
+    {
+        return self::startOf('first day of this month');
+    }
+
     private static function startOf(string $day): string
     {
         return current_datetime()->modify($day)->setTime(0, 0)->setTimezone(new DateTimeZone('UTC'))->format(self::DB_FORMAT);

@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Ads\AdSettings;
+use RuangLulus\Core\Assistant\AssistantSettings;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Front\Pages;
@@ -89,6 +90,7 @@ $plans = [
         ['Jalur belajar pribadi dari tes awal sampai evaluasi', true],
         ['Laporan belajar setiap pekan', true],
         ['Tantangan mingguan soal tingkat atas dan papan peringkat Pro', true],
+        ...(AssistantSettings::isOn() ? [['Asisten belajar AI, paling banyak ' . AssistantSettings::all()['daily'] . ' pertanyaan per hari' . (AssistantSettings::all()['min_age'] > Settings::get('min_age') ? ', untuk usia ' . AssistantSettings::all()['min_age'] . ' tahun ke atas' : ''), true]] : []),
         ['Tryout terjadwal khusus Pro', $hasProTryout],
     ]],
 ];

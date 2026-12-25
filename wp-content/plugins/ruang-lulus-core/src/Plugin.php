@@ -11,6 +11,7 @@ use RuangLulus\Core\Account\AccountForms;
 use RuangLulus\Core\Account\LoginGuard;
 use RuangLulus\Core\Account\PrivacyTools;
 use RuangLulus\Core\Admin\AdsPage;
+use RuangLulus\Core\Admin\AssistantPage;
 use RuangLulus\Core\Admin\EbooksPage;
 use RuangLulus\Core\Admin\GrowthPage;
 use RuangLulus\Core\Admin\LeaderboardPage;
@@ -18,6 +19,7 @@ use RuangLulus\Core\Admin\Menu;
 use RuangLulus\Core\Admin\PaymentsPage;
 use RuangLulus\Core\Admin\VouchersPage;
 use RuangLulus\Core\Ads\AdSlot;
+use RuangLulus\Core\Assistant\AssistantApi;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CatalogApi;
 use RuangLulus\Core\Catalog\CatalogSeeder;
@@ -75,6 +77,7 @@ final class Plugin
         ReportMail::register();
         Experience::register();
         RewardPages::register();
+        AssistantApi::register();
         ContactForm::register();
         CheckoutForms::register();
         EbookType::register();
@@ -94,6 +97,7 @@ final class Plugin
             EbooksPage::register();
             VouchersPage::register();
             LeaderboardPage::register();
+            AssistantPage::register();
             GrowthPage::register();
             AdsPage::register();
         }

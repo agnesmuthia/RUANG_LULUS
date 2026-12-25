@@ -27,6 +27,8 @@ enum Table: string
     case GuardianConsents = 'guardian_consents';
     case RateLimits = 'rate_limits';
     case Requests = 'requests';
+    case AssistantUses = 'assistant_uses';
+    case AssistantAnswers = 'assistant_answers';
     case AuditLog = 'audit_log';
 
     public function name(): string
