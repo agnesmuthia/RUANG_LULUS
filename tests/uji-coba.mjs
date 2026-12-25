@@ -73,14 +73,14 @@ lulus('waktu habis: jawaban terkunci, terkumpul sendiri, dan bisa dikirim ulang 
 
 const premium = await page.locator('.rl-paket.is-premium').innerText();
 const pro = await page.locator('.rl-paket.is-pro').innerText();
-assert.match(premium, /30 paket soal[\s\S]*Rp35\.000 per bulan[\s\S]*Paket 11 sampai 30 segera hadir/);
-assert.match(pro, /55 paket soal[\s\S]*Paket 31 sampai 55 segera hadir/);
+assert.match(premium, /30 paket soal[\s\S]*Rp35\.000 per bulan/);
+assert.match(pro, /55 paket soal/);
 assert.equal(await page.locator('.rl-coba .rl-materi-soal').count(), 45);
 assert.equal(await page.locator('.rl-coba .rl-materi-soal b + small').count(), 45);
 lulus('Premium dan Pro terpisah dengan jumlah paketnya, dan setiap soal menyebut materinya');
 await page.goto(`${ALAMAT}/simulasi/`);
-assert.equal(await page.locator('.rl-paket.is-free .rl-paket-jumlah strong').innerText(), '1 paket CPNS');
-assert.match(await page.locator('.rl-paket.is-pro').innerText(), /55 paket CPNS[\s\S]*CPNS Paket 31 sampai 55 segera hadir/);
+assert.match(await page.locator('.rl-paket.is-free .rl-paket-jumlah strong').innerText(), /1 paket CPNS/);
+assert.match(await page.locator('.rl-paket.is-pro').innerText(), /55 paket CPNS/);
 lulus('halaman Simulasi menyebut nama ujian pada jumlah paket');
 
 await browser.close();

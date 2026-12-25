@@ -283,6 +283,15 @@ $check('40 menit untuk 45 dari 110 soal', QuickTry::minutes((object) ['duration_
 wp_set_current_user(0);
 $check('paket member tidak pernah menjadi simulasi singkat', QuickTry::examFor($parent) === null);
 $wpdb->update(Table::Exams->name(), ['min_tier' => Tier::Free->value], ['id' => $paidExam]);
+$merging = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE term_id = %d AND status = 'published' LIMIT 1", Table::Questions->name(), $weighted));
+$wpdb->update(Table::Questions->name(), ['packet' => 'uji-gabung'], ['id' => $merging]);
+$secondExam = ExamRepository::save([...$exam, 'slug' => 'uji-gabung', 'title' => 'Uji Gabung Paket 1', 'status' => 'published', 'packet' => 'uji-gabung', 'min_tier' => Tier::Free->value],
+    [['term_id' => $weighted, 'question_count' => 1, 'passing_score' => null]]);
+$merged = array_column(QuickTry::sections(QuickTry::examFor($parent)), 'questions', 'id');
+$check('paket gratis per mata uji digabung menjadi satu simulasi singkat', count($merged) === 2 && (int) $merged[$weighted][0]->id === $merging && count($merged[$single]) === 1);
+$wpdb->update(Table::Exams->name(), ['status' => 'draft'], ['id' => $secondExam]);
+$check('paket gratis yang masih draf tidak ikut digabung', count(QuickTry::sections(QuickTry::examFor($parent))) === 1);
+$wpdb->update(Table::Questions->name(), ['packet' => ''], ['id' => $merging]);
 $quick = QuickTry::examFor($parent);
 $quickIds = array_merge(...array_map(static fn (array $section): array => array_column($section['questions'], 'id'), QuickTry::sections($quick)));
 $ask = static function (array $answers) use ($parent): WP_REST_Response {

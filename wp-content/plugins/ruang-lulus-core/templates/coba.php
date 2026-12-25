@@ -16,6 +16,7 @@ use RuangLulus\Core\Questions\Material;
 use RuangLulus\Core\Questions\QuestionAudio;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
+use RuangLulus\Core\Questions\QuestionType;
 
 defined('ABSPATH') || exit;
 
@@ -38,6 +39,20 @@ $items = array_merge(...array_map(
 ));
 $total = count($items);
 $minutes = QuickTry::minutes($exam, $total);
+$weighted = array_column(array_filter(
+    $sections,
+    static fn (array $section): bool => array_all($section['questions'], static fn (object $question): bool => $question->type === QuestionType::Weighted->value),
+), 'name');
+// Nilai jawaban benar berbeda per ujian: 5 di SKD CPNS, 1 di TKA.
+$values = array_values(array_unique(array_map(
+    static fn (array $item): int => max(0, ...array_map(intval(...), array_column($item[1]->options, 'weight'))),
+    array_filter($items, static fn (array $item): bool => ! in_array($item[0]['name'], $weighted, true)),
+)));
+$notes = [
+    count($values) === 1 ? "Jawaban benar bernilai {$values[0]}." : '',
+    $weighted === [] ? '' : 'Setiap pilihan pada ' . ExamRepository::join($weighted) . ' punya nilai sendiri, jadi pilih yang paling tepat.',
+    'Ini contoh singkat, jadi hasilnya belum menggambarkan nilai ujian yang sebenarnya.',
+];
 ?>
 <section class="rl-coba" id="coba" aria-labelledby="rl-coba-judul"
     data-rl-coba="<?php echo esc_url(rest_url("ruang-lulus/v1/coba/{$exam->term_id}")); ?>" data-menit="<?php echo esc_attr((string) $minutes); ?>"
@@ -60,7 +75,7 @@ $minutes = QuickTry::minutes($exam, $total);
         <h3>Hasil simulasimu</h3>
         <p class="rl-coba-total"><strong data-total></strong> <span data-maksimal></span></p>
         <dl data-nilai></dl>
-        <p>Jawaban benar bernilai 5. Jawaban TKP bernilai 1 sampai 5, jadi tidak ada yang salah. Ini contoh singkat, sehingga angkanya belum bisa dibandingkan dengan ambang batas.</p>
+        <p><?php echo esc_html(implode(' ', array_filter($notes))); ?></p>
         <a class="rl-btn n" href="#pilih-paket">Pilih paket</a>
         <button type="button" class="rl-btn garis" data-lihat>Lihat pembahasan</button>
         <button type="button" class="rl-btn garis" data-ulang>Ulangi</button>

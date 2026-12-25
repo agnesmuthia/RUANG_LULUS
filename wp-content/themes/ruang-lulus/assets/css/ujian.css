@@ -98,6 +98,8 @@
 .is-siap .rl-ujian-soal + .rl-ujian-soal { margin-top: 0; }
 .rl-ujian-soal legend { padding: 0; font: 700 24px var(--rl-judul); }
 .rl-ujian-soal legend span { font: 500 15px var(--rl-isi); color: var(--rl-redup); }
+/* Bacaan panjang butuh jarak antarparagraf. */
+.rl :is(.rl-ujian-tanya, .rl-bahas-isi > div, .rl-bahas-urai) > p + p { margin-top: .9em; }
 .rl-ujian-tanya { margin-top: 14px; font-size: 17px; line-height: 1.7; max-width: 70ch; }
 .rl-ujian-gambar { display: block; max-width: 100%; max-height: 300px; margin-top: 16px; }
 .rl-ujian-opsi { display: grid; gap: 10px; margin-top: 22px; }
