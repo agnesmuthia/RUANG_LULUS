@@ -12,10 +12,10 @@ final class Pages
     private const string OPTION = 'rl_pages';
 
     /** Halaman pribadi atau berisi formulir: tidak boleh disimpan cache dan tidak diindeks Google. */
-    public const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil', 'kontak'];
+    public const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil', 'kontak', 'langganan'];
 
     /** Halaman yang hanya bisa dibuka setelah masuk. */
-    public const array MEMBER_PAGES = ['dasbor', 'profil', 'ujian', 'hasil'];
+    public const array MEMBER_PAGES = ['dasbor', 'profil', 'ujian', 'hasil', 'langganan'];
 
     private const array DEFINITIONS = [
         // Daftar ruang dan hasil pencarian ditampilkan tema lewat page-ruang.php.
@@ -28,6 +28,7 @@ final class Pages
         'daftar' => ['Daftar', '[rl_daftar]', 'publish'],
         'masuk' => ['Masuk', '[rl_masuk]', 'publish'],
         'verifikasi' => ['Verifikasi Akun', '[rl_verifikasi]', 'publish'],
+        'langganan' => ['Langganan', '[rl_langganan]', 'publish'],
         'dasbor' => ['Dasbor', '[rl_dasbor]', 'publish'],
         'profil' => ['Profil', '[rl_profil]', 'publish'],
         'tentang' => ['Belajar dari soal yang jelas asalnya', 'file:tentang', 'publish'],

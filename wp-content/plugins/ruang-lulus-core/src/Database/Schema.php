@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 7;
+    public const int VERSION = 8;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -199,6 +199,28 @@ revoked_at datetime DEFAULT NULL,
 created_at datetime NOT NULL,
 PRIMARY KEY  (id),
 KEY active_access (user_id,ends_at)",
+
+            Table::Orders->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+code varchar(20) NOT NULL,
+user_id bigint(20) unsigned NOT NULL,
+plan_id bigint(20) unsigned NOT NULL,
+tier tinyint(3) unsigned NOT NULL,
+term_id bigint(20) unsigned NOT NULL DEFAULT 0,
+days smallint(5) unsigned NOT NULL,
+price int(10) unsigned NOT NULL,
+amount int(10) unsigned NOT NULL,
+method varchar(20) NOT NULL,
+status varchar(20) NOT NULL DEFAULT 'pending',
+payer_name varchar(190) NOT NULL DEFAULT '',
+note varchar(255) NOT NULL DEFAULT '',
+created_at datetime NOT NULL,
+claimed_at datetime DEFAULT NULL,
+decided_at datetime DEFAULT NULL,
+decided_by bigint(20) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (id),
+UNIQUE KEY code (code),
+KEY user_orders (user_id,status),
+KEY status (status,created_at)",
 
             Table::GuardianConsents->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 user_id bigint(20) unsigned NOT NULL,

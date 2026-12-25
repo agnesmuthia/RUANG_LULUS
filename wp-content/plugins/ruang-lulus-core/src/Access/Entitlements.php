@@ -33,6 +33,17 @@ final class Entitlements
         return $id;
     }
 
+    /** Seperti grant(), tetapi sisa masa aktif paket yang sama tidak hangus: hari baru ditambahkan di belakangnya. */
+    public static function extend(int $userId, Tier $tier, int $termId, int $days, string $origin, ?int $planId = null): int
+    {
+        $same = array_find(
+            self::activeFor($userId),
+            static fn (object $row): bool => (int) $row->term_id === $termId && (int) $row->tier === $tier->value,
+        );
+
+        return self::grant($userId, $tier, $termId, $days + ($same === null ? 0 : self::daysLeft($same)), $origin, $planId);
+    }
+
     /** Baris tidak dihapus supaya riwayatnya tetap bisa diperiksa. */
     public static function revoke(int $id, int $userId): void
     {

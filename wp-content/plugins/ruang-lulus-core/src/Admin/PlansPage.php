@@ -18,7 +18,7 @@ final class PlansPage
         <div class="wrap rl-admin">
             <h1>Paket Langganan</h1>
             <?php Notice::show(); ?>
-            <p>Harga di sini tampil di beranda dan halaman Materi. Pembelian belum dibuka, jadi pengunjung baru bisa melihat harganya.</p>
+            <p>Harga di sini tampil di beranda dan halaman Materi. Pembelian dibuka dan ditutup lewat menu Pembayaran.</p>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <input type="hidden" name="action" value="rl_plans">
                 <?php wp_nonce_field('rl_plans'); ?>
@@ -82,7 +82,7 @@ final class PlansPage
         ?>
         <tr>
             <td><strong><?php echo esc_html($plan->name); ?></strong></td>
-            <td><?php echo $plan->tier->coversAllExams() ? 'Semua ujian' : 'Satu ujian pilihan siswa'; ?></td>
+            <td><?php echo $plan->tier->coversAllExams() ? 'Semua ujian' : 'Satu ujian pilihan pembeli'; ?></td>
             <td><?php echo esc_html((string) $plan->days); ?> hari</td>
             <td><input type="text" inputmode="numeric" required name="<?php echo esc_attr($name); ?>[harga]" value="<?php echo esc_attr((string) $plan->price); ?>" aria-label="Harga <?php echo esc_attr($plan->name); ?>"></td>
             <td><input type="text" inputmode="numeric" name="<?php echo esc_attr($name); ?>[diskon]" value="<?php echo esc_attr((string) $plan->salePrice); ?>" aria-label="Harga diskon <?php echo esc_attr($plan->name); ?>"></td>

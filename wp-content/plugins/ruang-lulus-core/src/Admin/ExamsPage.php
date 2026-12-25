@@ -63,7 +63,7 @@ final class ExamsPage
             'Lama pengerjaan belum diisi.' => $data['duration_minutes'] === 0,
             'Isi minimal satu subtes beserta jumlah soalnya.' => $sections === [],
             'Soal gratis harus lebih sedikit daripada jumlah semua soal. Isi 0 bila semuanya gratis.' => $data['free_questions'] > 0 && $data['free_questions'] >= array_sum(array_column($sections, 'question_count')),
-            'Soal gratis hanya berlaku untuk simulasi yang terbuka untuk semua siswa.' => $data['free_questions'] > 0 && $data['min_tier'] !== Tier::Free->value,
+            'Soal gratis hanya berlaku untuk simulasi yang terbuka untuk semua member.' => $data['free_questions'] > 0 && $data['min_tier'] !== Tier::Free->value,
             'Waktu tutup harus setelah waktu buka.' => $data['starts_at'] && $data['ends_at'] && $data['starts_at'] >= $data['ends_at'],
             'Simulasi ini sudah tidak ada.' => $id > 0 && $current === null,
         ]));
@@ -103,7 +103,7 @@ final class ExamsPage
 
         ExamRepository::setStatus($id, ExamStatus::Published);
         AuditLog::record('exam_saved', 'exam', $id, ExamStatus::Published->value);
-        Notice::flash("{$exam->title} sudah terbit dan bisa dikerjakan siswa.");
+        Notice::flash("{$exam->title} sudah terbit dan bisa dikerjakan member.");
         self::go([]);
     }
 
@@ -119,7 +119,7 @@ final class ExamsPage
         <?php endif; ?>
         <hr class="wp-header-end">
         <?php Notice::show(); ?>
-        <p>Simulasi draf bisa kamu coba sendiri memakai soal yang masih menunggu tinjauan. Siswa hanya melihat simulasi terbit, dan soalnya selalu dari yang sudah terbit.</p>
+        <p>Simulasi draf bisa kamu coba sendiri memakai soal yang masih menunggu tinjauan. Member hanya melihat simulasi terbit, dan soalnya selalu dari yang sudah terbit.</p>
         <table class="widefat striped">
             <thead><tr><th>Judul</th><th>Isi</th><th>Terbuka untuk</th><th>Status</th><th>Kesiapan soal terbit</th><th></th></tr></thead>
             <tbody>
@@ -131,7 +131,7 @@ final class ExamsPage
                     <tr>
                         <td><strong><?php echo esc_html($exam->title); ?></strong></td>
                         <td><?php echo esc_html("{$exam->question_total} soal, {$exam->duration_minutes} menit" . ($exam->packet !== '' ? ", {$exam->packet}" : '')); ?></td>
-                        <td><?php echo esc_html((int) $exam->min_tier === Tier::Free->value ? ((int) $exam->free_questions > 0 ? "{$exam->free_questions} soal pertama gratis, sisanya member" : 'Semua siswa') : (Tier::from((int) $exam->min_tier) === Tier::Pro ? 'Hanya Pro' : 'Premium dan Pro')); ?></td>
+                        <td><?php echo esc_html((int) $exam->min_tier === Tier::Free->value ? ((int) $exam->free_questions > 0 ? "{$exam->free_questions} soal pertama gratis, sisanya member" : 'Semua member') : (Tier::from((int) $exam->min_tier) === Tier::Pro ? 'Hanya Pro' : 'Premium dan Pro')); ?></td>
                         <td><?php echo esc_html(ExamStatus::from($exam->status)->label()); ?></td>
                         <td>
                             <?php if ($exam->packet !== '' && ! in_array($exam->packet, $packets, true)) : ?>
@@ -192,7 +192,7 @@ final class ExamsPage
                     <input id="rl-title" name="title" type="text" required maxlength="190" value="<?php echo esc_attr($value('title')); ?>"></p>
                 <p><label for="rl-term_id">Kategori ujian</label><?php self::categories('term_id', 'rl-term_id', (int) $value('term_id')); ?></p>
             </div>
-            <p><label for="rl-description">Keterangan untuk siswa</label>
+            <p><label for="rl-description">Keterangan untuk member</label>
                 <textarea id="rl-description" name="description" rows="3"><?php echo esc_textarea($value('description')); ?></textarea></p>
             <div class="rl-baris">
                 <p><label for="rl-duration">Lama pengerjaan (menit)</label>
@@ -201,7 +201,7 @@ final class ExamsPage
                     <input id="rl-year" name="reference_year" type="number" min="2000" max="2100" value="<?php echo esc_attr($value('reference_year')); ?>"></p>
                 <p><label for="rl-tier">Terbuka untuk</label>
                     <select id="rl-tier" name="min_tier">
-                        <?php foreach ([[Tier::Free, 'Semua siswa'], [Tier::Premium, 'Premium dan Pro'], [Tier::Pro, 'Hanya Pro']] as [$tier, $label]) : ?>
+                        <?php foreach ([[Tier::Free, 'Semua member'], [Tier::Premium, 'Premium dan Pro'], [Tier::Pro, 'Hanya Pro']] as [$tier, $label]) : ?>
                             <option value="<?php echo esc_attr((string) $tier->value); ?>"<?php selected((int) $value('min_tier'), $tier->value); ?>><?php echo esc_html($label); ?></option>
                         <?php endforeach; ?>
                     </select></p>

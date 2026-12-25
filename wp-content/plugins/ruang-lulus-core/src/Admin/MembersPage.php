@@ -32,12 +32,12 @@ final class MembersPage
         $table->prepare_items();
         ?>
         <div class="wrap rl-admin">
-            <h1>Siswa</h1>
+            <h1>Akun Member</h1>
             <p>Data ini bersifat pribadi. Jangan membagikannya di luar tim.</p>
             <p>
                 <?php
                 printf(
-                    'Begitu masa paket habis, akun otomatis kembali menjadi Free Member. Riwayat dan nilainya tetap tersimpan. Akan habis berarti dalam %d hari ke depan, Sudah habis berarti dalam %d hari terakhir.',
+                    'Begitu masa paket habis, akun otomatis kembali ke Gratis. Riwayat dan nilainya tetap tersimpan. Akan habis berarti dalam %d hari ke depan, Sudah habis berarti dalam %d hari terakhir.',
                     (int) Subscribers::ENDING_DAYS,
                     (int) Subscribers::ENDED_DAYS,
                 );
@@ -112,7 +112,7 @@ final class MembersPage
         <div class="wrap rl-admin">
             <h1>Membership <?php echo esc_html($user->display_name); ?></h1>
             <?php Notice::show(); ?>
-            <p><a href="<?php echo esc_url(Menu::url('rl-anggota')); ?>">Kembali ke daftar siswa</a></p>
+            <p><a href="<?php echo esc_url(Menu::url('rl-anggota')); ?>">Kembali ke daftar akun</a></p>
             <table class="widefat striped">
                 <thead><tr><th>Tingkat</th><th>Kategori</th><th>Berlaku</th><th>Asal</th><th></th></tr></thead>
                 <tbody>
@@ -147,14 +147,14 @@ final class MembersPage
             </table>
             <form class="card" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <h2>Beri akses</h2>
-                <p>Untuk uji coba, hadiah, atau perbaikan. Pembelian mandiri oleh siswa dibuat di Phase 3.</p>
+                <p>Untuk uji coba, hadiah, atau perbaikan. Pembayaran dari member diterima lewat menu Pembayaran.</p>
                 <input type="hidden" name="action" value="rl_grant">
                 <input type="hidden" name="user" value="<?php echo esc_attr((string) $user->ID); ?>">
                 <?php wp_nonce_field("rl_access_{$user->ID}"); ?>
                 <p><label for="rl-tier">Tingkat</label><br>
                     <select id="rl-tier" name="tier">
-                        <option value="1">Premium Member</option>
-                        <option value="2">Pro Member</option>
+                        <option value="1">Premium</option>
+                        <option value="2">Pro</option>
                     </select></p>
                 <p><label for="rl-term">Kategori</label><br>
                     <?php

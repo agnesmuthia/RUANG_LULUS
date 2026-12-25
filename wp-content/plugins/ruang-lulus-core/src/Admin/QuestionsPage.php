@@ -145,7 +145,7 @@ final class QuestionsPage
         <?php if ($status) : ?>
             <p>
                 Status: <strong><?php echo esc_html($status->label()); ?></strong>.
-                <a href="<?php echo esc_url(Menu::url('rl-tinjau', ['id' => $question->id])); ?>">Lihat seperti yang dilihat siswa</a>
+                <a href="<?php echo esc_url(Menu::url('rl-tinjau', ['id' => $question->id])); ?>">Lihat seperti yang dilihat member</a>
             </p>
             <?php if (in_array($status, [QuestionStatus::Verified, QuestionStatus::Published], true)) : ?>
                 <div class="notice notice-warning inline"><p>Bila isinya diubah, soal ini ditarik dari latihan dan simulasi baru sampai ditinjau lagi.</p></div>
@@ -221,7 +221,7 @@ final class QuestionsPage
             <h2>Pembahasan dan sumber</h2>
             <p><label for="rl-explanation">Pembahasan</label>
                 <textarea id="rl-explanation" name="explanation" rows="8"><?php echo esc_textarea($value('explanation')); ?></textarea>
-                <small>Jangan menyebut huruf pilihan, karena urutannya diacak untuk setiap siswa.</small></p>
+                <small>Jangan menyebut huruf pilihan, karena urutannya diacak untuk setiap member.</small></p>
             <div class="rl-baris">
                 <?php
                 self::text('source_name', 'Nama sumber', $value('source_name'), ['maxlength' => 255]);

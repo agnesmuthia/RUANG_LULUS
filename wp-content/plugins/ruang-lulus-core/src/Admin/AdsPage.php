@@ -50,7 +50,7 @@ final class AdsPage
                     <ul class="ul-disc">
                         <li><strong>Pengunjung dan akun gratis:</strong> paling banyak satu iklan per halaman, di bawah isi materi.</li>
                         <li><strong>Premium dan Pro:</strong> bebas iklan.</li>
-                        <li><strong>Siswa di bawah 18 tahun:</strong> bebas iklan.</li>
+                        <li><strong>Member di bawah 18 tahun:</strong> bebas iklan.</li>
                         <li><strong>Halaman OSN SD dan TKA SD:</strong> tanpa iklan. Halaman SMP dan SMA memakai penanda usia dari Google.</li>
                         <li><strong>Beranda, simulasi, ujian, hasil, dan halaman akun:</strong> tanpa iklan.</li>
                     </ul>

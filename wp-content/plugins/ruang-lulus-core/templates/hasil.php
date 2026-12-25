@@ -9,6 +9,8 @@ use RuangLulus\Core\Exams\AttemptApi;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Knowledge\Recommendations;
+use RuangLulus\Core\Payments\Checkout;
+use RuangLulus\Core\Payments\PaymentSettings;
 use RuangLulus\Core\Questions\Material;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
@@ -170,7 +172,10 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                 <?php endif; ?>
                 <li>Bisa diulang tanpa batas mingguan</li>
             </ul>
-            <p><small>Pembelian member belum dibuka. Kami tidak menjanjikan kelulusan, karena hasil akhirnya bergantung pada persiapanmu.</small></p>
+            <?php if (PaymentSettings::isOpen()) : ?>
+                <p><a class="rl-btn t" href="<?php echo esc_url(Checkout::url(Tier::Premium)); ?>">Pilih Premium</a></p>
+            <?php endif; ?>
+            <p><small><?php echo PaymentSettings::isOpen() ? '' : 'Pembelian member belum dibuka. '; ?>Kami tidak menjanjikan kelulusan, karena hasil akhirnya bergantung pada persiapanmu.</small></p>
         </section>
     <?php elseif ($locked !== []) : ?>
         <?php
@@ -198,7 +203,10 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                     <li>Bisa diulang tanpa batas mingguan, dan perkembangan nilaimu tampil di dasbor</li>
                 <?php endif; ?>
             </ul>
-            <p><small>Pembelian <?php echo esc_html($nextTier); ?> belum dibuka. <?php echo $isFreeOffer ? 'Sementara itu, latihan gratis tetap bisa kamu pakai setiap hari. ' : ''; ?>Kami tidak menjanjikan kelulusan, karena hasil akhirnya bergantung pada persiapanmu dan persaingan formasi.</small></p>
+            <?php if (PaymentSettings::isOpen()) : ?>
+                <p><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($isFreeOffer ? Tier::Premium : Tier::Pro)); ?>">Pilih <?php echo esc_html($nextTier); ?></a></p>
+            <?php endif; ?>
+            <p><small><?php echo PaymentSettings::isOpen() ? '' : esc_html("Pembelian {$nextTier} belum dibuka. "); ?><?php echo $isFreeOffer ? 'Sementara itu, latihan gratis tetap bisa kamu pakai setiap hari. ' : ''; ?>Kami tidak menjanjikan kelulusan, karena hasil akhirnya bergantung pada persiapanmu dan persaingan formasi.</small></p>
         </section>
     <?php endif; ?>
 

@@ -48,6 +48,20 @@ final readonly class Plan
         };
     }
 
+    public function duration(): string
+    {
+        return self::durationOf($this->days);
+    }
+
+    public static function durationOf(int $days): string
+    {
+        return match ($days) {
+            30 => '1 bulan',
+            365 => '12 bulan',
+            default => "{$days} hari",
+        };
+    }
+
     public static function rupiah(int $amount): string
     {
         return 'Rp' . number_format($amount, 0, ',', '.');

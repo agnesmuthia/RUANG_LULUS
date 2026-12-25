@@ -12,6 +12,10 @@ use RuangLulus\Core\Catalog\CategoryStatus;
 use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Payments\Checkout;
+use RuangLulus\Core\Payments\OrderRepository;
+use RuangLulus\Core\Payments\OrderStatus;
+use RuangLulus\Core\Payments\PaymentSettings;
 use RuangLulus\Core\Support\Time;
 
 defined('ABSPATH') || exit;
@@ -217,7 +221,15 @@ $accessName = static fn (object $row): string => (int) $row->term_id === 0 ? 'se
                 <?php if ($ended !== null) : ?>
                     <p><?php echo esc_html(Tier::from((int) $ended->tier)->label() . ' untuk ' . $accessName($ended) . ' berakhir pada ' . Time::show($ended->ends_at, 'j F Y') . '. Riwayat dan nilaimu tetap tersimpan.'); ?></p>
                 <?php endif; ?>
-                <p>Pembelian Premium dan Pro belum dibuka. Kamu tidak perlu membayar apa pun saat ini.</p>
+                <?php if (! PaymentSettings::isOpen()) : ?>
+                    <p>Pembelian Premium dan Pro belum dibuka. Kamu tidak perlu membayar apa pun saat ini.</p>
+                <?php endif; ?>
+            <?php endif; ?>
+            <?php $order = OrderRepository::openFor($user->ID); ?>
+            <?php if ($order !== null) : ?>
+                <p>Pesanan <?php echo esc_html(Entitlements::packageName($order)); ?>: <a href="<?php echo esc_url(Checkout::orderUrl($order)); ?>"><?php echo esc_html(OrderStatus::from($order->status)->label()); ?></a></p>
+            <?php elseif (PaymentSettings::isOpen()) : ?>
+                <p><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($tier === Tier::Pro ? Tier::Pro : Tier::Premium)); ?>"><?php echo $access === [] ? 'Pilih paket' : 'Perpanjang paket'; ?></a></p>
             <?php endif; ?>
         </section>
     </div>

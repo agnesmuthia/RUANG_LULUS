@@ -33,13 +33,13 @@ final class SetupChecklist
             [
                 'label' => 'Kebijakan Privasi sudah diterbitkan',
                 'done' => get_privacy_policy_url() !== '',
-                'help' => 'Lengkapi bagian dalam kurung siku. Pendaftaran siswa terkunci sampai halaman ini terbit.',
+                'help' => 'Lengkapi bagian dalam kurung siku. Pendaftaran terkunci sampai halaman ini terbit.',
                 'url' => (string) get_edit_post_link($privacyId, 'raw'),
             ],
             [
                 'label' => 'Syarat Layanan sudah diterbitkan',
                 'done' => Registration::termsUrl() !== '',
-                'help' => 'Pendaftaran siswa terkunci sampai halaman ini terbit.',
+                'help' => 'Pendaftaran terkunci sampai halaman ini terbit.',
                 'url' => (string) get_edit_post_link(Pages::id('syarat-layanan'), 'raw'),
             ],
             [

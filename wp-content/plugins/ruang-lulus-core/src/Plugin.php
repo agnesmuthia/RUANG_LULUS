@@ -13,6 +13,7 @@ use RuangLulus\Core\Account\PrivacyTools;
 use RuangLulus\Core\Admin\AdsPage;
 use RuangLulus\Core\Admin\GrowthPage;
 use RuangLulus\Core\Admin\Menu;
+use RuangLulus\Core\Admin\PaymentsPage;
 use RuangLulus\Core\Ads\AdSlot;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CatalogApi;
@@ -35,6 +36,7 @@ use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\ArticleSeeder;
 use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Contact\ContactForm;
+use RuangLulus\Core\Payments\CheckoutForms;
 use RuangLulus\Core\Plans\PlanSeeder;
 use RuangLulus\Core\Sources\SourceSeeder;
 
@@ -58,6 +60,7 @@ final class Plugin
         Shortcodes::register();
         ExamForms::register();
         ContactForm::register();
+        CheckoutForms::register();
         Seo::register();
         AttemptApi::register();
         QuickTryApi::register();
@@ -69,6 +72,7 @@ final class Plugin
         if (is_admin()) {
             CategoryFields::register();
             Menu::register();
+            PaymentsPage::register();
             GrowthPage::register();
             AdsPage::register();
         }

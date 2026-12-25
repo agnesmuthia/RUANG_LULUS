@@ -14,9 +14,9 @@ enum Tier: int
     public function label(): string
     {
         return match ($this) {
-            self::Free => 'Free Member',
-            self::Premium => 'Premium Member',
-            self::Pro => 'Pro Member',
+            self::Free => 'Gratis',
+            self::Premium => 'Premium',
+            self::Pro => 'Pro',
         };
     }
 

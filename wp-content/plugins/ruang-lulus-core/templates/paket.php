@@ -16,6 +16,8 @@ use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Exams\FreePlan;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Payments\Checkout;
+use RuangLulus\Core\Payments\PaymentSettings;
 use RuangLulus\Core\Support\Time;
 
 defined('ABSPATH') || exit;
@@ -37,6 +39,7 @@ $minutes = $isPartial ? AttemptService::freeMinutes($exam, (int) $exam->question
 [$state, $action] = match (true) {
     $isDraft && ! $isTeam => ['tunggu', 'Segera hadir'],
     $isScheduled => ['tunggu', 'Dibuka ' . Time::show($exam->starts_at, 'l, j F Y, H.i')],
+    $isLocked && PaymentSettings::isOpen() => ['terkunci', 'Buka dengan ' . $required->label()],
     $isLocked => ['terkunci', 'Khusus ' . ($required === Tier::Pro ? 'Pro' : 'Premium dan Pro') . '. Pembeliannya belum dibuka.'],
     $userId === 0 => ['masuk', 'Masuk untuk mulai'],
     $isRunning => ['mulai', 'Lanjutkan'],
@@ -45,7 +48,12 @@ $minutes = $isPartial ? AttemptService::freeMinutes($exam, (int) $exam->question
     $isPartial => ['mulai', "Mulai {$free} soal gratis"],
     default => ['mulai', 'Mulai simulasi'],
 };
-$tag = ['mulai' => 'button', 'masuk' => 'a'][$state] ?? 'div';
+$link = match ($state) {
+    'masuk' => $loginUrl,
+    'terkunci' => PaymentSettings::isOpen() ? Checkout::url($required) : '',
+    default => '',
+};
+$tag = $state === 'mulai' ? 'button' : ($link !== '' ? 'a' : 'div');
 ?>
 <li class="is-<?php echo esc_attr($state); ?>">
     <?php if ($state === 'mulai') : ?>
@@ -53,7 +61,7 @@ $tag = ['mulai' => 'button', 'masuk' => 'a'][$state] ?? 'div';
             <?php View::action('mulai_simulasi'); ?>
             <input type="hidden" name="simulasi" value="<?php echo esc_attr($exam->id); ?>">
     <?php endif; ?>
-    <<?php echo tag_escape($tag); ?> class="rl-paket-kartu"<?php echo $state === 'masuk' ? ' href="' . esc_url($loginUrl) . '"' : ''; ?>>
+    <<?php echo tag_escape($tag); ?> class="rl-paket-kartu"<?php echo $link !== '' ? ' href="' . esc_url($link) . '"' : ''; ?>>
         <strong><?php echo esc_html($parts[2] ?? $exam->title); ?></strong>
         <span class="rl-paket-nama"><?php echo esc_html(implode(', ', array_filter([$parts[1] ?? '', $isDraft && $isTeam ? 'Draf' : '']))); ?></span>
         <span class="rl-paket-isi"><?php echo esc_html(($isPartial ? $free : $exam->question_total) . " soal, {$minutes} menit"); ?></span>

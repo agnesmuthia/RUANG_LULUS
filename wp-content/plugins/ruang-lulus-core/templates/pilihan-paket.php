@@ -9,6 +9,8 @@ use RuangLulus\Core\Ads\AdSettings;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Knowledge\Lessons;
+use RuangLulus\Core\Payments\Checkout;
+use RuangLulus\Core\Payments\PaymentSettings;
 use RuangLulus\Core\Plans\Plan;
 use RuangLulus\Core\Plans\PlanRepository;
 use RuangLulus\Core\Support\Settings;
@@ -84,7 +86,9 @@ $plans = [
                         <li<?php echo $isReady ? '' : ' class="is-nanti"'; ?>><?php echo esc_html($benefit); ?><?php echo $isReady ? '' : ' <small>Segera hadir</small>'; ?></li>
                     <?php endforeach; ?>
                 </ul>
-                <?php if ($tier !== Tier::Free) : ?>
+                <?php if ($tier !== Tier::Free && PaymentSettings::isOpen()) : ?>
+                    <a class="rl-btn<?php echo $tier === Tier::Premium ? ' t' : ''; ?>" href="<?php echo esc_url(Checkout::url($tier)); ?>">Pilih <?php echo esc_html($name); ?></a>
+                <?php elseif ($tier !== Tier::Free) : ?>
                     <p class="rl-banding-tutup">Pembelian belum dibuka</p>
                 <?php elseif (is_user_logged_in()) : ?>
                     <a class="rl-btn n" href="<?php echo esc_url(Pages::url('simulasi')); ?>">Mulai berlatih</a>

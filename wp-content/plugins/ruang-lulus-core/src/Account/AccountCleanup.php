@@ -7,6 +7,7 @@ namespace RuangLulus\Core\Account;
 use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Contact\MessageRepository;
+use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Support\RateLimiter;
 use RuangLulus\Core\Support\Time;
 
@@ -60,6 +61,8 @@ final class AccountCleanup
     private static function deleteUserData(int $userId): void
     {
         global $wpdb;
+
+        OrderRepository::anonymize($userId);
 
         $wpdb->query($wpdb->prepare(
             'DELETE a FROM %i a INNER JOIN %i t ON t.id = a.attempt_id WHERE t.user_id = %d',

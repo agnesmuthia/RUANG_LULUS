@@ -12,6 +12,9 @@ use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Learning\StudentStats;
 use RuangLulus\Core\Contact\MessageKind;
 use RuangLulus\Core\Contact\MessageRepository;
+use RuangLulus\Core\Payments\OrderRepository;
+use RuangLulus\Core\Payments\OrderStatus;
+use RuangLulus\Core\Plans\Plan;
 use RuangLulus\Core\Support\Time;
 
 /** Melengkapi menu Tools > Export/Erase Personal Data bawaan WordPress dengan data plugin ini. */
@@ -61,7 +64,7 @@ final class PrivacyTools
                     ['name' => 'Target ujian', 'value' => implode(', ', $targets)],
                     ['name' => 'Target harian', 'value' => Profile::dailyGoal($user->ID) . ' soal'],
                 ],
-            ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::messages($email)],
+            ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::orders($user->ID), ...self::messages($email)],
             'done' => true,
         ];
     }
@@ -94,6 +97,24 @@ final class PrivacyTools
                 ['name' => 'Berakhir', 'value' => Time::show($access->revoked_at ?? $access->ends_at, 'j F Y')],
             ],
         ], Entitlements::forUser($userId));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function orders(int $userId): array
+    {
+        return array_map(static fn (object $order): array => [
+            'group_id' => 'ruang-lulus-pesanan',
+            'group_label' => 'Pesanan langganan',
+            'item_id' => "pesanan-{$order->id}",
+            'data' => [
+                ['name' => 'Nomor pesanan', 'value' => $order->code],
+                ['name' => 'Paket', 'value' => Entitlements::packageName($order)],
+                ['name' => 'Jumlah', 'value' => Plan::rupiah((int) $order->amount)],
+                ['name' => 'Nama pengirim', 'value' => $order->payer_name],
+                ['name' => 'Status', 'value' => OrderStatus::from($order->status)->label()],
+                ['name' => 'Dibuat', 'value' => Time::show($order->created_at, 'j F Y, H.i')],
+            ],
+        ], OrderRepository::forUser($userId, 1000));
     }
 
     /** @return list<array<string, mixed>> Pesan bisa dikirim tanpa akun, jadi dicari lewat emailnya. */

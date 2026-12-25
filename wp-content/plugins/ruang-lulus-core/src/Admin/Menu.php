@@ -10,6 +10,7 @@ use RuangLulus\Core\Access\Subscribers;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Contact\MessageRepository;
 use RuangLulus\Core\Knowledge\Article;
+use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Support\Settings;
 
 /** Menu "RUANG LULUS" di wp-admin. Setiap submenu punya izin sendiri. */
@@ -79,8 +80,9 @@ final class Menu
             ['rl-impor', 'Impor Soal', Capability::ManageQuestions->value, ImportPage::render(...)],
             ['rl-simulasi', 'Simulasi', Capability::ManageQuestions->value, ExamsPage::render(...)],
             ['rl-sumber', 'Sumber Resmi', Capability::ManageSources->value, SourcesPage::render(...)],
-            ['rl-anggota', 'Siswa', Capability::ViewMembers->value, MembersPage::render(...)],
+            ['rl-anggota', 'Akun Member', Capability::ViewMembers->value, MembersPage::render(...)],
             ['rl-paket', 'Paket Langganan', Capability::ManageSettings->value, PlansPage::render(...)],
+            [PaymentsPage::SLUG, 'Pembayaran', Capability::ManageSettings->value, PaymentsPage::render(...)],
             [AdsPage::SLUG, 'Iklan', Capability::ManageSettings->value, AdsPage::render(...)],
             ['rl-pesan', 'Pesan Masuk', Capability::ViewMembers->value, MessagesPage::render(...)],
             ['rl-pengaturan', 'Pengaturan', Capability::ManageSettings->value, SettingsPage::render(...)],
@@ -88,9 +90,9 @@ final class Menu
 
         add_submenu_page('edit.php?post_type=' . Article::NAME, 'Impor Materi', 'Impor materi', Capability::ManageQuestions->value, LessonImportPage::SLUG, LessonImportPage::render(...));
 
-        // Angka merah bawaan WordPress: pesan yang belum ditangani dan paket siswa yang akan habis.
+        // Angka merah bawaan WordPress: pesan yang belum ditangani, paket yang akan habis, dan pembayaran yang belum diperiksa.
         $waiting = Capability::ViewMembers->allowed()
-            ? ['rl-pesan' => MessageRepository::countOpen(), 'rl-anggota' => count(Subscribers::ids(SubscriberGroup::Ending))]
+            ? ['rl-pesan' => MessageRepository::countOpen(), 'rl-anggota' => count(Subscribers::ids(SubscriberGroup::Ending)), PaymentsPage::SLUG => OrderRepository::countClaimed()]
             : [];
 
         foreach ($pages as [$slug, $title, $capability, $callback]) {

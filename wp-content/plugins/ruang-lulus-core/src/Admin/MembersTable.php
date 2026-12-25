@@ -36,7 +36,7 @@ final class MembersTable extends WP_List_Table
             'name' => 'Nama',
             'email' => 'Email',
             'status' => 'Status akun',
-            'tier' => 'Membership',
+            'tier' => 'Paket',
             'targets' => 'Target ujian',
             'registered' => 'Mendaftar',
         ];
@@ -96,7 +96,7 @@ final class MembersTable extends WP_List_Table
     #[\Override]
     public function no_items(): void
     {
-        echo 'Belum ada siswa pada daftar ini.';
+        echo 'Belum ada akun pada daftar ini.';
     }
 
     /** @param WP_User $item */

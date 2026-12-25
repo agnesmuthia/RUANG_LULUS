@@ -8,6 +8,8 @@ use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Front\FormState;
 use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Payments\Checkout;
+use RuangLulus\Core\Payments\CheckoutForms;
 use RuangLulus\Core\Support\RateLimiter;
 use WP_User;
 
@@ -56,7 +58,9 @@ final class AccountForms
 
         if (! is_user_logged_in()) {
             $page = array_find(Pages::MEMBER_PAGES, Pages::is(...));
-            $page === null || self::go('masuk', ['lanjut' => self::destination($page)]);
+            $page === null || self::go('masuk', ['lanjut' => $page === 'langganan'
+                ? 'langganan-' . strtolower(CheckoutForms::tier(sanitize_key(wp_unslash($_GET['paket'] ?? '')))->name)
+                : self::destination($page)]);
         }
     }
 
@@ -134,6 +138,11 @@ final class AccountForms
 
         if ($category !== null) {
             wp_safe_redirect($category->url);
+            exit;
+        }
+
+        if (str_starts_with($next, 'langganan-')) {
+            wp_safe_redirect(Checkout::url(CheckoutForms::tier(substr($next, 10))));
             exit;
         }
 

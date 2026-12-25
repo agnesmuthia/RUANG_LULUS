@@ -76,6 +76,36 @@ final class Mailer
             TEXT);
     }
 
+    public static function paymentApproved(WP_User $user, string $package, string $code): bool
+    {
+        $link = Pages::url('dasbor');
+
+        return self::send($user->user_email, "Paket {$package} sudah aktif", <<<TEXT
+            Halo {$user->display_name},
+
+            Pembayaran untuk pesanan {$code} sudah kami terima. Paket {$package} sekarang aktif.
+
+            Lihat masa aktifnya dan mulai belajar di sini:
+
+            {$link}
+            TEXT);
+    }
+
+    public static function paymentRejected(WP_User $user, string $code, string $note, string $link): bool
+    {
+        $reason = $note !== '' ? "\n\nCatatan: {$note}" : '';
+
+        return self::send($user->user_email, "Pembayaran {$code} belum ditemukan", <<<TEXT
+            Halo {$user->display_name},
+
+            Kami belum menemukan pembayaran untuk pesanan {$code}.{$reason}
+
+            Periksa jumlah dan nama pengirimnya, lalu kabari kami lagi di sini:
+
+            {$link}
+            TEXT);
+    }
+
     private static function link(ActivationToken $purpose, WP_User $user): string
     {
         return add_query_arg([

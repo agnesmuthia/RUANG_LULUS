@@ -21,8 +21,8 @@ use RuangLulus\Core\Support\Time;
 final class OverviewPage
 {
     private const array ACTION_LABELS = [
-        'guardian_approved' => 'Wali menyetujui akun siswa',
-        'guardian_rejected' => 'Wali menolak, akun siswa dihapus',
+        'guardian_approved' => 'Wali menyetujui akun',
+        'guardian_rejected' => 'Wali menolak, akun dihapus',
         'setup_applied' => 'Pengaturan dasar diterapkan',
         'source_saved' => 'Sumber resmi disimpan',
         'source_checked' => 'Sumber resmi diperiksa',
@@ -31,6 +31,10 @@ final class OverviewPage
         'activation_resent' => 'Email aktivasi dikirim ulang',
         'membership_granted' => 'Akses membership diberikan',
         'membership_revoked' => 'Akses membership dicabut',
+        'plan_updated' => 'Harga paket diubah',
+        'payment_approved' => 'Pembayaran diterima, paket aktif',
+        'payment_rejected' => 'Pembayaran belum ditemukan',
+        'payments_saved' => 'Pengaturan pembayaran disimpan',
         'questions_imported' => 'Soal diimpor',
         'question_draft' => 'Soal dikembalikan ke draf',
         'question_in_review' => 'Soal diajukan untuk ditinjau',
@@ -108,7 +112,7 @@ final class OverviewPage
         $demand = self::targetDemand();
         ?>
         <section class="card">
-            <h2>Siswa</h2>
+            <h2>Akun member</h2>
             <p class="rl-number"><?php echo esc_html(number_format_i18n($counts[AccountStatus::Active->value])); ?> <small>akun aktif</small></p>
             <p>
                 <?php
@@ -119,19 +123,19 @@ final class OverviewPage
                 );
                 ?>
             </p>
-            <a href="<?php echo esc_url(Menu::url('rl-anggota')); ?>">Lihat semua siswa</a>
+            <a href="<?php echo esc_url(Menu::url('rl-anggota')); ?>">Lihat semua akun</a>
         </section>
         <?php self::subscribers($counts[AccountStatus::Active->value]); ?>
         <section class="card">
             <h2>Ujian paling diminati</h2>
             <?php if ($demand === []) : ?>
-                <p>Belum ada siswa yang memilih target ujian. Data ini membantu menentukan materi yang dibuat berikutnya.</p>
+                <p>Belum ada member yang memilih target ujian. Data ini membantu menentukan materi yang dibuat berikutnya.</p>
             <?php else : ?>
                 <ol>
                     <?php foreach ($demand as $row) : ?>
                         <li>
                             <?php echo esc_html(Catalog::find((int) $row->term_id)->name ?? 'Kategori tersembunyi'); ?>:
-                            <?php echo esc_html(number_format_i18n((int) $row->total)); ?> siswa
+                            <?php echo esc_html(number_format_i18n((int) $row->total)); ?> member
                         </li>
                     <?php endforeach; ?>
                 </ol>
@@ -153,7 +157,7 @@ final class OverviewPage
         ?>
         <section class="card" id="pelanggan">
             <h2>Pelanggan paket</h2>
-            <p class="rl-number"><?php echo esc_html(number_format_i18n($paying)); ?> <small>siswa berlangganan</small></p>
+            <p class="rl-number"><?php echo esc_html(number_format_i18n($paying)); ?> <small>akun berlangganan</small></p>
             <p>
                 <?php
                 // $link sudah meloloskan alamat dan teksnya.
@@ -164,7 +168,7 @@ final class OverviewPage
             <?php if ($packages !== []) : ?>
                 <ul class="ul-disc">
                     <?php foreach ($packages as $row) : ?>
-                        <li><?php echo esc_html(Entitlements::packageName($row) . ': ' . number_format_i18n((int) $row->total) . ' siswa'); ?></li>
+                        <li><?php echo esc_html(Entitlements::packageName($row) . ': ' . number_format_i18n((int) $row->total) . ' akun'); ?></li>
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
