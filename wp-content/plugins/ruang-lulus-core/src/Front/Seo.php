@@ -13,6 +13,7 @@ use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Growth\SiteAudit;
 use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
+use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Learning\PracticeCatalog;
 use RuangLulus\Core\Support\Settings;
@@ -46,6 +47,14 @@ final class Seo
         // Halaman simulasi dan materi yang masih kosong belum pantas muncul di Google.
         add_filter('wp_robots', static fn (array $robots): array
             => is_page() && self::isEmptyListing(get_queried_object_id()) ? ['noindex' => true, 'follow' => true] : $robots);
+        // Materi khusus member hanya berisi ringkasan bagi Google. Yang disimpan cukup halaman bidangnya.
+        add_filter('wp_robots', static fn (array $robots): array
+            => is_singular(Article::NAME) && LessonAccess::inMemberField(get_queried_object()) ? ['noindex' => true, 'follow' => true] : $robots);
+        add_filter('wp_sitemaps_posts_query_args', static function (array $args, string $type): array {
+            $ids = $type === Article::NAME ? LessonAccess::memberFieldIds() : [];
+
+            return $ids === [] ? $args : ['tax_query' => [['taxonomy' => CategoryTaxonomy::NAME, 'terms' => $ids, 'operator' => 'NOT IN']]] + $args;
+        }, 10, 2);
         add_filter('get_canonical_url', self::canonical(...), 10, 2);
     }
 

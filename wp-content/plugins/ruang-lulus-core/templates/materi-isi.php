@@ -8,15 +8,40 @@
 
 declare(strict_types=1);
 
+use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Knowledge\LessonAccess;
-use RuangLulus\Core\Support\Settings;
 
 defined('ABSPATH') || exit;
 
 $lock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 // Bila semuanya gratis, tanda di setiap materi tidak memberi tahu apa-apa.
-$isOpen = (bool) Settings::get('lessons_open');
+$isMemberOnly = array_all($data['lessons'], static fn (WP_Post $lesson): bool => LessonAccess::kind($lesson) === 'member');
+$isOpen = $isMemberOnly || array_all($data['lessons'], static fn (WP_Post $lesson): bool => LessonAccess::kind($lesson) === 'gratis');
+
+// Semua materi bidang ini terkunci, misalnya SKB: cukup satu ajakan, lalu daftar isinya.
+if ($isMemberOnly && array_all($data['lessons'], LessonAccess::isLocked(...))) : ?>
+    <div class="rl-pelajaran">
+        <div class="rl-konten"><?php echo View::render('materi-terkunci', [
+            'isPartial' => false,
+            'excerpt' => '',
+            'count' => count($data['lessons']),
+            'termId' => (int) (wp_get_object_terms($data['lessons'][0]->ID, CategoryTaxonomy::NAME, ['fields' => 'ids'])[0] ?? 0),
+        ]); ?></div>
+        <h2 class="rl-isi-terkunci-judul">Yang akan kamu pelajari</h2>
+        <ol class="rl-isi-terkunci">
+            <?php foreach ($data['lessons'] as $lesson) : ?>
+                <li id="materi-<?php echo esc_attr((string) $lesson->ID); ?>">
+                    <h3><?php echo esc_html(get_the_title($lesson)); ?></h3>
+                    <p><?php echo esc_html(get_the_excerpt($lesson)); ?></p>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    </div>
+    <?php
+    return;
+endif;
 ?>
 <div class="rl-pelajaran">
     <?php if (count($data['lessons']) > 2) : ?>

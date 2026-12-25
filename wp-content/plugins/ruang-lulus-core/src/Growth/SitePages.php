@@ -11,6 +11,7 @@ use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\Seo;
 use RuangLulus\Core\Knowledge\Article;
+use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Knowledge\Lessons;
 use WP_Post;
 
@@ -34,7 +35,8 @@ final class SitePages
 
         return [
             $home,
-            ...array_map(self::fromPost(...), array_values(array_filter($posts, static fn (WP_Post $post): bool => ! Seo::isEmptyListing($post->ID)))),
+            ...array_map(self::fromPost(...), array_values(array_filter($posts, static fn (WP_Post $post): bool
+                => ! Seo::isEmptyListing($post->ID) && ! ($post->post_type === Article::NAME && LessonAccess::inMemberField($post))))),
             ...array_map(self::fromCategory(...), self::openCategories(0)),
         ];
     }

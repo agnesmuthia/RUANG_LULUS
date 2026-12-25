@@ -19,6 +19,7 @@ use RuangLulus\Core\Exams\FreePlan;
 use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Payments\Checkout;
 use RuangLulus\Core\Payments\PaymentSettings;
 use RuangLulus\Core\Plans\Plan;
@@ -75,7 +76,7 @@ $groups = array_filter([
         'Simulasi lengkap dengan batas waktu',
         'Bisa dikerjakan ' . Settings::get('free_weekly_simulations') . ' kali dalam 7 hari',
         Settings::get('free_full_explanations') ? 'Nilai, kunci, dan pembahasan setiap soal' : 'Nilai dan kunci setiap soal',
-        $lessonsOpen ? 'Semua materi terbuka penuh' : '',
+        $lessonsOpen ? (LessonAccess::memberFieldIds() === [] ? 'Semua materi terbuka penuh' : 'Semua materi terbuka penuh, kecuali SKB CPNS') : '',
     ])],
     [Tier::Premium, 'Premium', 'Untuk satu ujian yang kamu pilih.', array_filter([
         'Sudah termasuk paket gratis, dan soal di setiap paket berbeda',

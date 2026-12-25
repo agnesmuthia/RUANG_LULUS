@@ -18,7 +18,7 @@ ZIP berisi `materi.csv` dan satu HTML per materi. Kolomnya `kode`, `judul`, `rin
 
 ## Menulis sendiri dan mengatur bagian yang terkunci
 
-Semua materi sekarang gratis dan terbuka penuh untuk semua orang. Batas di langkah 3 baru berlaku bila **RUANG LULUS > Pengaturan > Buka semua materi untuk semua orang** dimatikan.
+Semua materi sekarang gratis dan terbuka penuh untuk semua orang, kecuali **SKB CPNS** yang khusus Premium dan Pro. Pengunjung dan akun gratis hanya melihat judul dan ringkasan materi SKB, apa pun isi kolom `akses` saat diimpor. Aturan SKB bisa dimatikan di **RUANG LULUS > Pengaturan**. Batas di langkah 3 baru berlaku bila **RUANG LULUS > Pengaturan > Buka semua materi untuk semua orang** dimatikan.
 
 1. **Materi > Tulis materi**, isi judul dan isinya. Teks abu-abu yang tidak diisi tidak tampil.
 2. Di panel kanan, centang **Kategori Ujian**, misalnya Pancasila. Tanpa kategori, materinya tidak muncul di halaman Materi.

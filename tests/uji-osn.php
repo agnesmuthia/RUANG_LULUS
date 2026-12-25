@@ -200,6 +200,36 @@ $check('akun gratis tetap dibatasi', LessonAccess::isLocked($posts[0]) && Lesson
 wp_set_current_user($member);
 $check('member membaca sampai selesai', str_contains($rest($posts[0]), 'kunci()') && str_contains($rest($posts[1]), 'Isi member'));
 wp_set_current_user($admin);
+delete_option(Settings::OPTION);
+$seeded = (array) get_option('rl_seeded_categories');
+$skbId = wp_insert_post(['post_type' => Article::NAME, 'post_status' => 'publish', 'post_title' => 'Uji SKB', 'post_excerpt' => 'Ringkasan SKB.', 'post_content' => '<p>Isi rahasia SKB.</p>']);
+wp_set_object_terms($skbId, [(int) $seeded['asn/cpns/skb']], CategoryTaxonomy::NAME);
+$skb = $posts[] = get_post($skbId);
+$readers = ['cpns' => $student(), 'lain' => $student(), 'pro' => $student()];
+Entitlements::grant($readers['cpns'], Tier::Premium, (int) $seeded['asn/cpns'], 30, 'uji');
+Entitlements::grant($readers['lain'], Tier::Premium, $level, 30, 'uji');
+Entitlements::grant($readers['pro'], Tier::Pro, 0, 30, 'uji');
+$reads = static function (int $reader) use ($rest, $skb): bool {
+    wp_set_current_user($reader);
+
+    return str_contains($rest($skb), 'Isi rahasia') && str_contains(LessonAccess::html($skb), 'Isi rahasia');
+};
+$leaks = static function (int $reader) use ($rest, $skb): bool {
+    wp_set_current_user($reader);
+
+    return str_contains($rest($skb) . LessonAccess::html($skb) . get_the_excerpt($skb), 'Isi rahasia');
+};
+$check('materi SKB tertutup untuk pengunjung, akun gratis, dan Premium ujian lain', ! $leaks(0) && ! $leaks($user) && ! $leaks($readers['lain']));
+$check('materi SKB terbuka untuk Premium CPNS dan Pro', $reads($readers['cpns']) && $reads($readers['pro']));
+wp_set_current_user(0);
+$check('materi lain tetap terbuka untuk pengunjung', str_contains($rest($posts[0]), 'kunci()') && str_contains($rest($posts[1]), 'Isi member'));
+$check('materi SKB tidak masuk peta situs', ! str_contains((string) wp_json_encode(wp_get_sitemap_providers()['posts']->get_url_list(1, Article::NAME)), get_permalink($skb)));
+$wpdb->query($wpdb->prepare('UPDATE %i SET ends_at = %s WHERE user_id = %d', Table::Entitlements->name(), '2020-01-01 00:00:00', $readers['cpns']));
+$check('materi SKB tertutup lagi setelah paket habis', ! $leaks($readers['cpns']));
+update_option(Settings::OPTION, ['skb_members' => 0]);
+$check('aturan SKB bisa dimatikan', $leaks(0));
+array_map(wp_delete_user(...), $readers);
+wp_set_current_user($admin);
 $saved === false ? delete_option(Settings::OPTION) : update_option(Settings::OPTION, $saved);
 
 WP_CLI::log('Membersihkan');

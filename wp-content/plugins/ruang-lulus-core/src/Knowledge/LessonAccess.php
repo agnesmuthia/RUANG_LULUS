@@ -14,11 +14,14 @@ use WP_Post;
 
 /**
  * Batas baca materi. Bawaannya semua materi terbuka (Pengaturan > Materi). Bila pengaturan itu dimatikan, isi setelah tanda "Selengkapnya" (<!--more-->) hanya dikirim ke member,
- * dan tulisan bertanda "Khusus member" terkunci seluruhnya. Pemeriksaannya di server, termasuk untuk RSS dan REST API.
+ * dan tulisan bertanda "Khusus member" terkunci seluruhnya. Materi SKB CPNS punya pengaturan sendiri dan selalu terkunci seluruhnya. Pemeriksaannya di server, termasuk untuk RSS dan REST API.
  */
 final class LessonAccess
 {
     public const string META = 'rl_member_only';
+
+    /** Bidang yang seluruh materinya khusus Premium dan Pro. */
+    private const array MEMBER_FIELDS = ['asn/cpns/skb'];
 
     private const string MARKER = '/<!--\s*wp:more.*?-->\s*<!--more.*?-->\s*<!--\s*\/wp:more\s*-->|<!--more.*?-->/s';
 
@@ -37,11 +40,37 @@ final class LessonAccess
     public static function kind(WP_Post $post): string
     {
         return match (true) {
+            self::inMemberField($post) => 'member',
             (bool) Settings::get('lessons_open') => 'gratis',
             (bool) get_post_meta($post->ID, self::META, true) => 'member',
             preg_match(self::MARKER, $post->post_content) === 1 => 'sebagian',
             default => 'gratis',
         };
+    }
+
+    /** Benar bila materi ini berada di bidang yang khusus member, misalnya SKB CPNS. */
+    public static function inMemberField(WP_Post $post): bool
+    {
+        $terms = wp_get_object_terms($post->ID, CategoryTaxonomy::NAME, ['fields' => 'ids']);
+
+        return is_array($terms) && array_any($terms, self::isMemberField(...));
+    }
+
+    public static function isMemberField(int $termId): bool
+    {
+        return array_intersect([$termId, ...get_ancestors($termId, CategoryTaxonomy::NAME, 'taxonomy')], self::memberFieldIds()) !== [];
+    }
+
+    /** @return list<int> Dibaca dari daftar bawaan, jadi tetap terkunci walau kategorinya disembunyikan. */
+    public static function memberFieldIds(): array
+    {
+        if (! Settings::get('skb_members')) {
+            return [];
+        }
+
+        $seeded = (array) get_option('rl_seeded_categories', []);
+
+        return array_values(array_filter(array_map(static fn (string $key): int => (int) ($seeded[$key] ?? 0), self::MEMBER_FIELDS)));
     }
 
     public static function isLocked(WP_Post $post): bool
@@ -104,7 +133,12 @@ final class LessonAccess
         }
 
         return is_singular(Article::NAME) && ! is_feed()
-            ? $content . View::render('materi-terkunci', ['isPartial' => self::kind($post) === 'sebagian', 'excerpt' => $post->post_excerpt])
+            ? $content . View::render('materi-terkunci', [
+                'isPartial' => self::kind($post) === 'sebagian',
+                'excerpt' => $post->post_excerpt,
+                'count' => 1,
+                'termId' => (int) (wp_get_object_terms($post->ID, CategoryTaxonomy::NAME, ['fields' => 'ids'])[0] ?? 0),
+            ])
             : $content;
     }
 
@@ -121,7 +155,14 @@ final class LessonAccess
     private static function addBox(): void
     {
         add_meta_box('rl-akses', 'Akses', static function (WP_Post $post): void {
+            if (self::inMemberField($post)) {
+                echo '<p><strong>Materi ini khusus Premium dan Pro</strong>, karena kategorinya SKB CPNS. Pengaturannya ada di RUANG LULUS, Pengaturan.</p>';
+
+                return;
+            }
+
             wp_nonce_field('rl_lesson_access', 'rl_lesson_access');
+
             if (Settings::get('lessons_open')) {
                 echo '<p>Semua materi sedang terbuka untuk semua orang. Batas di bawah ini baru berlaku bila pengaturannya diubah di RUANG LULUS, Pengaturan.</p>';
             }

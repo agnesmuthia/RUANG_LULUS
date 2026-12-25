@@ -142,10 +142,10 @@ final class AccountForms
 
         $next = self::text('lanjut');
         // Kembali ke halaman ujian yang dibuka sebelum masuk.
-        $category = preg_match('/^kategori-(\d+)$/', $next, $match) === 1 ? Catalog::find((int) $match[1]) : null;
+        $category = preg_match('/^(kategori|materi)-(\d+)$/', $next, $match) === 1 ? Catalog::find((int) $match[2]) : null;
 
         if ($category !== null) {
-            wp_safe_redirect("{$category->url}#paket");
+            wp_safe_redirect($category->url . ($match[1] === 'materi' ? '#materi' : '#paket'));
             exit;
         }
 

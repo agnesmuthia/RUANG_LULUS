@@ -8,6 +8,7 @@ use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Account\Registration;
 use RuangLulus\Core\Catalog\Category;
+use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Support\Settings;
 
@@ -34,7 +35,8 @@ final class AdSlot
     /** @param Category|null $category Ujian atau bidang halaman ini. Tanpa kategori, pembacanya tidak diketahui sehingga iklan tidak tampil. */
     public static function html(?Category $category): string
     {
-        $treatment = $category === null ? null : AgeTreatment::for($category);
+        // Halaman materi khusus member tidak memuat isi bagi pengunjung, jadi tidak pantas diberi iklan.
+        $treatment = $category === null || LessonAccess::isMemberField($category->id) ? null : AgeTreatment::for($category);
 
         if (self::$isPrinted || $treatment === null) {
             return '';

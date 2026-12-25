@@ -61,6 +61,12 @@
 
 /* Batas baca untuk pembaca yang bukan member */
 .rl .rl-konten .rl-kunci { margin-top: 40px; padding: 28px; border-radius: 28px; background: var(--rl-navy); color: #fff; }
+.rl-kunci p > a:not(.rl-btn) { display: inline-flex; align-items: center; min-height: 48px; margin-left: 16px; color: #fff; }
+.rl .rl-isi-terkunci-judul { margin-top: 48px; font-size: 27px; }
+.rl .rl-isi-terkunci { margin-top: 12px; padding: 0; list-style: none; }
+.rl .rl-isi-terkunci li { padding: 20px 0; border-bottom: 1.5px solid var(--rl-garis); }
+.rl .rl-isi-terkunci h3 { font-size: 20px; }
+.rl .rl-isi-terkunci p { margin-top: 6px; color: var(--rl-redup); }
 .rl .rl-kunci h2 { margin: 0; }
 .rl .rl-kunci p { margin-top: 10px; color: #d5d4f5; }
 .rl .rl-kunci .rl-btn { margin-top: 8px; background: var(--rl-toska); color: var(--rl-navy); }

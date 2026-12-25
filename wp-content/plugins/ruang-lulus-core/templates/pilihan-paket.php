@@ -8,6 +8,8 @@ use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Ads\AdSettings;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Catalog\Catalog;
+use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Payments\Checkout;
 use RuangLulus\Core\Payments\PaymentSettings;
@@ -32,6 +34,10 @@ $civil = static function (Tier $tier): array {
 $hasOlympiad = array_any($packets, static fn (object $exam): bool => (int) $exam->free_questions > 0);
 $hasLessons = Lessons::exist();
 $lessonsOpen = (bool) Settings::get('lessons_open');
+// Isi SKB yang sudah ditulis baru jabatan guru, jadi disebut apa adanya.
+$memberFields = LessonAccess::memberFieldIds();
+$memberField = Catalog::find($memberFields[0] ?? 0);
+$hasMemberLessons = $memberField !== null && Lessons::exist($memberField);
 $showsExplanations = (bool) Settings::get('free_full_explanations');
 
 // Tiap baris: manfaat, dan apakah sudah bisa dipakai sekarang.
@@ -39,7 +45,7 @@ $plans = [
     [Tier::Free, 'Gratis', 'Untuk mencoba dan mengukur kemampuan awal.', [
         ['1 paket CPNS lengkap', isset($packets['cpns-01'])],
         ['Separuh pertama paket OSN', $hasOlympiad],
-        [$lessonsOpen ? 'Semua materi, terbuka penuh' : 'Bagian awal setiap materi', $hasLessons],
+        [$lessonsOpen ? ($memberFields === [] ? 'Semua materi, terbuka penuh' : 'Semua materi terbuka penuh, kecuali SKB CPNS') : 'Bagian awal setiap materi', $hasLessons],
         ['Latihan ' . Settings::get('free_daily_questions') . ' soal per hari', true],
         ['Simulasi ' . Settings::get('free_weekly_simulations') . ' kali per 7 hari', true],
         [$showsExplanations ? 'Kunci dan pembahasan' : 'Kunci dan skor', true],
@@ -48,6 +54,7 @@ $plans = [
         ...$civil(Tier::Premium),
         ['Paket OSN utuh sampai soal terakhir', $hasOlympiad],
         ...($lessonsOpen ? [] : [['Semua materi ujian itu sampai selesai', $hasLessons]]),
+        ...($memberFields === [] ? [] : [['Materi SKB CPNS untuk guru, bila memilih CPNS', $hasMemberLessons]]),
         ['Latihan tanpa batas harian di semua tingkat kesulitan', true],
         ['Simulasi bisa diulang tanpa batas mingguan', true],
         ['Pembahasan lengkap dan analisis materi terlemah', true],

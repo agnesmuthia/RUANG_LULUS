@@ -73,6 +73,12 @@ final class SettingsPage
                                 Buka semua materi untuk semua orang
                             </label>
                             <p class="description">Bila dimatikan, tanda member dan batas <strong>More</strong> di setiap materi berlaku lagi.</p>
+                            <label>
+                                <input type="checkbox" name="<?php echo esc_attr(Settings::OPTION . '[skb_members]'); ?>" value="1"
+                                    <?php checked(Settings::get('skb_members'), 1); ?>>
+                                Materi SKB CPNS khusus Premium dan Pro
+                            </label>
+                            <p class="description">Berlaku walaupun materi lain dibuka untuk semua orang. Pengunjung dan akun gratis hanya melihat judul dan ringkasannya.</p>
                         </td>
                     </tr>
                     <?php
