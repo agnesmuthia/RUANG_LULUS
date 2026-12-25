@@ -35,6 +35,7 @@ use RuangLulus\Core\Growth\DailyRun;
 use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\ArticleSeeder;
+use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Contact\ContactForm;
 use RuangLulus\Core\Payments\CheckoutForms;
@@ -117,6 +118,7 @@ final class Plugin
         ExamSeeder::run();
         PlanSeeder::run();
         ArticleSeeder::run();
+        JobLessons::organize();
         AccountCleanup::schedule();
         AttemptCron::schedule();
         DailyRun::schedule();

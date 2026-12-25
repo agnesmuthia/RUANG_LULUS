@@ -13,6 +13,7 @@ use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Growth\SiteAudit;
 use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
+use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Learning\PracticeCatalog;
@@ -147,6 +148,7 @@ final class Seo
 
         return match (true) {
             $custom !== '' => $custom,
+            ($job = JobLessons::heading($category)) !== '' => str_replace(':', '', $job) . (str_contains($job, 'CPNS') ? '' : ' CPNS'),
             $isOpen && ($guide = CivilGuide::searchTitle($category)) !== '' => $guide,
             $ancestors === [] => $category->name . ': ' . implode(', ', array_slice(array_column(Catalog::childrenOf($category->id), 'name'), 0, 4)),
             count($ancestors) === 1 => $isOpen ? "Latihan Soal {$category->name} dan Simulasi" : "Persiapan {$category->name}",

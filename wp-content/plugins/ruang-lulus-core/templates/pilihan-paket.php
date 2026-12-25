@@ -9,6 +9,7 @@ use RuangLulus\Core\Ads\AdSettings;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Catalog\Catalog;
+use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Payments\Checkout;
@@ -54,7 +55,7 @@ $plans = [
         ...$civil(Tier::Premium),
         ['Paket OSN utuh sampai soal terakhir', $hasOlympiad],
         ...($lessonsOpen ? [] : [['Semua materi ujian itu sampai selesai', $hasLessons]]),
-        ...($memberFields === [] ? [] : [['Materi SKB CPNS untuk guru, bila memilih CPNS', $hasMemberLessons]]),
+        ...($memberFields === [] ? [] : [['Materi SKB guru bila memilih CPNS: ' . JobLessons::teacherSummary(), $hasMemberLessons]]),
         ['Latihan tanpa batas harian di semua tingkat kesulitan', true],
         ['Simulasi bisa diulang tanpa batas mingguan', true],
         ['Pembahasan lengkap dan analisis materi terlemah', true],

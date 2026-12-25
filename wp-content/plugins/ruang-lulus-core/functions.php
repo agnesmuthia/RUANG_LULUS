@@ -16,6 +16,7 @@ use RuangLulus\Core\Front\Shortcodes;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
+use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Sources\SourceRepository;
@@ -152,11 +153,12 @@ function rl_lessons_html(Category $category): string
     }
 
     ['exam' => $exam, 'fields' => $fields, 'active' => $active] = $section;
+    $job = JobLessons::page($category);
     $links = ['exam' => $exam, 'fields' => $fields, 'currentId' => $active['category']->id];
     $next = View::render('lanjut-materi', [...$links, 'url' => static fn (Category $field): string => "{$field->url}#materi"]);
 
     return (count($fields) > 1 ? View::render('bidang-materi', $links) : '')
-        . View::render('materi-isi', $active)
+        . ($job === null ? View::render('materi-isi', $active) : View::render('materi-jabatan', $job))
         . ($next === '' ? '' : "<p class=\"rl-materi-lanjut\">{$next}</p>");
 }
 
@@ -171,7 +173,7 @@ function rl_category_heading(Category $category): string
 {
     $year = CivilGuide::facts()['year'];
 
-    return match (true) {
+    return JobLessons::heading($category) ?: match (true) {
         $category->id === CivilGuide::exam()?->id && CivilGuide::trialExam() !== null => (Lessons::exist($category) ? 'Materi dan simulasi' : 'Simulasi') . " CAT CPNS {$year}",
         CivilGuide::isField($category) && Lessons::exist($category) => "Materi {$category->name} CPNS {$year}",
         default => $category->name,

@@ -18,6 +18,7 @@ use RuangLulus\Core\Exams\AttemptService;
 use RuangLulus\Core\Exams\ExamError;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Knowledge\Article;
+use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Knowledge\LessonImporter;
 use RuangLulus\Core\Knowledge\Lessons;
@@ -226,6 +227,27 @@ $check('materi lain tetap terbuka untuk pengunjung', str_contains($rest($posts[0
 $check('materi SKB tidak masuk peta situs', ! str_contains((string) wp_json_encode(wp_get_sitemap_providers()['posts']->get_url_list(1, Article::NAME)), get_permalink($skb)));
 $wpdb->query($wpdb->prepare('UPDATE %i SET ends_at = %s WHERE user_id = %d', Table::Entitlements->name(), '2020-01-01 00:00:00', $readers['cpns']));
 $check('materi SKB tertutup lagi setelah paket habis', ! $leaks($readers['cpns']));
+// SKB per jabatan: materi lama dipindahkan sekali, tanpa mengubah status, dan tetap terkunci.
+$bagian = static fn (int $id): array => wp_get_object_terms($id, CategoryTaxonomy::NAME, ['fields' => 'ids']);
+$guru = array_map(intval(...), array_filter($seeded, static fn (string $key): bool => str_starts_with($key, 'asn/cpns/skb/guru'), ARRAY_FILTER_USE_KEY));
+$check('kategori SKB guru lengkap', count($guru) === 33 && count(Catalog::childrenOf($guru['asn/cpns/skb/guru'])) === 27);
+$check('jalur CSV mata pelajaran ditemukan', QuestionCsv::termIdFromPath('asn/cpns/skb/guru/matematika') === $guru['asn/cpns/skb/guru/matematika']);
+$lama = [];
+foreach (['TEO' => 'publish', 'ASE' => 'draft', 'KOM' => 'publish'] as $code => $status) {
+    $lama[$code] = wp_insert_post(['post_type' => Article::NAME, 'post_status' => $status, 'post_title' => "Uji {$code}", 'post_content' => '<p>Isi rahasia guru.</p>', 'meta_input' => ['rl_lesson_code' => "MTR-SKB-GURU-{$code}"]]);
+    $posts[] = get_post($lama[$code]);
+    wp_set_object_terms($lama[$code], [$code === 'KOM' ? $guru['asn/cpns/skb/guru/fisika'] : (int) $seeded['asn/cpns/skb']], CategoryTaxonomy::NAME);
+}
+JobLessons::organize();
+$check('materi guru pindah ke kelompoknya', $bagian($lama['TEO']) === [$guru['asn/cpns/skb/guru/pedagogik/teori-belajar']] && $bagian($lama['ASE']) === [$guru['asn/cpns/skb/guru/pedagogik/asesmen']]);
+$check('status materi tidak berubah', get_post_status($lama['TEO']) === 'publish' && get_post_status($lama['ASE']) === 'draft');
+$check('kategori pilihan admin tidak diganti', $bagian($lama['KOM']) === [$guru['asn/cpns/skb/guru/fisika']]);
+$check('materi SKB lain tidak ikut pindah', $bagian($skbId) === [(int) $seeded['asn/cpns/skb']]);
+wp_set_current_user(0);
+$check('materi mata pelajaran ikut terkunci', LessonAccess::isLocked(get_post($lama['KOM'])) && ! str_contains($rest(get_post($lama['KOM'])), 'Isi rahasia'));
+$halaman = JobLessons::page(Catalog::find($guru['asn/cpns/skb/guru/pedagogik']));
+$check('pedagogik tampil dengan judul kelompok', array_column($halaman['groups'], 'title') === ['Teori Belajar']);
+$check('bidang selain SKB tidak memakai susunan jabatan', JobLessons::page(Catalog::find((int) $seeded['asn/cpns/twk'])) === null);
 update_option(Settings::OPTION, ['skb_members' => 0]);
 $check('aturan SKB bisa dimatikan', $leaks(0));
 array_map(wp_delete_user(...), $readers);

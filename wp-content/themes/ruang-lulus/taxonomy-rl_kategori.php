@@ -87,7 +87,7 @@ get_header();
             <?php echo rl_exam_guide_html($category); ?>
         <?php endif; ?>
 
-        <?php if ($ancestors !== [] && $practice === '' && $category->status !== CategoryStatus::Open) : ?>
+        <?php if ($ancestors !== [] && $practice === '' && $lessons === '' && $category->status !== CategoryStatus::Open) : ?>
             <div class="rl-siap">
                 <h2>Latihannya sedang kami siapkan</h2>
                 <p>Kami menulis soal sendiri dan mencocokkannya dengan sumber resmi sebelum terbit. Pilih ujian ini sebagai targetmu supaya kami tahu ada yang menunggu.</p>

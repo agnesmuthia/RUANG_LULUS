@@ -1,6 +1,6 @@
 <?php
 
-/** @var array{isPartial: bool, excerpt: string, count: int, termId: int} $data */
+/** @var array{isPartial: bool, excerpt: string, count: int, termId: int, label?: string} $data */
 
 declare(strict_types=1);
 
@@ -21,6 +21,7 @@ $premium = $exam === null ? 'Premium' : "Premium untuk {$exam}";
 <div class="rl-kunci">
     <h2><?php echo esc_html(match (true) {
         $data['isPartial'] => 'Lanjutan materi ini khusus Premium dan Pro',
+        isset($data['label']) => "{$data['label']} khusus Premium dan Pro",
         $data['count'] > 1 => "{$data['count']} materi ini khusus Premium dan Pro",
         default => 'Materi ini khusus Premium dan Pro',
     }); ?></h2>

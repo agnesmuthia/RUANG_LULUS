@@ -72,6 +72,8 @@ final class Lessons
      * Bagian materi yang tampil di halaman sebuah ujian atau bidang, beserta pilihan bidang lainnya.
      * Halaman ujian memuat pengantarnya, atau bidang pertama bila belum ada pengantar.
      *
+     * Untuk SKB, `active` adalah bidang SKB dan isinya disusun oleh JobLessons.
+     *
      * @return array{exam: Category, fields: list<Category>, active: array{category: Category, lessons: list<WP_Post>, topics: list<Category>}}|null
      */
     public static function section(Category $category): ?array
@@ -83,7 +85,9 @@ final class Lessons
         }
 
         $groups = array_values(array_filter(self::outline($exam), static fn (array $group): bool => $group['lessons'] !== []));
-        $active = array_find($groups, static fn (array $group): bool => $group['category']->id === $category->id);
+        $path = array_column([...Catalog::ancestorsOf($category), $category], 'id');
+        $active = array_find($groups, static fn (array $group): bool => $group['category']->id === $category->id
+            || (JobLessons::includes($group['category']) && in_array($group['category']->id, $path, true)));
 
         if ($active === null && $category->id === $exam->id && ! Olympiad::includes($exam)) {
             $active = $groups[0] ?? null;

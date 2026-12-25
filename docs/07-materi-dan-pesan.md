@@ -20,6 +20,14 @@ ZIP berisi `materi.csv` dan satu HTML per materi. Kolomnya `kode`, `judul`, `rin
 
 Semua materi sekarang gratis dan terbuka penuh untuk semua orang, kecuali **SKB CPNS** yang khusus Premium dan Pro. Pengunjung dan akun gratis hanya melihat judul dan ringkasan materi SKB, apa pun isi kolom `akses` saat diimpor. Aturan SKB bisa dimatikan di **RUANG LULUS > Pengaturan**. Batas di langkah 3 baru berlaku bila **RUANG LULUS > Pengaturan > Buka semua materi untuk semua orang** dimatikan.
 
+### Susunan materi SKB guru
+
+Materi SKB disusun per jabatan. Jabatan Guru berisi Pengantar, **Pedagogik** untuk semua guru (lima kelompok), lalu 26 mata pelajaran. Mata pelajaran muncul sebagai pilihan begitu materinya terbit. Sebelum itu namanya tertulis di daftar "sedang disiapkan".
+
+Di `materi.csv`, kolom `kategori` diisi jalurnya, misalnya `asn/cpns/skb/guru/matematika` atau `asn/cpns/skb/guru/pedagogik/asesmen`. Materi yang ditaruh langsung di `asn/cpns/skb/guru` tampil di Pengantar.
+
+Untuk membagi satu mata pelajaran menjadi beberapa bagian, buat subkategori di bawahnya lewat **RUANG LULUS > Kategori Ujian**. Nama subkategori menjadi judul kelompok. Semua isi di bawah SKB otomatis khusus Premium dan Pro.
+
 1. **Materi > Tulis materi**, isi judul dan isinya. Teks abu-abu yang tidak diisi tidak tampil.
 2. Di panel kanan, centang **Kategori Ujian**, misalnya Pancasila. Tanpa kategori, materinya tidak muncul di halaman Materi.
 3. Atur batas bacanya:

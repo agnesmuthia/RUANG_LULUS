@@ -29,6 +29,9 @@ final class CatalogSeeder
         'asn/cpns/tkp' => 'Latihan soal Tes Karakteristik Pribadi tentang situasi kerja dan pelayanan publik. Setiap pilihan punya skor, dan pembahasannya menjelaskan alasannya.',
     ];
 
+    /** Isinya selalu diberi akhiran nama induk dan tidak dihitung, supaya alamat kategori lama tidak ikut berubah. */
+    private const string SUFFIXED = 'Guru';
+
     /** @var array<string, int> kunci => term_id */
     private array $seeded;
 
@@ -89,7 +92,7 @@ final class CatalogSeeder
             $part = sanitize_title($name);
             $key = "{$parentKey}/{$part}";
             // Slug taksonomi harus unik, jadi "matematika" di bawah TKA SD menjadi "matematika-tka-sd".
-            $slug = $this->slugUsage[$part] > 1 ? "{$part}-{$parentSlug}" : $part;
+            $slug = $parentSlug === sanitize_title(self::SUFFIXED) || ($this->slugUsage[$part] ?? 1) > 1 ? "{$part}-{$parentSlug}" : $part;
             $id = $this->create($key, $parentId, $slug, $name, ++$order);
 
             $this->createChildren($grandChildren, $key, $id, $part);
@@ -103,7 +106,7 @@ final class CatalogSeeder
             $slug = sanitize_title(is_int($name) ? $grandChildren : $name);
             $this->slugUsage[$slug] = ($this->slugUsage[$slug] ?? 0) + 1;
 
-            if (is_array($grandChildren)) {
+            if (is_array($grandChildren) && $name !== self::SUFFIXED) {
                 $this->countSlugs($grandChildren);
             }
         }

@@ -56,6 +56,19 @@
 .rl .rl-pelajaran-kunci a { color: var(--rl-toska); }
 .rl .rl-pelajaran-nanti, .rl .rl-akan { margin-top: 28px; color: var(--rl-redup); font-weight: 600; }
 .rl .rl-judul-materi { margin-top: 56px; }
+/* Materi SKB per jabatan */
+.rl-jabatan > nav { margin-top: 28px; }
+.rl .rl-jabatan > nav ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; padding: 0; list-style: none; }
+.rl-jabatan > nav li a { display: grid; gap: 2px; height: 100%; padding: 14px 18px; border: 1.5px solid var(--rl-garis); border-radius: 16px; text-decoration: none; }
+.rl-jabatan > nav li a:hover { border-color: var(--rl-ungu); }
+.rl-jabatan > nav li a[aria-current] { border-color: var(--rl-navy); background: var(--rl-navy); color: #fff; }
+.rl-jabatan > nav li strong { font: 700 18px var(--rl-judul); }
+.rl-jabatan > nav li span { font-size: 14px; }
+.rl .rl-jabatan > nav p { max-width: 784px; margin-top: 16px; color: var(--rl-redup); font-size: 15px; line-height: 1.6; }
+.rl .rl-jabatan .rl-pelajaran { margin-top: 36px; }
+.rl .rl-pelajaran .rl-kelompok { margin-top: 48px; padding: 14px 20px; border-radius: 14px; background: var(--rl-ungu-muda); font-size: 22px; }
+.rl .rl-kelompok-kecil { margin-top: 28px; font: 700 18px var(--rl-judul); color: var(--rl-ungu); }
+.rl .rl-daftar-isi p { margin-top: 8px; }
 .rl .rl-materi-lanjut { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
 .rl-materi-lanjut .rl-btn { height: auto; min-height: 48px; padding-block: 10px; line-height: 1.3; white-space: normal; text-align: center; }
 

@@ -12,6 +12,7 @@ use RuangLulus\Core\Ads\AdSlot;
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Knowledge\JobLessons;
 
 defined('ABSPATH') || exit;
 
@@ -41,7 +42,8 @@ $name = implode(' ', array_filter([$current?->name, $hasAny && $active['category
             <a class="rl-btn" href="<?php echo esc_url(add_query_arg('perihal', 'soal', Pages::url('kontak'))); ?>">Beri tahu kami</a>
         </div>
     <?php else : ?>
-        <?php echo View::render('materi-isi', $active); ?>
+        <?php $job = JobLessons::page($active['category']); ?>
+        <?php echo $job === null ? View::render('materi-isi', $active) : View::render('materi-jabatan', $job); ?>
         <?php echo AdSlot::html($active['category']); ?>
     <?php endif; ?>
     <?php if ($current !== null) : ?>

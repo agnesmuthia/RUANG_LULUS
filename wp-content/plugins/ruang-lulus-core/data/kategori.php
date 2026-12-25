@@ -21,6 +21,37 @@ $materiSeleksi = [
     'Panduan Tahapan Seleksi',
 ];
 
+// SKB guru: pedagogik untuk semua guru, lalu mata pelajaran formasi 2026.
+$materiGuru = [
+    'Pedagogik' => ['Mengenal Murid', 'Teori Belajar', 'Merancang Pembelajaran', 'Asesmen', 'Profesi dan Lingkungan Sekolah'],
+    'Matematika',
+    'Bahasa Indonesia',
+    'Bahasa Inggris',
+    'IPA',
+    'IPS',
+    'Fisika',
+    'Kimia',
+    'Biologi',
+    'Ekonomi',
+    'Geografi',
+    'Sejarah',
+    'Sosiologi',
+    'PPKn',
+    'Seni Budaya',
+    'Penjasorkes',
+    'TIK',
+    'Koding dan Kecerdasan Artifisial',
+    'Prakarya dan Kewirausahaan',
+    'Bimbingan Konseling',
+    'Kelas SD',
+    'Agama Islam',
+    'Agama Kristen',
+    'Agama Katolik',
+    'Bahasa Arab',
+    'Bahasa Mandarin',
+    'Bahasa Perancis',
+];
+
 // Tahap dan bidang menurut Panduan OSN 2026 dari Pusat Prestasi Nasional.
 $tahapOsn = ['OSN-K', 'OSN-P', 'OSN Nasional'];
 $bidangDasar = ['Matematika', 'IPA', 'IPS'];
@@ -43,7 +74,7 @@ return [
                 ],
                 'TIU' => ['Verbal', 'Numerik', 'Figural', 'Penalaran Logis'],
                 'TKP' => [],
-                'SKB' => [],
+                'SKB' => ['Guru' => $materiGuru],
             ],
             'PPPK' => [
                 'Kompetensi Teknis',
