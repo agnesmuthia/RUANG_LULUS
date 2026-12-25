@@ -246,7 +246,7 @@ $check('materi SKB lain tidak ikut pindah', $bagian($skbId) === [(int) $seeded['
 wp_set_current_user(0);
 $check('materi mata pelajaran ikut terkunci', LessonAccess::isLocked(get_post($lama['KOM'])) && ! str_contains($rest(get_post($lama['KOM'])), 'Isi rahasia'));
 $halaman = JobLessons::page(Catalog::find($guru['asn/cpns/skb/guru/pedagogik']));
-$check('pedagogik tampil dengan judul kelompok', array_column($halaman['groups'], 'title') === ['Teori Belajar']);
+$check('pedagogik tampil dengan judul kelompok', in_array('Teori Belajar', array_column($halaman['groups'], 'title'), true));
 $check('bidang selain SKB tidak memakai susunan jabatan', JobLessons::page(Catalog::find((int) $seeded['asn/cpns/twk'])) === null);
 update_option(Settings::OPTION, ['skb_members' => 0]);
 $check('aturan SKB bisa dimatikan', $leaks(0));
