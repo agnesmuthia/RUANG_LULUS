@@ -88,6 +88,17 @@ final class SettingsPage
                             <p class="description">Berlaku walaupun materi lain dibuka untuk semua orang. Pengunjung dan akun gratis hanya melihat judul dan ringkasannya.</p>
                         </td>
                     </tr>
+                    <tr>
+                        <th scope="row">Papan peringkat</th>
+                        <td>
+                            <label>
+                                <input type="checkbox" name="<?php echo esc_attr(Settings::OPTION . '[leaderboard_open]'); ?>" value="1"
+                                    <?php checked(Settings::get('leaderboard_open'), 1); ?>>
+                                Buka papan peringkat
+                            </label>
+                            <p class="description">Hanya berisi member yang memilih ikut, dengan nama samaran.</p>
+                        </td>
+                    </tr>
                     <?php
                     ?>
                 </table>

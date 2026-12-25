@@ -16,6 +16,8 @@ enum Table: string
     case Attempts = 'attempts';
     case AttemptAnswers = 'attempt_answers';
     case Bookmarks = 'bookmarks';
+    case Experience = 'experience';
+    case Badges = 'badges';
     case Plans = 'plans';
     case PlanScopes = 'plan_scopes';
     case Entitlements = 'entitlements';

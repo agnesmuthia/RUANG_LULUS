@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RuangLulus\Core\Learning;
 
+use DateTimeImmutable;
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Support\Time;
@@ -128,5 +129,22 @@ final class AnswerHistory
         }
 
         return $streak;
+    }
+
+    /** Rangkaian hari belajar terpanjang dalam 400 hari terakhir. */
+    public static function longestStreak(int $userId): int
+    {
+        $dates = array_keys(self::perDay($userId, 400));
+        sort($dates);
+        $best = $run = 0;
+        $previous = '';
+
+        foreach ($dates as $date) {
+            $run = $previous !== '' && new DateTimeImmutable($previous)->modify('+1 day')->format('Y-m-d') === $date ? $run + 1 : 1;
+            $best = max($best, $run);
+            $previous = $date;
+        }
+
+        return $best;
     }
 }

@@ -47,6 +47,8 @@ final class OverviewPage
         'seo_off' => 'SEO harian dimatikan',
         'ads_saved' => 'Pengaturan iklan disimpan',
         'exam_saved' => 'Simulasi disimpan',
+        'board_hidden' => 'Member disembunyikan dari papan peringkat',
+        'board_shown' => 'Member ditampilkan lagi di papan peringkat',
     ];
 
     public static function render(): void

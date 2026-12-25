@@ -17,6 +17,10 @@ use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Payments\OrderStatus;
 use RuangLulus\Core\Plans\Plan;
 use RuangLulus\Core\Questions\QuestionRepository;
+use RuangLulus\Core\Rewards\Badge;
+use RuangLulus\Core\Rewards\Badges;
+use RuangLulus\Core\Rewards\Experience;
+use RuangLulus\Core\Rewards\Leaderboard;
 use RuangLulus\Core\Store\Library;
 use RuangLulus\Core\Support\Time;
 
@@ -67,7 +71,7 @@ final class PrivacyTools
                     ['name' => 'Target ujian', 'value' => implode(', ', $targets)],
                     ['name' => 'Target harian', 'value' => Profile::dailyGoal($user->ID) . ' soal'],
                 ],
-            ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::orders($user->ID), ...self::ebooks($user->ID), ...self::bookmarks($user->ID), ...self::messages($email)],
+            ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::orders($user->ID), ...self::ebooks($user->ID), ...self::bookmarks($user->ID), ...self::rewards($user->ID), ...self::messages($email)],
             'done' => true,
         ];
     }
@@ -144,6 +148,21 @@ final class PrivacyTools
             'group_label' => 'Soal tersimpan',
             'item_id' => "tersimpan-{$userId}",
             'data' => [['name' => 'Kode soal', 'value' => implode(', ', array_column(QuestionRepository::findMany($ids), 'code'))]],
+        ]];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function rewards(int $userId): array
+    {
+        return [[
+            'group_id' => 'ruang-lulus-pencapaian',
+            'group_label' => 'Pencapaian',
+            'item_id' => "pencapaian-{$userId}",
+            'data' => [
+                ['name' => 'Total XP', 'value' => (string) Experience::total($userId)],
+                ['name' => 'Lencana', 'value' => implode(', ', array_filter(array_map(static fn (string $code): ?string => Badge::tryFrom($code)?->label(), array_keys(Badges::owned($userId)))))],
+                ['name' => 'Nama samaran di papan peringkat', 'value' => Leaderboard::alias($userId) ?: 'Tidak ikut'],
+            ],
         ]];
     }
 

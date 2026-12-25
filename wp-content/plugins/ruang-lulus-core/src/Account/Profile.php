@@ -54,13 +54,4 @@ final class Profile
             update_user_meta($userId, self::META_DAILY_GOAL, $goal);
         }
     }
-
-    /** Inisial untuk avatar. Gravatar tidak dipakai karena mengirim jejak email siswa ke pihak ketiga. */
-    public static function initials(string $name): string
-    {
-        $words = preg_split('/\s+/u', trim($name), flags: PREG_SPLIT_NO_EMPTY) ?: ['?'];
-        $letters = mb_substr($words[0], 0, 1) . (count($words) > 1 ? mb_substr((string) end($words), 0, 1) : '');
-
-        return mb_strtoupper($letters);
-    }
 }

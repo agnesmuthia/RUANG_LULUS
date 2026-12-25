@@ -181,7 +181,7 @@ final class AttemptService
             }
 
             $category = Catalog::find($termId) ?? throw new ExamError('Ujian ini tidak ditemukan.');
-            $left = FreePlan::practiceLeft($userId, MembershipAccess::tierFor($userId, $termId));
+            $left = $kind->isChallenge() ? null : FreePlan::practiceLeft($userId, MembershipAccess::tierFor($userId, $termId));
 
             if ($left === 0) {
                 throw new ExamError('Kuota latihan gratis hari ini sudah habis. Kuota baru tersedia besok.');
@@ -326,8 +326,9 @@ final class AttemptService
 
         self::locked((int) $attempt->user_id, static function () use ($wpdb, $attempt, $questionId, $optionId, $response): int {
             $tier = MembershipAccess::tierFor((int) $attempt->user_id, (int) $attempt->term_id);
+            $isChallenge = StudyKind::tryFrom($attempt->kind)?->isChallenge() ?? false;
 
-            if (FreePlan::practiceLeft((int) $attempt->user_id, $tier) === 0) {
+            if (! $isChallenge && FreePlan::practiceLeft((int) $attempt->user_id, $tier) === 0) {
                 throw new ExamError('Kuota latihan gratis hari ini sudah habis. Kuota baru tersedia besok.');
             }
 
@@ -376,6 +377,7 @@ final class AttemptService
         }
 
         $wpdb->query('COMMIT');
+        $claimed && do_action('rl_attempt_finished', $attemptId);
     }
 
     /** Menilai simulasi yang waktunya habis walau siswa menutup browser, dan latihan yang ditinggalkan. */

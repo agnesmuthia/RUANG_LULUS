@@ -88,6 +88,7 @@ $plans = [
         ['Berlaku untuk semua ujian, dari CPNS sampai OSN', true],
         ['Jalur belajar pribadi dari tes awal sampai evaluasi', true],
         ['Laporan belajar setiap pekan', true],
+        ['Tantangan mingguan soal tingkat atas dan papan peringkat Pro', true],
         ['Tryout terjadwal khusus Pro', $hasProTryout],
     ]],
 ];

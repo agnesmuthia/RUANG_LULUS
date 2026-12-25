@@ -34,6 +34,17 @@ final class Time
     /** Awal hari ini menurut zona waktu situs, dalam UTC. */
     public static function startOfToday(): string
     {
-        return current_datetime()->setTime(0, 0)->setTimezone(new DateTimeZone('UTC'))->format(self::DB_FORMAT);
+        return self::startOf('today');
+    }
+
+    /** Awal pekan ini, Senin pukul 00.00 menurut zona waktu situs, dalam UTC. */
+    public static function startOfWeek(): string
+    {
+        return self::startOf('monday this week');
+    }
+
+    private static function startOf(string $day): string
+    {
+        return current_datetime()->modify($day)->setTime(0, 0)->setTimezone(new DateTimeZone('UTC'))->format(self::DB_FORMAT);
     }
 }

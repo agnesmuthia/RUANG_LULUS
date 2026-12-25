@@ -140,7 +140,7 @@ final class LearningPages
      *
      * @return array{exams: list<Category>, exam: Category|null}
      */
-    private static function choice(int $userId): array
+    public static function choice(int $userId): array
     {
         $ready = array_column(array_filter(array_column(PracticeCatalog::groups(), 'exam')), 'id');
         $targets = array_filter(Profile::targets($userId), static fn (Category $exam): bool => in_array($exam->id, $ready, true));

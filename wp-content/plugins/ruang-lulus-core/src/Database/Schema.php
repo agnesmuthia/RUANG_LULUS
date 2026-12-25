@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 13;
+    public const int VERSION = 14;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -135,6 +135,21 @@ question_count smallint(5) unsigned NOT NULL,
 passing_score smallint(5) unsigned DEFAULT NULL,
 PRIMARY KEY  (id),
 UNIQUE KEY exam_position (exam_id,position)",
+
+            // Satu baris per pengerjaan, jadi sesi yang sama tidak bisa menambah XP dua kali.
+            Table::Experience->value => "attempt_id bigint(20) unsigned NOT NULL,
+user_id bigint(20) unsigned NOT NULL,
+points int(10) unsigned NOT NULL DEFAULT 0,
+is_passed tinyint(1) NOT NULL DEFAULT 0,
+earned_at datetime NOT NULL,
+PRIMARY KEY  (attempt_id),
+KEY user_id (user_id,earned_at),
+KEY earned_at (earned_at)",
+
+            Table::Badges->value => "user_id bigint(20) unsigned NOT NULL,
+badge varchar(30) NOT NULL,
+earned_at datetime NOT NULL,
+PRIMARY KEY  (user_id,badge)",
 
             Table::Attempts->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 user_id bigint(20) unsigned NOT NULL,

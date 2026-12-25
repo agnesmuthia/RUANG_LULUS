@@ -23,7 +23,7 @@ use RuangLulus\Core\Support\Time;
 
 defined('ABSPATH') || exit;
 
-['attempt' => $attempt, 'items' => $items, 'scores' => $scores, 'isFull' => $isFull, 'locked' => $locked] = $data;
+['attempt' => $attempt, 'items' => $items, 'scores' => $scores, 'isFull' => $isFull, 'locked' => $locked, 'points' => $points, 'badges' => $badges] = $data;
 
 $isPractice = $attempt->exam_id === null;
 $sections = $attempt->snapshot['sections'];
@@ -111,6 +111,16 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
         </div>
         <p class="rl-rapor-nilai"><strong><?php echo esc_html($number($attempt->score)); ?></strong> dari <?php echo esc_html($number($attempt->max_score)); ?></p>
     </header>
+
+    <?php if ($points > 0) : ?>
+        <div class="rl-dapat">
+            <strong><?php echo esc_html("+{$number($points)} XP"); ?></strong>
+            <?php foreach ($badges as $badge) : ?>
+                <span><?php echo View::render('lencana-gambar', ['badge' => $badge]); ?><?php echo esc_html("Lencana baru: {$badge->label()}"); ?></span>
+            <?php endforeach; ?>
+            <a class="rl-tautan" href="<?php echo esc_url(Pages::url('pencapaian')); ?>">Lihat pencapaian</a>
+        </div>
+    <?php endif; ?>
 
     <?php if (! $isPractice) : ?>
         <ul class="rl-rapor-subtes">
@@ -271,10 +281,12 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                     StudyKind::Pretest => 'jalur-belajar',
                     StudyKind::Saved => 'soal-tersimpan',
                     StudyKind::Mistakes => 'perkembangan',
+                    StudyKind::Daily, StudyKind::Weekly, StudyKind::Special => 'pencapaian',
                 }, $exam)); ?>"><?php echo esc_html(match ($kind) {
                     StudyKind::Pretest => 'Lihat materi fokusmu',
                     StudyKind::Saved => 'Kembali ke soal tersimpan',
                     StudyKind::Mistakes => 'Lihat perkembanganmu',
+                    StudyKind::Daily, StudyKind::Weekly, StudyKind::Special => 'Tantangan lainnya',
                 }); ?></a>
             <?php endif; ?>
             <?php if ($level !== null && $exam !== null && LearningPath::isOpen((int) $attempt->user_id, $exam->id)) : ?>

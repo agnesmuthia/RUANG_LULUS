@@ -32,10 +32,11 @@ final class Settings
         'lessons_open' => 1,
         // Pengecualian: materi SKB CPNS tetap khusus Premium dan Pro.
         'skb_members' => 1,
+        'leaderboard_open' => 1,
         'google_verification' => '',
     ];
 
-    /** @return array{min_age: int, contact_email: string, request_email: string, instagram: string, operator_name: string, announcement: string, source_review_days: int, free_daily_questions: int, free_weekly_simulations: int, free_bookmarks: int, free_full_explanations: int, lessons_open: int, skb_members: int, google_verification: string} */
+    /** @return array{min_age: int, contact_email: string, request_email: string, instagram: string, operator_name: string, announcement: string, source_review_days: int, free_daily_questions: int, free_weekly_simulations: int, free_bookmarks: int, free_full_explanations: int, lessons_open: int, skb_members: int, leaderboard_open: int, google_verification: string} */
     public static function all(): array
     {
         return array_merge(self::DEFAULTS, (array) get_option(self::OPTION, []));
@@ -69,6 +70,7 @@ final class Settings
             'free_full_explanations' => empty($input['free_full_explanations']) ? 0 : 1,
             'lessons_open' => empty($input['lessons_open']) ? 0 : 1,
             'skb_members' => empty($input['skb_members']) ? 0 : 1,
+            'leaderboard_open' => empty($input['leaderboard_open']) ? 0 : 1,
             // Admin boleh menempel seluruh tag dari Search Console. Yang disimpan hanya kodenya.
             'google_verification' => preg_match('/(?:content="|^)([A-Za-z0-9_-]{20,100})(?:"|$)/', trim((string) ($input['google_verification'] ?? '')), $match) === 1 ? $match[1] : '',
         ];

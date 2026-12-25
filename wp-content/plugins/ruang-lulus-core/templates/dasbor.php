@@ -6,7 +6,6 @@ declare(strict_types=1);
 
 use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\Tier;
-use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CategoryStatus;
 use RuangLulus\Core\Exams\ExamRepository;
@@ -19,6 +18,7 @@ use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Payments\OrderStatus;
 use RuangLulus\Core\Payments\PaymentSettings;
 use RuangLulus\Core\Questions\QuestionRepository;
+use RuangLulus\Core\Rewards\Avatar;
 use RuangLulus\Core\Support\Time;
 
 defined('ABSPATH') || exit;
@@ -26,7 +26,7 @@ defined('ABSPATH') || exit;
 [
     'user' => $user, 'tier' => $tier, 'targets' => $targets, 'goal' => $goal, 'today' => $today,
     'totals' => $totals, 'attempts' => $attempts, 'tryouts' => $tryouts, 'announcement' => $announcement,
-    'examScores' => $examScores, 'running' => $running, 'weakest' => $weakest, 'access' => $access, 'ended' => $ended,
+    'examScores' => $examScores, 'running' => $running, 'weakest' => $weakest, 'access' => $access, 'ended' => $ended, 'rewards' => $rewards, 'avatar' => $avatar,
 ] = $data;
 
 $progress = min(100, (int) round($today / $goal * 100));
@@ -38,7 +38,7 @@ $accessName = static fn (object $row): string => (int) $row->term_id === 0 ? 'se
 ?>
 <div class="rl-dasbor">
     <header class="rl-dasbor-sapa">
-        <span class="rl-avatar" aria-hidden="true"><?php echo esc_html(Profile::initials($user->display_name)); ?></span>
+        <a class="rl-avatar" href="<?php echo esc_url(Pages::url('pencapaian') . '#avatar'); ?>" aria-label="Ganti avatar"><img src="<?php echo esc_url(Avatar::url($avatar)); ?>" alt="" width="64" height="72"></a>
         <div>
             <h1>Halo, <?php echo esc_html($user->display_name); ?></h1>
             <p><span class="rl-lencana-tier"><?php echo esc_html($tier->label()); ?></span></p>
@@ -94,6 +94,16 @@ $accessName = static fn (object $row): string => (int) $row->term_id === 0 ? 'se
             </p>
             <p><a class="rl-btn" href="<?php echo esc_url(Pages::url('simulasi')); ?>">Pilih latihan</a></p>
             <a class="rl-tautan" href="<?php echo esc_url(Pages::url('profil')); ?>">Ubah target</a>
+        </section>
+
+        <section class="rl-kotak">
+            <h2>Level <?php echo esc_html((string) $rewards['level']['level']); ?></h2>
+            <div class="rl-level-batang" role="progressbar" aria-label="Menuju level berikutnya" aria-valuenow="<?php echo esc_attr((string) $rewards['level']['percent']); ?>" aria-valuemin="0" aria-valuemax="100" style="--n:<?php echo esc_attr((string) $rewards['level']['percent']); ?>%"></div>
+            <p><?php echo esc_html(number_format_i18n($rewards['level']['points']) . ' XP' . ($rewards['streak'] > 0 ? ", {$rewards['streak']} hari berturut-turut." : '.')); ?></p>
+            <?php if ($rewards['daily'] !== null) : ?>
+                <?php echo View::render('tantangan', ['row' => $rewards['daily'], 'exam' => $rewards['exam']]); ?>
+            <?php endif; ?>
+            <a class="rl-tautan" href="<?php echo esc_url(Pages::url('pencapaian')); ?>">Tantangan dan lencana</a>
         </section>
 
         <?php if ($weakest !== null) : ?>
@@ -206,11 +216,6 @@ $accessName = static fn (object $row): string => (int) $row->term_id === 0 ? 'se
             <?php else : ?>
                 <p>Belum ada tryout terjadwal.</p>
             <?php endif; ?>
-        </section>
-
-        <section class="rl-kotak">
-            <h2>Pencapaian</h2>
-            <p>Lencana pertamamu terbuka setelah fitur pencapaian diluncurkan. Semua latihan yang kamu kerjakan sebelumnya tetap dihitung.</p>
         </section>
 
         <section class="rl-kotak rl-lebar-penuh rl-kotak-paket" id="paketmu">

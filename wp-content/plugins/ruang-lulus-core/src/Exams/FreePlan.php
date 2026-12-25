@@ -29,13 +29,16 @@ final class FreePlan
 
         global $wpdb;
 
+        $exempt = array_column(StudyKind::challenges(), 'value');
+        $marks = implode(',', array_fill(0, count($exempt), '%s'));
         $used = (int) $wpdb->get_var($wpdb->prepare(
-            'SELECT COUNT(*) FROM %i a INNER JOIN %i t ON t.id = a.attempt_id
-             WHERE t.user_id = %d AND t.exam_id IS NULL AND a.answered_at >= %s',
+            "SELECT COUNT(*) FROM %i a INNER JOIN %i t ON t.id = a.attempt_id
+             WHERE t.user_id = %d AND t.exam_id IS NULL AND a.answered_at >= %s AND t.kind NOT IN ({$marks})",
             Table::AttemptAnswers->name(),
             Table::Attempts->name(),
             $userId,
             Time::startOfToday(),
+            ...$exempt,
         ));
 
         return max(0, Settings::get('free_daily_questions') - $used);

@@ -25,6 +25,9 @@ use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Learning\PracticeCatalog;
 use RuangLulus\Core\Learning\StudentStats;
 use RuangLulus\Core\Questions\QuestionRepository;
+use RuangLulus\Core\Rewards\Avatar;
+use RuangLulus\Core\Rewards\Badges;
+use RuangLulus\Core\Rewards\Experience;
 use RuangLulus\Core\Support\Settings;
 
 /** Menghubungkan shortcode di halaman WordPress dengan file di folder templates/. */
@@ -190,7 +193,11 @@ final class Shortcodes
 
         $tier = MembershipAccess::tierFor((int) $attempt->user_id, (int) $attempt->term_id);
 
+        Experience::sync((int) $attempt->user_id);
+
         return View::render('hasil', [
+            'points' => Experience::ofAttempt((int) $attempt->id),
+            'badges' => Badges::openedBy($attempt),
             'attempt' => $attempt,
             'items' => AttemptRepository::items((int) $attempt->id),
             'scores' => AttemptRepository::sectionScores((int) $attempt->id),
@@ -209,6 +216,8 @@ final class Shortcodes
         }
 
         return View::render('dasbor', [
+            'rewards' => RewardPages::summary($user->ID),
+            'avatar' => Avatar::of($user->ID),
             'user' => $user,
             'tier' => MembershipAccess::displayTier($user->ID),
             'targets' => Profile::targets($user->ID),
