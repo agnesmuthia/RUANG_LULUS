@@ -11,6 +11,7 @@ RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-inti.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-ujian.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-pojok.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-osn.php
+RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-seo.php
 ```
 
 Yang diuji: pendaftaran, persetujuan wali, penghapusan akun, pembatas percobaan masuk, hak akses paket, statistik, dan sumber resmi. `uji-ujian.php` menguji impor, alur editorial, penilaian, batas akun gratis, dan pemisahan paket.
@@ -25,7 +26,10 @@ ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=..
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-ujian.mjs
 ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=... node tests/uji-pojok.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-osn.mjs
+ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-seo.mjs
 ```
+
+`uji-seo.mjs` membutuhkan materi TWK yang sudah terbit.
 
 `uji-ujian.mjs` membutuhkan bank soal yang masih kosong.
 
@@ -35,4 +39,6 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-osn.mjs
 
 25 Desember 2026: semua lulus pada WordPress 7.2, PHP 8.4.29, MySQL 8.4.13, dan nginx 1.30, dengan plugin dan tema dipasang dari file zip. `uji-pojok` menguji materi, harga langganan, dan pesan masuk. `uji-osn` menguji isian singkat dan paket setengah gratis. `uji-coba.mjs` menguji simulasi singkat dan membutuhkan soal Paket 1 yang sudah terbit. Pembaruan 0.3.1 ke 0.4.0 lewat wp-admin juga diuji: halaman yang sudah diedit tetap utuh.
 
-Belum diuji: hosting asli, pengiriman email sungguhan, dan plugin tambahan seperti Rank Math.
+`uji-seo` menguji pemeriksaan harian, kabar ke mesin pencari dengan jawaban tiruan, impor Search Console, dan siapa yang melihat iklan.
+
+Belum diuji: hosting asli, IndexNow dan AdSense sungguhan, pengiriman email sungguhan, dan plugin tambahan seperti Rank Math.

@@ -5,6 +5,7 @@
 declare(strict_types=1);
 
 use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Ads\AdSettings;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Knowledge\Lessons;
@@ -46,6 +47,7 @@ $plans = [
         ['Latihan tanpa batas harian di semua tingkat kesulitan', true],
         ['Simulasi bisa diulang tanpa batas mingguan', true],
         ['Pembahasan lengkap dan analisis materi terlemah', true],
+        ...(AdSettings::isOn() ? [['Bebas iklan', true]] : []),
     ]],
     [Tier::Pro, 'Pro', 'Untuk kamu yang menyiapkan lebih dari satu ujian.', [
         ['Semua manfaat Premium', true],

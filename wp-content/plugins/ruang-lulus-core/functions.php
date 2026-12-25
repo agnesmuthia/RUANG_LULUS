@@ -4,6 +4,7 @@
 
 declare(strict_types=1);
 
+use RuangLulus\Core\Ads\AdSlot;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Catalog\CategorySeo;
@@ -81,6 +82,12 @@ function rl_practice_html(Category $category): string
 function rl_plans_html(): string
 {
     return View::render('pilihan-paket');
+}
+
+/** Satu iklan di bawah isi materi, atau teks kosong bila pengunjung ini tidak boleh melihat iklan. */
+function rl_ad_html(?Category $category): string
+{
+    return AdSlot::html($category);
 }
 
 /** Alamat halaman Materi. */

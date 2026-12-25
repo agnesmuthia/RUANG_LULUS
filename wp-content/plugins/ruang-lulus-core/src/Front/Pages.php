@@ -12,7 +12,7 @@ final class Pages
     private const string OPTION = 'rl_pages';
 
     /** Halaman pribadi atau berisi formulir: tidak boleh disimpan cache dan tidak diindeks Google. */
-    private const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil', 'kontak'];
+    public const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil', 'kontak'];
 
     /** Halaman yang hanya bisa dibuka setelah masuk. */
     public const array MEMBER_PAGES = ['dasbor', 'profil', 'ujian', 'hasil'];

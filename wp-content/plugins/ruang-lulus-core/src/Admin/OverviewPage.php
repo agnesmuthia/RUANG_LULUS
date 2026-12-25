@@ -36,6 +36,9 @@ final class OverviewPage
         'question_needs_update' => 'Soal ditandai perlu diperbarui',
         'question_archived' => 'Soal diarsipkan',
         'lessons_imported' => 'Materi diimpor',
+        'seo_on' => 'SEO harian dinyalakan',
+        'seo_off' => 'SEO harian dimatikan',
+        'ads_saved' => 'Pengaturan iklan disimpan',
         'exam_saved' => 'Simulasi disimpan',
     ];
 
