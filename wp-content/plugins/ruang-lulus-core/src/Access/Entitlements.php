@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RuangLulus\Core\Access;
 
+use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Support\AuditLog;
 use RuangLulus\Core\Support\Time;
@@ -83,6 +84,20 @@ final class Entitlements
             Time::now('-30 days'),
             Time::now(),
         ));
+    }
+
+    /** Nama paket untuk admin, misalnya "Premium CPNS" atau "Pro semua ujian". */
+    public static function packageName(object $row): string
+    {
+        $exam = (int) $row->term_id === 0 ? 'semua ujian' : (Catalog::find((int) $row->term_id)->name ?? 'kategori tersembunyi');
+
+        return Tier::from((int) $row->tier)->name . " {$exam}";
+    }
+
+    /** Sisa hari dibulatkan ke atas, jadi hari terakhir tetap terbaca 1 hari. */
+    public static function daysLeft(object $row): int
+    {
+        return (int) ceil((strtotime("{$row->ends_at} UTC") - time()) / DAY_IN_SECONDS);
     }
 
     /** @return list<object> */

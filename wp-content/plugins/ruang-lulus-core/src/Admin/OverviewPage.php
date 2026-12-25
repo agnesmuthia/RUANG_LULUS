@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Admin;
 
 use RuangLulus\Core\Access\Capability;
+use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Access\SubscriberGroup;
+use RuangLulus\Core\Access\Subscribers;
 use RuangLulus\Core\Account\AccountStatus;
 use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Catalog\Catalog;
@@ -118,6 +121,7 @@ final class OverviewPage
             </p>
             <a href="<?php echo esc_url(Menu::url('rl-anggota')); ?>">Lihat semua siswa</a>
         </section>
+        <?php self::subscribers($counts[AccountStatus::Active->value]); ?>
         <section class="card">
             <h2>Ujian paling diminati</h2>
             <?php if ($demand === []) : ?>
@@ -132,6 +136,44 @@ final class OverviewPage
                     <?php endforeach; ?>
                 </ol>
             <?php endif; ?>
+        </section>
+        <?php
+    }
+
+    private static function subscribers(int $activeStudents): void
+    {
+        $counts = Subscribers::counts();
+        $paying = $counts[SubscriberGroup::Premium->value] + $counts[SubscriberGroup::Pro->value];
+        $packages = Subscribers::perPackage();
+        $link = static fn (SubscriberGroup $group, string $text): string => sprintf(
+            '<a href="%s">%s</a>',
+            esc_url(Menu::url('rl-anggota', ['paket' => $group->value])),
+            esc_html(sprintf($text, number_format_i18n($counts[$group->value]))),
+        );
+        ?>
+        <section class="card" id="pelanggan">
+            <h2>Pelanggan paket</h2>
+            <p class="rl-number"><?php echo esc_html(number_format_i18n($paying)); ?> <small>siswa berlangganan</small></p>
+            <p>
+                <?php
+                // $link sudah meloloskan alamat dan teksnya.
+                echo $link(SubscriberGroup::Premium, '%s Premium') . ', ' . $link(SubscriberGroup::Pro, '%s Pro') . ', '
+                    . esc_html(number_format_i18n(max(0, $activeStudents - $paying))) . ' Gratis';
+                ?>
+            </p>
+            <?php if ($packages !== []) : ?>
+                <ul class="ul-disc">
+                    <?php foreach ($packages as $row) : ?>
+                        <li><?php echo esc_html(Entitlements::packageName($row) . ': ' . number_format_i18n((int) $row->total) . ' siswa'); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <p>
+                <?php
+                echo $link(SubscriberGroup::Ending, '%s akan habis') . ' dalam ' . (int) Subscribers::ENDING_DAYS . ' hari, '
+                    . $link(SubscriberGroup::Ended, '%s sudah habis') . ' dalam ' . (int) Subscribers::ENDED_DAYS . ' hari terakhir.';
+                ?>
+            </p>
         </section>
         <?php
     }
