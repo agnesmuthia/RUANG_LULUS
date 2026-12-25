@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Admin;
 
 use RuangLulus\Core\Access\Capability;
+use RuangLulus\Core\Access\SubscriberGroup;
+use RuangLulus\Core\Access\Subscribers;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Contact\MessageRepository;
 use RuangLulus\Core\Knowledge\Article;
@@ -86,11 +88,14 @@ final class Menu
 
         add_submenu_page('edit.php?post_type=' . Article::NAME, 'Impor Materi', 'Impor materi', Capability::ManageQuestions->value, LessonImportPage::SLUG, LessonImportPage::render(...));
 
-        $open = Capability::ViewMembers->allowed() ? MessageRepository::countOpen() : 0;
+        // Angka merah bawaan WordPress: pesan yang belum ditangani dan paket siswa yang akan habis.
+        $waiting = Capability::ViewMembers->allowed()
+            ? ['rl-pesan' => MessageRepository::countOpen(), 'rl-anggota' => count(Subscribers::ids(SubscriberGroup::Ending))]
+            : [];
 
         foreach ($pages as [$slug, $title, $capability, $callback]) {
-            // Angka merah bawaan WordPress untuk pesan yang belum ditangani.
-            $label = $slug === 'rl-pesan' && $open > 0 ? $title . ' <span class="awaiting-mod">' . number_format_i18n($open) . '</span>' : $title;
+            $count = $waiting[$slug] ?? 0;
+            $label = $count > 0 ? $title . ' <span class="awaiting-mod">' . number_format_i18n($count) . '</span>' : $title;
             $hook = add_submenu_page(self::SLUG, $title, $label, $capability, $slug, $callback ?? '');
 
             if ($slug === 'rl-soal' && $hook !== false) {

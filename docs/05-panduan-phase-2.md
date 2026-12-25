@@ -74,6 +74,14 @@ Angkanya diatur di **RUANG LULUS > Pengaturan**. Batas ini tidak berlaku untuk a
 
 Siswa melihat paket dan tanggal berakhirnya di dasbor. Setelah masanya habis, paket member tertutup lagi, sedangkan riwayat dan nilainya tetap tersimpan.
 
+### Memantau pelanggan
+
+- **RUANG LULUS > Ringkasan**, kotak **Pelanggan paket**: jumlah siswa Premium, Pro, dan Gratis, jumlah per paket, serta yang akan habis dalam 7 hari dan yang habis dalam 30 hari terakhir.
+- **RUANG LULUS > Siswa**: kolom Membership menampilkan nama paket, tanggal berakhir, dan sisa harinya. Saringan **Premium**, **Pro**, **Akan habis**, dan **Sudah habis** ada di atas tabel.
+- Angka merah di menu **Siswa** adalah jumlah siswa yang paketnya akan habis.
+
+Tidak ada yang perlu dijalankan saat paket habis. Server memeriksa tanggal berakhir setiap kali konten dibuka, jadi akun langsung kembali menjadi Free Member. Paket yang sudah diperpanjang tidak ditandai akan habis.
+
 ## Laporan soal keliru
 
 Di bawah setiap pembahasan ada tautan **Laporkan soal ini**. Kode soalnya sudah terisi, siswa tinggal menulis bagian yang keliru. Laporannya masuk ke **RUANG LULUS > Pesan Masuk** dengan tautan **Buka soal ini**.

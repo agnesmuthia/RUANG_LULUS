@@ -7,6 +7,7 @@ namespace RuangLulus\Core\Admin;
 use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Access\Subscribers;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Account\AccountStatus;
 use RuangLulus\Core\Account\Registration;
@@ -33,6 +34,15 @@ final class MembersPage
         <div class="wrap rl-admin">
             <h1>Siswa</h1>
             <p>Data ini bersifat pribadi. Jangan membagikannya di luar tim.</p>
+            <p>
+                <?php
+                printf(
+                    'Begitu masa paket habis, akun otomatis kembali menjadi Free Member. Riwayat dan nilainya tetap tersimpan. Akan habis berarti dalam %d hari ke depan, Sudah habis berarti dalam %d hari terakhir.',
+                    (int) Subscribers::ENDING_DAYS,
+                    (int) Subscribers::ENDED_DAYS,
+                );
+                ?>
+            </p>
             <?php if (isset($_GET['pesan'])) : ?>
                 <div class="notice notice-<?php echo $_GET['pesan'] === 'terkirim' ? 'success' : 'error'; ?>">
                     <p><?php echo $_GET['pesan'] === 'terkirim' ? 'Email aktivasi dikirim ulang.' : 'Email gagal dikirim. Periksa pengaturan SMTP.'; ?></p>
@@ -41,6 +51,11 @@ final class MembersPage
             <?php $table->views(); ?>
             <form method="get">
                 <input type="hidden" name="page" value="rl-anggota">
+                <?php foreach (['paket', 'status'] as $filter) : ?>
+                    <?php if (isset($_GET[$filter])) : ?>
+                        <input type="hidden" name="<?php echo esc_attr($filter); ?>" value="<?php echo esc_attr(sanitize_key(wp_unslash($_GET[$filter]))); ?>">
+                    <?php endif; ?>
+                <?php endforeach; ?>
                 <?php
                 $table->search_box('Cari nama atau email', 'rl-anggota');
                 $table->display();

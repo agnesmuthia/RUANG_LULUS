@@ -4,7 +4,7 @@
 
 declare(strict_types=1);
 
-
+use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Catalog\Catalog;
@@ -205,7 +205,7 @@ $accessName = static fn (object $row): string => (int) $row->term_id === 0 ? 'se
                 <h2>Paketmu</h2>
                 <ul class="rl-aktivitas">
                     <?php foreach ($access as $row) : ?>
-                        <?php $days = (int) ceil((strtotime("{$row->ends_at} UTC") - time()) / DAY_IN_SECONDS); ?>
+                        <?php $days = Entitlements::daysLeft($row); ?>
                         <li>
                             <strong><?php echo esc_html(Tier::from((int) $row->tier)->label() . ' untuk ' . $accessName($row)); ?></strong>
                             <span><?php echo esc_html('Aktif sampai ' . Time::show($row->ends_at, 'j F Y') . ($days <= 7 ? ", tinggal {$days} hari" : '')); ?></span>

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Admin;
 
 use RuangLulus\Core\Access\Capability;
-use RuangLulus\Core\Access\MembershipAccess;
+use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Access\SubscriberGroup;
+use RuangLulus\Core\Access\Subscribers;
+use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Account\AccountStatus;
 use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Catalog\Category;
@@ -45,12 +48,17 @@ final class MembersTable extends WP_List_Table
         $status = $this->currentStatus();
         $search = sanitize_text_field(wp_unslash($_GET['s'] ?? ''));
 
+        $group = $this->currentGroup();
+        // Daftar kosong diganti [0], karena include kosong berarti tanpa saringan.
+        $filter = $group
+            ? ['include' => Subscribers::ids($group) ?: [0], 'orderby' => 'include', 'order' => 'ASC']
+            : ['orderby' => 'registered', 'order' => 'DESC'];
+
         $query = new WP_User_Query([
+            ...$filter,
             'role' => Roles::STUDENT,
             'number' => self::PER_PAGE,
             'paged' => $this->get_pagenum(),
-            'orderby' => 'registered',
-            'order' => 'DESC',
             'search' => $search !== '' ? "*{$search}*" : '',
             'search_columns' => ['user_email', 'display_name'],
             'meta_query' => $status ? [['key' => AccountStatus::META, 'value' => $status->value]] : [],
@@ -64,16 +72,22 @@ final class MembersTable extends WP_List_Table
     #[\Override]
     protected function get_views(): array
     {
-        $current = $this->currentStatus();
-        $links = ['semua' => [null, 'Semua']];
+        $current = $this->currentGroup() ?? $this->currentStatus();
+        $links = ['semua' => [null, 'Semua', []]];
 
         foreach (AccountStatus::cases() as $status) {
-            $links[$status->value] = [$status, $status->label()];
+            $links[$status->value] = [$status, $status->label(), ['status' => $status->value]];
+        }
+
+        $counts = Subscribers::counts();
+
+        foreach (SubscriberGroup::cases() as $group) {
+            $links[$group->value] = [$group, $group->label() . ' (' . number_format_i18n($counts[$group->value]) . ')', ['paket' => $group->value]];
         }
 
         return array_map(static fn (array $link): string => sprintf(
             '<a href="%s"%s>%s</a>',
-            esc_url(Menu::url('rl-anggota', $link[0] ? ['status' => $link[0]->value] : [])),
+            esc_url(Menu::url('rl-anggota', $link[2])),
             $link[0] === $current ? ' class="current" aria-current="page"' : '',
             esc_html($link[1]),
         ), $links);
@@ -107,7 +121,30 @@ final class MembersTable extends WP_List_Table
 
     protected function column_tier(WP_User $user): string
     {
-        $html = esc_html(MembershipAccess::displayTier($user->ID)->label());
+        $active = Entitlements::activeFor($user->ID);
+        $lines = array_map(static function (object $row): string {
+            $days = Entitlements::daysLeft($row);
+            $left = sprintf($days <= Subscribers::ENDING_DAYS ? '<strong class="rl-badge">tinggal %d hari</strong>' : '%d hari lagi', $days);
+
+            return '<strong>' . esc_html(Entitlements::packageName($row)) . '</strong><br>sampai '
+                . esc_html(Time::show($row->ends_at, 'j M Y')) . ', ' . $left;
+        }, $active);
+
+        if ($active === []) {
+            $lines[] = esc_html(Tier::Free->label());
+        }
+
+        $ended = Entitlements::lastEndedFor($user->ID);
+        $continued = $ended !== null && array_any(
+            $active,
+            static fn (object $row): bool => $row->tier >= $ended->tier && in_array((int) $row->term_id, [0, (int) $ended->term_id], true),
+        );
+
+        if ($ended !== null && ! $continued) {
+            $lines[] = esc_html(Entitlements::packageName($ended) . ' berakhir ' . Time::show($ended->ends_at, 'j M Y'));
+        }
+
+        $html = implode('<br>', $lines);
 
         return Capability::ManageSettings->allowed()
             ? sprintf('%s<br><a href="%s">Atur akses</a>', $html, esc_url(Menu::url('rl-anggota', ['akses' => $user->ID])))
@@ -128,6 +165,11 @@ final class MembersTable extends WP_List_Table
         }
 
         return $html;
+    }
+
+    private function currentGroup(): ?SubscriberGroup
+    {
+        return SubscriberGroup::tryFrom(sanitize_key(wp_unslash($_GET['paket'] ?? '')));
     }
 
     private function currentStatus(): ?AccountStatus

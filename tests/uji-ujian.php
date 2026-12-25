@@ -9,7 +9,10 @@
  */
 
 use RuangLulus\Core\Access\Entitlements;
+use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Access\SubscriberGroup;
+use RuangLulus\Core\Access\Subscribers;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Database\Table;
@@ -239,6 +242,20 @@ $wpdb->insert(Table::Entitlements->name(), ['user_id' => $other, 'tier' => 1, 't
     'starts_at' => Time::now('-40 days'), 'ends_at' => Time::now('-10 days'), 'created_at' => Time::now('-40 days')]);
 $check('akses yang habis tidak aktif, tetapi diingatkan', Entitlements::activeFor($other) === [] && (int) Entitlements::lastEndedFor($other)->term_id === $parent
     && Entitlements::lastEndedFor($user) === null);
+$check('akun kembali ke Gratis begitu masa paket habis', MembershipAccess::tierFor($other, $parent) === Tier::Free && MembershipAccess::displayTier($other) === Tier::Free);
+$in = static fn (int $id): array => array_map(static fn (SubscriberGroup $group): bool => in_array($id, Subscribers::ids($group), true), SubscriberGroup::cases());
+$check('pelanggan dikelompokkan untuk admin', $in($user) === [true, false, false, false] && $in($other) === [false, false, false, true]);
+$ending = $student();
+Entitlements::grant($ending, Tier::Premium, $parent, 3, 'uji');
+$check('paket yang akan habis terpantau', $in($ending) === [true, false, true, false]);
+Entitlements::grant($ending, Tier::Premium, $parent, 60, 'uji');
+$check('paket yang diperpanjang tidak lagi ditandai akan habis', $in($ending) === [true, false, false, false]);
+Entitlements::grant($ending, Tier::Pro, 0, 90, 'uji');
+$check('siswa dengan dua paket dihitung sekali pada tingkat tertingginya', $in($ending) === [false, true, false, false]);
+Entitlements::grant($admin, Tier::Pro, 0, 3, 'uji');
+$check('akun tim tidak dihitung sebagai pelanggan', $in($admin) === [false, false, false, false]);
+$wpdb->delete(Table::Entitlements->name(), ['user_id' => $admin, 'origin' => 'uji']);
+wp_delete_user($ending);
 $check('soal Premium tidak dihitung di latihan gratis', array_sum(array_column(PracticeCatalog::groups($parent, $other), 'total')) === 16
     && array_sum(array_column(PracticeCatalog::groups($parent, $user), 'total')) === 17);
 AttemptService::finish($practice);
