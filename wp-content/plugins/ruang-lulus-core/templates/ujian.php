@@ -13,6 +13,7 @@ use RuangLulus\Core\Exams\AttemptService;
 use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Questions\Material;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
 use RuangLulus\Core\Questions\ShortAnswer;
@@ -55,6 +56,7 @@ $lastSection = 0;
                     data-subtes-soal="<?php echo esc_attr($sections[(int) $answer->section_term_id] ?? ''); ?>">
                     <?php $isShort = $question->type === ShortAnswer::TYPE; ?>
                     <legend>Soal <?php echo esc_html((string) ($index + 1)); ?> <span>dari <?php echo esc_html((string) count($items)); ?></span></legend>
+                    <p class="rl-materi-soal"><?php echo Material::html($question, (int) $answer->section_term_id, $sections[(int) $answer->section_term_id] ?? ''); ?></p>
                     <?php if ($question->origin !== '') : ?>
                         <p class="rl-asal"><?php echo esc_html($question->origin); ?></p>
                     <?php endif; ?>

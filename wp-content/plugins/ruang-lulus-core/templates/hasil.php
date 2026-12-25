@@ -9,6 +9,7 @@ use RuangLulus\Core\Exams\AttemptApi;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Knowledge\Recommendations;
+use RuangLulus\Core\Questions\Material;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
 use RuangLulus\Core\Questions\ShortAnswer;
@@ -20,6 +21,7 @@ defined('ABSPATH') || exit;
 
 $isPractice = $attempt->exam_id === null;
 $sections = $attempt->snapshot['sections'];
+$sectionNames = array_column($sections, 'name', 'term_id');
 $passed = 0;
 $graded = 0;
 $topics = [];
@@ -234,6 +236,7 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                     </em>
                 </summary>
                 <div class="rl-bahas-isi">
+                    <p class="rl-materi-soal"><?php echo Material::html($question, (int) $answer->section_term_id, $sectionNames[(int) $answer->section_term_id] ?? ''); ?></p>
                     <?php if ($question->origin !== '') : ?>
                         <p class="rl-asal"><?php echo esc_html($question->origin); ?></p>
                     <?php endif; ?>

@@ -12,6 +12,7 @@ use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Ads\AdSettings;
+use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Exams\FreePlan;
@@ -37,26 +38,51 @@ $packets = QuestionRepository::packets();
 $isComing = static fn (object $exam): bool => $exam->status === ExamStatus::Draft->value
     && (! $isTeam || ($exam->packet !== '' && ! in_array($exam->packet, $packets, true)));
 $count = static fn (Tier $tier): int => count(array_filter($exams, static fn (object $exam): bool => (int) $exam->min_tier > Tier::Free->value && (int) $exam->min_tier <= $tier->value));
+// Halaman Simulasi memuat beberapa ujian sekaligus, jadi jumlah dan nomor paketnya disebut bersama nama ujiannya.
+$examOf = static fn (object $exam): string => Catalog::examOf((int) $exam->term_id)->name ?? '';
+$isMixed = $termId === 0 || count(array_unique(array_map($examOf, $exams))) > 1;
+/** @return array<string, list<object>> Paket per nama ujian, atau satu kelompok tanpa nama bila ujiannya hanya satu. */
+$byExam = static function (array $items) use ($examOf, $isMixed): array {
+    $grouped = [];
+
+    foreach ($items as $exam) {
+        $grouped[$isMixed ? $examOf($exam) : ''][] = $exam;
+    }
+
+    return $grouped;
+};
+/** @return string Contoh: "9 paket soal", atau "1 paket CPNS dan 1 paket OSN SMA". */
+$amount = static function (Tier $tier) use ($exams, $byExam): string {
+    $included = $byExam(array_filter($exams, static fn (object $exam): bool => $tier === Tier::Free
+        ? (int) $exam->min_tier === Tier::Free->value
+        : (int) $exam->min_tier > Tier::Free->value && (int) $exam->min_tier <= $tier->value));
+
+    return ExamRepository::join(array_map(
+        static fn (string $name, array $items): string => count($items) . ' paket ' . ($name ?: 'soal'),
+        array_keys($included),
+        $included,
+    ));
+};
 $premiumTotal = $count(Tier::Premium);
 $proTotal = $count(Tier::Pro);
 $proOnly = $proTotal - $premiumTotal;
 $freeTotal = count($exams) - $proTotal;
 $lessonsOpen = (bool) Settings::get('lessons_open');
 $groups = array_filter([
-    [Tier::Free, 'Gratis', $freeTotal, 'Cukup daftar, tanpa bayar.', array_filter([
+    [Tier::Free, 'Gratis', 'Cukup daftar, tanpa bayar.', array_filter([
         'Simulasi lengkap dengan batas waktu',
         'Bisa dikerjakan ' . Settings::get('free_weekly_simulations') . ' kali dalam 7 hari',
         Settings::get('free_full_explanations') ? 'Nilai, kunci, dan pembahasan setiap soal' : 'Nilai dan kunci setiap soal',
         $lessonsOpen ? 'Semua materi terbuka penuh' : '',
     ])],
-    [Tier::Premium, 'Premium', $premiumTotal, 'Untuk satu ujian yang kamu pilih.', array_filter([
+    [Tier::Premium, 'Premium', 'Untuk satu ujian yang kamu pilih.', array_filter([
         'Soal di setiap paket berbeda, juga dari paket gratis',
         'Simulasi bisa diulang tanpa batas',
         $lessonsOpen ? '' : 'Semua materi ujian itu terbuka sampai selesai',
         'Pembahasan lengkap dan analisis materi terlemah',
         AdSettings::isOn() ? 'Bebas iklan' : '',
     ])],
-    [Tier::Pro, 'Pro', $proTotal, 'Untuk yang ingin latihan paling banyak atau menyiapkan lebih dari satu ujian.', [
+    [Tier::Pro, 'Pro', 'Untuk yang ingin latihan paling banyak atau menyiapkan lebih dari satu ujian.', [
         $proOnly > 0 && $premiumTotal > 0 ? "Semua paket Premium, ditambah {$proOnly} paket khusus Pro" : 'Semua paket Premium',
         'Semua manfaat Premium',
         'Berlaku untuk semua ujian di Ruang Lulus',
@@ -100,7 +126,7 @@ $groups = array_filter([
         </header>
     <?php endif; ?>
 
-    <?php foreach ($groups as [$tier, $title, $total, $text, $benefits]) : ?>
+    <?php foreach ($groups as [$tier, $title, $text, $benefits]) : ?>
         <?php $key = strtolower($tier->name); ?>
         <?php $packages = array_filter($exams, static fn (object $exam): bool => (int) $exam->min_tier === $tier->value); ?>
         <?php $coming = array_values(array_filter($packages, $isComing)); ?>
@@ -109,7 +135,7 @@ $groups = array_filter([
         <section class="rl-paket is-<?php echo esc_attr($key); ?>" aria-labelledby="rl-paket-<?php echo esc_attr($key); ?>">
             <header>
                 <h2 id="rl-paket-<?php echo esc_attr($key); ?>"><?php echo esc_html($title); ?></h2>
-                <p class="rl-paket-jumlah"><strong><?php echo esc_html("{$total} paket soal"); ?></strong> <span><?php echo esc_html(implode(' atau ', $prices)); ?></span></p>
+                <p class="rl-paket-jumlah"><strong><?php echo esc_html($amount($tier)); ?></strong> <span><?php echo esc_html(implode(' atau ', $prices)); ?></span></p>
                 <p><?php echo esc_html($text); ?></p>
                 <ul class="rl-paket-manfaat">
                     <?php foreach ($benefits as $benefit) : ?>
@@ -124,12 +150,12 @@ $groups = array_filter([
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
-            <?php if ($coming !== []) : ?>
+            <?php foreach ($byExam($coming) as $name => $items) : ?>
                 <div class="rl-paket-nanti">
-                    <h3><?php echo esc_html((ExamRepository::packageRange($coming) ?: count($coming) . ' paket') . ' segera hadir'); ?></h3>
+                    <h3><?php echo esc_html(trim("{$name} " . (ExamRepository::packageRange($items) ?: count($items) . ' paket')) . ' segera hadir'); ?></h3>
                     <p>Soalnya sedang ditulis dan diperiksa, lalu dibuka satu per satu.</p>
                 </div>
-            <?php endif; ?>
+            <?php endforeach; ?>
         </section>
     <?php endforeach; ?>
 

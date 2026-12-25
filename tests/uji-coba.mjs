@@ -75,7 +75,13 @@ const premium = await page.locator('.rl-paket.is-premium').innerText();
 const pro = await page.locator('.rl-paket.is-pro').innerText();
 assert.match(premium, /9 paket soal[\s\S]*Rp35\.000 per bulan/);
 assert.match(pro, /29 paket soal[\s\S]*Paket 11 sampai 30 segera hadir/);
-lulus('Premium dan Pro terpisah dengan jumlah paketnya');
+assert.equal(await page.locator('.rl-coba .rl-materi-soal').count(), 45);
+assert.equal(await page.locator('.rl-coba .rl-materi-soal b + small').count(), 45);
+lulus('Premium dan Pro terpisah dengan jumlah paketnya, dan setiap soal menyebut materinya');
+await page.goto(`${ALAMAT}/simulasi/`);
+assert.equal(await page.locator('.rl-paket.is-free .rl-paket-jumlah strong').innerText(), '1 paket CPNS');
+assert.match(await page.locator('.rl-paket.is-pro').innerText(), /29 paket CPNS[\s\S]*CPNS Paket 11 sampai 30 segera hadir/);
+lulus('halaman Simulasi menyebut nama ujian pada jumlah paket');
 
 await browser.close();
 assert.deepEqual(galat, []);

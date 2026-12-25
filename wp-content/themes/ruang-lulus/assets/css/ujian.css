@@ -116,6 +116,10 @@
 .rl-ujian-opsi.is-gambar { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .rl-ujian-isian { max-width: 420px; margin-top: 22px; }
 .rl-ujian-isian input { min-height: 60px; font-size: 20px; font-weight: 700; }
+.rl .rl-materi-soal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; font-size: 15px; }
+.rl .rl-bahas-isi .rl-materi-soal { margin: 0 0 10px; }
+.rl .rl-materi-soal:empty { display: none; }
+.rl-materi-soal small { padding: 3px 12px; border-radius: 99px; background: var(--rl-ungu-muda); font-size: 14px; font-weight: 600; }
 .rl .rl-asal { margin-top: 6px; font-size: 14px; color: var(--rl-redup); }
 .rl .rl-bahas-kunci { font-weight: 700; }
 .rl .rl-bahas-isian { display: flex; flex-wrap: wrap; gap: 12px 40px; margin-top: 16px; }

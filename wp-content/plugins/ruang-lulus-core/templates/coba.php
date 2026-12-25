@@ -12,6 +12,7 @@ use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Exams\QuickTry;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Questions\Material;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
 use RuangLulus\Core\Questions\ShortAnswer;
@@ -32,7 +33,7 @@ if ($sections === []) {
 $name = wp_specialchars_decode(get_term((int) $exam->term_id)->name);
 $counts = array_map(static fn (array $section): string => count($section['questions']) . " {$section['name']}", $sections);
 $items = array_merge(...array_map(
-    static fn (array $section): array => array_map(static fn (object $question): array => [$section['name'], $question], $section['questions']),
+    static fn (array $section): array => array_map(static fn (object $question): array => [$section, $question], $section['questions']),
     $sections,
 ));
 $total = count($items);
@@ -71,7 +72,8 @@ $minutes = QuickTry::minutes($exam, $total);
             <?php foreach ($items as $index => [$section, $question]) : ?>
                 <?php $isShort = $question->type === ShortAnswer::TYPE; ?>
                 <fieldset class="rl-ujian-soal" tabindex="-1" data-soal="<?php echo esc_attr($question->id); ?>"<?php echo $index === 0 ? '' : ' hidden'; ?>>
-                    <legend>Soal <?php echo esc_html((string) ($index + 1)); ?> <span><?php echo esc_html("dari {$total}, {$section}"); ?></span></legend>
+                    <legend>Soal <?php echo esc_html((string) ($index + 1)); ?> <span><?php echo esc_html("dari {$total}"); ?></span></legend>
+                    <p class="rl-materi-soal"><?php echo Material::html($question, $section['id'], $section['name']); ?></p>
                     <div class="rl-ujian-tanya"><?php echo wp_kses_post(QuestionHtml::display($question->body)); ?></div>
                     <?php echo QuestionImages::tag($question->image_id, 'Gambar untuk soal ' . ($index + 1), 'rl-ujian-gambar'); ?>
                     <?php echo View::render('coba-jawaban', compact('question', 'isShort')); ?>

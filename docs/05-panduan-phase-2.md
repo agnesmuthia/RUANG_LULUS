@@ -57,6 +57,7 @@ Soal terbit yang isinya diubah kembali ke antrean tinjauan. Selama ada soal yang
 CSV UTF-8, atau ZIP berisi satu CSV dan gambarnya. Contoh kosong bisa diunduh di halaman Impor Soal.
 
 - `kode` harus unik di semua paket.
+- `kategori` dan `topik` tampil di samping nama subtes pada setiap soal, misalnya **TWK** Nasionalisme atau **TIU** Numerik, Deret angka. Tulis `topik` persis seperti nama materi di kisi-kisi resmi.
 - `paket` boleh kosong. Soal tanpa paket hanya dipakai untuk latihan dan simulasi campuran.
 - Skor: isi 5 pada satu pilihan untuk soal benar atau salah, atau 1 sampai 5 pada setiap pilihan untuk soal berbobot seperti TKP.
 - Bila satu baris salah, tidak ada soal yang masuk.

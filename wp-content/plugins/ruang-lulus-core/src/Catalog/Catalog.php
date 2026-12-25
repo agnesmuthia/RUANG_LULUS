@@ -51,6 +51,14 @@ final class Catalog
         ));
     }
 
+    /** Ujian yang memuat kategori ini: TWK menghasilkan CPNS, OSN-K menghasilkan OSN SMA. */
+    public static function examOf(int $id): ?Category
+    {
+        $category = self::find($id);
+
+        return $category === null ? null : [...self::ancestorsOf($category), $category][1] ?? null;
+    }
+
     /** @return list<Category> Dari ruang utama sampai induk langsung. */
     public static function ancestorsOf(Category $category): array
     {

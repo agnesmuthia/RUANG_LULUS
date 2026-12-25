@@ -24,6 +24,7 @@ use RuangLulus\Core\Learning\StudentStats;
 use RuangLulus\Core\Questions\Level;
 use RuangLulus\Core\Questions\QuestionCsv;
 use RuangLulus\Core\Questions\QuestionHtml;
+use RuangLulus\Core\Questions\Material;
 use RuangLulus\Core\Questions\QuestionImporter;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Questions\QuestionStatus;
@@ -204,6 +205,12 @@ $check('kuota harian diperiksa server', FreePlan::practiceLeft($other, Tier::Fre
 update_option(Settings::OPTION, $settings);
 $groups = PracticeCatalog::groups($parent);
 $check('daftar latihan hanya berisi soal terbit', array_sum(array_column($groups, 'total')) === 17);
+
+$sample = (object) ['term_id' => $single, 'topic' => 'Deret angka'];
+$check('materi soal ditulis tanpa pengulangan', Material::label($sample, $single) === 'Deret angka'
+    && Material::label($sample, $parent) === get_term($single)->name . ', Deret angka'
+    && Material::label((object) ['term_id' => $single, 'topic' => 'Kelompok: ' . get_term($single)->name], $parent) === 'Kelompok: ' . get_term($single)->name
+    && Material::label((object) ['term_id' => $single, 'topic' => ''], $parent) === get_term($single)->name);
 
 WP_CLI::log('Paket');
 $paid = QuestionRepository::idByCode('UJI-A-2');

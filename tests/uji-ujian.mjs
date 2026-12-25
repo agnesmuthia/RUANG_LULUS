@@ -183,6 +183,7 @@ const soal = () => siswa.locator('.rl-ujian-soal:visible');
 const pilih = (teks) => soal().locator('label', { hasText: new RegExp(`${teks}\\s*$`) }).click();
 const tersimpan = () => siswa.waitForResponse((r) => r.url().includes('/jawaban') && r.ok());
 await potret(siswa, 'hp-ujian', false);
+assert.match(await soal().locator('.rl-materi-soal').innerText(), /^TWK/);
 let simpan = tersimpan();
 await pilih('Tepat');
 await pilih('Masih ragu-ragu');
