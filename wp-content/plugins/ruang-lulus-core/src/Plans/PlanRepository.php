@@ -45,6 +45,21 @@ final class PlanRepository
         ]);
     }
 
+    /** Hanya mengganti harga yang masih sama dengan bawaan lama dan tanpa harga diskon. */
+    public static function replaceDefaultPrice(string $slug, int $from, int $to): void
+    {
+        global $wpdb;
+
+        $wpdb->query($wpdb->prepare(
+            'UPDATE %i SET price = %d, updated_at = %s WHERE slug = %s AND price = %d AND sale_price IS NULL',
+            Table::Plans->name(),
+            $to,
+            Time::now(),
+            $slug,
+            $from,
+        ));
+    }
+
     public static function update(int $id, int $price, ?int $salePrice, bool $isActive): void
     {
         global $wpdb;

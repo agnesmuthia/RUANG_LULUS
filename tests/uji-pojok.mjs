@@ -171,8 +171,8 @@ await admin.getByText('Harga disimpan.').waitFor();
 if (GAMBAR) await admin.screenshot({ path: `${GAMBAR}/pojok-harga.png` });
 await tamu.goto(`${ALAMAT}/`);
 const premium = (await tamu.locator('#paket .is-premium').textContent()).replace(/\s+/g, ' ');
-assert.match(premium, /Rp40\.000 Rp30\.000 per bulan Rp350\.000 per tahun/);
-assert.match(await tamu.locator('#paket .is-pro').textContent(), /Rp59\.000/);
+assert.match(premium, /Rp40\.000 Rp30\.000 per bulan Rp99\.000 per tahun/);
+assert.match(await tamu.locator('#paket .is-pro').textContent(), /Rp59\.000[\s\S]*Rp149\.000/);
 lulus('harga diubah di wp-admin dan tampil di beranda');
 
 for (const lebar of [320, 390, 1240, 1280]) {

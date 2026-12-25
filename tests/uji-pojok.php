@@ -8,12 +8,15 @@
 
 use RuangLulus\Core\Account\AccountCleanup;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
+use RuangLulus\Core\Contact\MessageKind;
+use RuangLulus\Core\Contact\MessageRepository;
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\ArticleSeeder;
 use RuangLulus\Core\Knowledge\Recommendations;
-use RuangLulus\Core\Contact\MessageKind;
-use RuangLulus\Core\Contact\MessageRepository;
+use RuangLulus\Core\Plans\Plan;
+use RuangLulus\Core\Plans\PlanRepository;
+use RuangLulus\Core\Plans\PlanSeeder;
 use RuangLulus\Core\Support\Time;
 
 if (wp_get_environment_type() === 'production' && getenv('RL_UJI') !== 'ya') {
@@ -61,6 +64,20 @@ $found = static fn (array $scores, int $exam): array => array_column(Recommendat
 $check('materi terlemah tampil lebih dulu, tulisan umum terakhir', $found([$numerik => 0.9, $pancasila => 0.2], $cpns) === [$weak, $strong, $general]);
 $check('urutan mengikuti nilai', $found([$numerik => 0.1, $pancasila => 0.2], $cpns) === [$strong, $weak, $general]);
 $check('draf dan ujian lain tidak ikut tampil', $found([$pancasila => 0.0], $cpns) === [$weak, $general]);
+
+WP_CLI::log('Harga langganan');
+$prices = static fn (): array => array_map(static fn (Plan $plan): int => $plan->price, PlanRepository::all());
+$original = $wpdb->get_results($wpdb->prepare('SELECT id, price, sale_price FROM %i', Table::Plans->name()), ARRAY_A);
+$check('harga awal bulanan dan tahunan', $prices() === [35_000, 99_000, 59_000, 149_000]);
+$wpdb->update(Table::Plans->name(), ['price' => 350_000], ['slug' => 'premium-tahunan']);
+$wpdb->update(Table::Plans->name(), ['price' => 500_000], ['slug' => 'pro-tahunan']);
+update_option('rl_seeded_plans', 1);
+PlanSeeder::run();
+$check('harga bawaan lama diganti, harga pilihan pengelola tetap', $prices() === [35_000, 99_000, 59_000, 500_000]);
+
+foreach ($original as $row) {
+    $wpdb->update(Table::Plans->name(), ['price' => $row['price'], 'sale_price' => $row['sale_price']], ['id' => $row['id']]);
+}
 
 WP_CLI::log('Pesan masuk');
 $email = 'minta-uji@example.com';
