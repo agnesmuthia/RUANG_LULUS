@@ -73,7 +73,7 @@ final class AccountForms
     /** Halaman tujuan setelah masuk. Alamat di luar daftar ini diabaikan. */
     private static function destination(string $page): string
     {
-        return in_array($page, ['profil', 'simulasi', 'e-book-saya'], true) ? $page : 'dasbor';
+        return in_array($page, ['simulasi', ...array_diff(Pages::MEMBER_PAGES, ['ujian', 'hasil', 'langganan'])], true) ? $page : 'dasbor';
     }
 
     private static function signUp(): void

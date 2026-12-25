@@ -9,12 +9,14 @@ use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
+use RuangLulus\Core\Learning\Bookmarks;
 use RuangLulus\Core\Learning\StudentStats;
 use RuangLulus\Core\Contact\MessageKind;
 use RuangLulus\Core\Contact\MessageRepository;
 use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Payments\OrderStatus;
 use RuangLulus\Core\Plans\Plan;
+use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Store\Library;
 use RuangLulus\Core\Support\Time;
 
@@ -65,7 +67,7 @@ final class PrivacyTools
                     ['name' => 'Target ujian', 'value' => implode(', ', $targets)],
                     ['name' => 'Target harian', 'value' => Profile::dailyGoal($user->ID) . ' soal'],
                 ],
-            ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::orders($user->ID), ...self::ebooks($user->ID), ...self::messages($email)],
+            ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::orders($user->ID), ...self::ebooks($user->ID), ...self::bookmarks($user->ID), ...self::messages($email)],
             'done' => true,
         ];
     }
@@ -130,6 +132,19 @@ final class PrivacyTools
                 ['name' => 'Didapat', 'value' => Time::show($item->created_at, 'j F Y')],
             ],
         ], Library::ownedBy($userId));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function bookmarks(int $userId): array
+    {
+        $ids = Bookmarks::ids($userId);
+
+        return $ids === [] ? [] : [[
+            'group_id' => 'ruang-lulus-tersimpan',
+            'group_label' => 'Soal tersimpan',
+            'item_id' => "tersimpan-{$userId}",
+            'data' => [['name' => 'Kode soal', 'value' => implode(', ', array_column(QuestionRepository::findMany($ids), 'code'))]],
+        ]];
     }
 
     /** @return list<array<string, mixed>> Pesan bisa dikirim tanpa akun, jadi dicari lewat emailnya. */

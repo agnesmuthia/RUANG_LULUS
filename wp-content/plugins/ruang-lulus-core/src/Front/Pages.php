@@ -12,10 +12,10 @@ final class Pages
     private const string OPTION = 'rl_pages';
 
     /** Halaman pribadi atau berisi formulir: tidak boleh disimpan cache dan tidak diindeks Google. */
-    public const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil', 'kontak', 'langganan', 'e-book-saya'];
+    public const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil', 'kontak', 'langganan', 'e-book-saya', 'perkembangan', 'jalur-belajar', 'soal-tersimpan', 'laporan-belajar'];
 
     /** Halaman yang hanya bisa dibuka setelah masuk. */
-    public const array MEMBER_PAGES = ['dasbor', 'profil', 'ujian', 'hasil', 'langganan', 'e-book-saya'];
+    public const array MEMBER_PAGES = ['dasbor', 'profil', 'ujian', 'hasil', 'langganan', 'e-book-saya', 'perkembangan', 'jalur-belajar', 'soal-tersimpan', 'laporan-belajar'];
 
     private const array DEFINITIONS = [
         // Daftar ruang dan hasil pencarian ditampilkan tema lewat page-ruang.php.
@@ -31,6 +31,10 @@ final class Pages
         'langganan' => ['Langganan', '[rl_langganan]', 'publish'],
         'e-book-saya' => ['E-book Saya', '[rl_ebook_saya]', 'publish'],
         'dasbor' => ['Dasbor', '[rl_dasbor]', 'publish'],
+        'perkembangan' => ['Perkembangan belajar', '[rl_perkembangan]', 'publish'],
+        'jalur-belajar' => ['Jalur belajar', '[rl_jalur]', 'publish'],
+        'soal-tersimpan' => ['Soal tersimpan', '[rl_tersimpan]', 'publish'],
+        'laporan-belajar' => ['Laporan belajar', '[rl_laporan]', 'publish'],
         'profil' => ['Profil', '[rl_profil]', 'publish'],
         // Panduan SKD CPNS. Isinya dibuat src/Guide/CivilGuide.php.
         'contoh-soal-twk-cpns' => ['Contoh Soal TWK CPNS 2026 dan Pembahasan', '[rl_contoh_soal bidang="twk"]', 'publish'],

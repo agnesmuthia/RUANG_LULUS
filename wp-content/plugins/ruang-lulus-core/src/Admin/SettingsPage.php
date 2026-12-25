@@ -52,6 +52,13 @@ final class SettingsPage
                         'Isi 0 bila simulasi hanya untuk Premium dan Pro.',
                         ['min' => 0, 'max' => 100],
                     );
+                    self::row(
+                        'free_bookmarks',
+                        'Soal tersimpan untuk akun gratis',
+                        'number',
+                        'Premium dan Pro bisa menyimpan tanpa batas.',
+                        ['min' => 0, 'max' => 1000],
+                    );
                     ?>
                     <tr>
                         <th scope="row">Pembahasan untuk akun gratis</th>

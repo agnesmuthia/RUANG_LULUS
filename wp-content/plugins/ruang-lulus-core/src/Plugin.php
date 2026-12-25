@@ -29,6 +29,7 @@ use RuangLulus\Core\Exams\AttemptCron;
 use RuangLulus\Core\Exams\ExamSeeder;
 use RuangLulus\Core\Exams\QuickTryApi;
 use RuangLulus\Core\Front\ExamForms;
+use RuangLulus\Core\Front\LearningPages;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\RootFiles;
 use RuangLulus\Core\Front\Seo;
@@ -39,6 +40,7 @@ use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\ArticleSeeder;
 use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Knowledge\LessonAccess;
+use RuangLulus\Core\Learning\ReportMail;
 use RuangLulus\Core\Contact\ContactForm;
 use RuangLulus\Core\Payments\CheckoutForms;
 use RuangLulus\Core\Plans\PlanSeeder;
@@ -66,6 +68,8 @@ final class Plugin
         Shortcodes::register();
         CivilGuide::register();
         ExamForms::register();
+        LearningPages::register();
+        ReportMail::register();
         ContactForm::register();
         CheckoutForms::register();
         EbookType::register();
@@ -111,6 +115,7 @@ final class Plugin
     {
         AccountCleanup::unschedule();
         AttemptCron::unschedule();
+        ReportMail::unschedule();
         DailyRun::unschedule();
         flush_rewrite_rules();
         // Data tidak dihapus. Menonaktifkan plugin tidak boleh menghilangkan data siswa.
@@ -130,6 +135,7 @@ final class Plugin
         JobLessons::organize();
         AccountCleanup::schedule();
         AttemptCron::schedule();
+        ReportMail::schedule();
         DailyRun::schedule();
     }
 }

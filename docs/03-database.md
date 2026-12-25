@@ -22,6 +22,7 @@ Tabel dibuat otomatis saat plugin diaktifkan. Definisinya di `wp-content/plugins
 | `wp_rl_orders` | Pesanan langganan dan e-book, voucher, jumlah bayar, dan statusnya | Versi 0.9.0 |
 | `wp_rl_library` | E-book milik setiap akun | Versi 0.10.0 |
 | `wp_rl_vouchers` | Voucher diskon | Versi 0.10.0 |
+| `wp_rl_bookmarks` | Soal yang disimpan member | Versi 0.11.0 |
 
 Materi memakai jenis konten WordPress `rl_ilmu`. Harga langganan ada di tabel `plans`. Kategori ujian memakai taksonomi WordPress `rl_kategori`. Akun siswa memakai tabel pengguna WordPress. Kolom `packet` pada soal dan simulasi menghubungkan soal dengan paketnya.
 

@@ -25,6 +25,7 @@ final class Settings
         'source_review_days' => 30,
         'free_daily_questions' => 20,
         'free_weekly_simulations' => 1,
+        'free_bookmarks' => 10,
         // Dibuka penuh selama paket berbayar belum dijual.
         'free_full_explanations' => 1,
         // Semua materi gratis. Tanda member di dalam materi baru berlaku bila ini dimatikan.
@@ -34,7 +35,7 @@ final class Settings
         'google_verification' => '',
     ];
 
-    /** @return array{min_age: int, contact_email: string, request_email: string, instagram: string, operator_name: string, announcement: string, source_review_days: int, free_daily_questions: int, free_weekly_simulations: int, free_full_explanations: int, lessons_open: int, skb_members: int, google_verification: string} */
+    /** @return array{min_age: int, contact_email: string, request_email: string, instagram: string, operator_name: string, announcement: string, source_review_days: int, free_daily_questions: int, free_weekly_simulations: int, free_bookmarks: int, free_full_explanations: int, lessons_open: int, skb_members: int, google_verification: string} */
     public static function all(): array
     {
         return array_merge(self::DEFAULTS, (array) get_option(self::OPTION, []));
@@ -64,6 +65,7 @@ final class Settings
             'source_review_days' => max(1, min(365, absint($input['source_review_days'] ?? 30))),
             'free_daily_questions' => min(1000, absint($input['free_daily_questions'] ?? 20)),
             'free_weekly_simulations' => min(100, absint($input['free_weekly_simulations'] ?? 1)),
+            'free_bookmarks' => min(1000, absint($input['free_bookmarks'] ?? 10)),
             'free_full_explanations' => empty($input['free_full_explanations']) ? 0 : 1,
             'lessons_open' => empty($input['lessons_open']) ? 0 : 1,
             'skb_members' => empty($input['skb_members']) ? 0 : 1,

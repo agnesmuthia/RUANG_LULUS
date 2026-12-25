@@ -119,7 +119,8 @@ final class AttemptService
                 throw new ExamError('Soal SKB dikerjakan lewat paket simulasi di halaman mata pelajarannya.');
             }
 
-            $running = AttemptRepository::runningId($userId, null, $termId);
+            $kind = $level->value ?? '';
+            $running = AttemptRepository::runningId($userId, null, $termId, $kind);
 
             if ($running > 0) {
                 return $running;
@@ -156,11 +157,59 @@ final class AttemptService
             return self::create([
                 'user_id' => $userId,
                 'term_id' => $termId,
+                'kind' => $kind,
                 'snapshot' => wp_json_encode([
                     'title' => "Latihan {$category->name}",
                     'sections' => [['term_id' => $termId, 'name' => $category->name, 'count' => count($ids), 'passing' => null]],
                 ]),
             ], array_fill_keys($ids, $termId), true);
+        });
+    }
+
+    /**
+     * Latihan dari kumpulan soal yang sudah dipilih, misalnya tes awal atau soal tersimpan.
+     *
+     * @param callable(int): list<int> $choose Menerima jumlah soal paling banyak, mengembalikan ID soal yang boleh dibuka siswa ini.
+     */
+    public static function startSet(int $userId, StudyKind $kind, int $termId, int $size, callable $choose): int
+    {
+        return self::locked($userId, static function () use ($userId, $kind, $termId, $size, $choose): int {
+            $running = AttemptRepository::runningId($userId, null, $termId, $kind->value);
+
+            if ($running > 0) {
+                return $running;
+            }
+
+            $category = Catalog::find($termId) ?? throw new ExamError('Ujian ini tidak ditemukan.');
+            $left = FreePlan::practiceLeft($userId, MembershipAccess::tierFor($userId, $termId));
+
+            if ($left === 0) {
+                throw new ExamError('Kuota latihan gratis hari ini sudah habis. Kuota baru tersedia besok.');
+            }
+
+            $ids = $choose(min($size, $left ?? $size));
+            $ids !== [] || throw new ExamError('Belum ada soal yang cocok untuk sesi ini.');
+            $groups = [];
+
+            foreach (QuestionRepository::findMany($ids) as $question) {
+                $subtest = Catalog::subtestOf((int) $question->term_id)->id ?? $termId;
+                $groups[$subtest][] = (int) $question->id;
+            }
+
+            $picked = [];
+            $sections = [];
+
+            foreach ($groups as $subtest => $members) {
+                $picked += array_fill_keys($members, $subtest);
+                $sections[] = ['term_id' => $subtest, 'name' => Catalog::find($subtest)->name ?? $category->name, 'count' => count($members), 'passing' => null];
+            }
+
+            return self::create([
+                'user_id' => $userId,
+                'term_id' => $termId,
+                'kind' => $kind->value,
+                'snapshot' => wp_json_encode(['title' => "{$kind->label()} {$category->name}", 'sections' => $sections]),
+            ], $picked, true);
         });
     }
 

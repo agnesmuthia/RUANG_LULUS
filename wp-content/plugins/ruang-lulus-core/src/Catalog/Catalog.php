@@ -59,6 +59,14 @@ final class Catalog
         return $category === null ? null : [...self::ancestorsOf($category), $category][1] ?? null;
     }
 
+    /** Subtes yang memuat kategori ini, misalnya TWK untuk Pancasila. Null bila kategorinya ujian atau ruang. */
+    public static function subtestOf(int $id): ?Category
+    {
+        $category = self::find($id);
+
+        return $category === null ? null : [...self::ancestorsOf($category), $category][2] ?? null;
+    }
+
     /** @return list<Category> Dari ruang utama sampai induk langsung. */
     public static function ancestorsOf(Category $category): array
     {

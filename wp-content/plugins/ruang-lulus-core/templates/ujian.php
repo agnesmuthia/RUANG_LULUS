@@ -13,6 +13,7 @@ use RuangLulus\Core\Exams\AttemptService;
 use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Learning\Bookmarks;
 use RuangLulus\Core\Questions\Material;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
@@ -26,6 +27,7 @@ $isPractice = $attempt->exam_id === null;
 $sections = array_column($attempt->snapshot['sections'], 'name', 'term_id');
 $seconds = AttemptService::secondsLeft($attempt);
 $lastSection = 0;
+$saved = Bookmarks::ids((int) $attempt->user_id);
 ?>
 <form class="rl-ujian" method="post" action="<?php echo esc_url(ExamForms::url('hasil', (int) $attempt->id)); ?>" data-rl-ujian>
     <?php View::action('selesai'); ?>
@@ -81,6 +83,7 @@ $lastSection = 0;
                         <?php endforeach; ?>
                     </div>
                     <?php endif; ?>
+                    <?php echo View::render('simpan-soal', ['questionId' => $id, 'isSaved' => in_array($id, $saved, true)]); ?>
                     <?php if ($isPractice) : ?>
                         <button type="button" class="rl-btn" data-periksa<?php echo $isAnswered ? ' hidden' : ' disabled'; ?>>Periksa jawaban</button>
                         <div class="rl-ujian-bahas" data-bahas aria-live="polite"

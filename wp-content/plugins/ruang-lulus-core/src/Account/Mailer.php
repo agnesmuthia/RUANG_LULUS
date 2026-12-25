@@ -106,6 +106,24 @@ final class Mailer
             TEXT);
     }
 
+    public static function weeklyReport(WP_User $user, string $period, string $summary, string $advice): bool
+    {
+        $link = Pages::url('laporan-belajar');
+        $advice = $advice === '' ? '' : "\n\n{$advice}";
+
+        return self::send($user->user_email, 'Laporan belajarmu pekan lalu', <<<TEXT
+            Halo {$user->display_name},
+
+            Ini ringkasan belajarmu untuk {$period}.
+
+            {$summary}{$advice}
+
+            Laporan lengkapnya, dan tombol untuk berhenti menerima email ini, ada di sini:
+
+            {$link}
+            TEXT);
+    }
+
     public static function paymentRejected(WP_User $user, string $code, string $note, string $link): bool
     {
         $reason = $note !== '' ? "\n\nCatatan: {$note}" : '';

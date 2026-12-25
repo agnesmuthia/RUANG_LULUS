@@ -56,7 +56,7 @@ final class AttemptApi
      * Pembahasan satu soal. Hanya dipanggil setelah jawabannya terkunci.
      *
      * @param object $answer Baris jawaban siswa.
-     * @return array{skor: array<int, int>, terbaik: int, dijawab: int|null, benar: bool, berbobot: bool, isian: string, kunci: string, pembahasan: string, tautan: string, sumber: string, lapor: string}
+     * @return array{skor: array<int, int>, terbaik: int, dijawab: int|null, benar: bool, berbobot: bool, isian: string|null, kunci: string, pembahasan: string, tautan: string, sumber: string, lapor: string}
      */
     public static function feedback(object $question, object $answer): array
     {

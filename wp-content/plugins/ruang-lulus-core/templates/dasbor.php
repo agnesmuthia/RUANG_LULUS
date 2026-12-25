@@ -50,6 +50,8 @@ $accessName = static fn (object $row): string => (int) $row->term_id === 0 ? 'se
         </nav>
     </header>
 
+    <?php echo View::render('menu-belajar', ['active' => 'dasbor']); ?>
+
     <?php if ($announcement !== '') : ?>
         <p class="rl-pesan"><?php echo esc_html($announcement); ?></p>
     <?php endif; ?>
@@ -122,6 +124,9 @@ $accessName = static fn (object $row): string => (int) $row->term_id === 0 ? 'se
                 </dl>
             <?php else : ?>
                 <p>Belum ada soal yang kamu kerjakan. Jumlah soal dan persentase benar akan muncul setelah latihan pertamamu.</p>
+            <?php endif; ?>
+            <?php if ($totals['answered'] > 0) : ?>
+                <a class="rl-tautan" href="<?php echo esc_url(Pages::url('perkembangan')); ?>">Lihat per subtes</a>
             <?php endif; ?>
         </section>
 

@@ -42,6 +42,8 @@ $contract = static function (Tier $tier) use ($packets): array {
 
     return $count === 0 ? [] : [["{$count} paket PPPK", true]];
 };
+// Tryout Pro disebut tersedia hanya bila jadwalnya memang ada.
+$hasProTryout = array_any($packets, static fn (object $exam): bool => (int) $exam->min_tier === Tier::Pro->value && $exam->starts_at !== null);
 $hasLessons = Lessons::exist();
 $lessonsOpen = (bool) Settings::get('lessons_open');
 // Isi SKB yang sudah ditulis baru jabatan guru, jadi disebut apa adanya.
@@ -61,6 +63,7 @@ $plans = [
         [$lessonsOpen ? ($memberFields === [] ? 'Semua materi, terbuka penuh' : 'Semua materi terbuka penuh, kecuali SKB CPNS') : 'Bagian awal setiap materi', $hasLessons],
         ['Latihan ' . Settings::get('free_daily_questions') . ' soal per hari', true],
         ['Simulasi ' . Settings::get('free_weekly_simulations') . ' kali per 7 hari', true],
+        ...(Settings::get('free_bookmarks') > 0 ? [['Simpan ' . Settings::get('free_bookmarks') . ' soal untuk dipelajari lagi', true]] : []),
         [$showsExplanations ? 'Kunci dan pembahasan' : 'Kunci dan skor', true],
     ]],
     [Tier::Premium, 'Premium', 'Untuk fokus pada satu ujian yang kamu pilih.', [
@@ -72,7 +75,9 @@ $plans = [
         ['Latihan tanpa batas harian di semua tingkat kesulitan', true],
         ...($jobSubjects === [] ? [] : [['Paket soal SKB guru: ' . ExamRepository::join($jobSubjects), true]]),
         ['Simulasi bisa diulang tanpa batas mingguan', true],
-        ['Pembahasan lengkap dan analisis materi terlemah', true],
+        ['Pembahasan lengkap dan penguasaan setiap materi', true],
+        ['Latihan ulang khusus soal yang belum tepat', true],
+        ['Simpan soal tanpa batas', true],
         ...$ebookBenefit(Tier::Premium),
         ...(AdSettings::isOn() ? [['Bebas iklan', true]] : []),
     ]],
@@ -81,9 +86,9 @@ $plans = [
         ...$civil(Tier::Pro),
         ...$ebookBenefit(Tier::Pro),
         ['Berlaku untuk semua ujian, dari CPNS sampai OSN', true],
-        ['Jalur belajar pribadi', false],
-        ['Tryout khusus Pro', false],
-        ['Laporan belajar berkala', false],
+        ['Jalur belajar pribadi dari tes awal sampai evaluasi', true],
+        ['Laporan belajar setiap pekan', true],
+        ['Tryout terjadwal khusus Pro', $hasProTryout],
     ]],
 ];
 ?>

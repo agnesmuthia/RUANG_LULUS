@@ -8,15 +8,17 @@ use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Exams\AttemptApi;
 use RuangLulus\Core\Exams\JobExams;
+use RuangLulus\Core\Exams\StudyKind;
+use RuangLulus\Core\Front\LearningPages;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Knowledge\Recommendations;
+use RuangLulus\Core\Learning\Bookmarks;
+use RuangLulus\Core\Learning\LearningPath;
 use RuangLulus\Core\Payments\Checkout;
 use RuangLulus\Core\Payments\PaymentSettings;
-use RuangLulus\Core\Questions\Material;
+use RuangLulus\Core\Questions\Level;
 use RuangLulus\Core\Questions\QuestionHtml;
-use RuangLulus\Core\Questions\QuestionImages;
-use RuangLulus\Core\Questions\ShortAnswer;
 use RuangLulus\Core\Support\Time;
 
 defined('ABSPATH') || exit;
@@ -68,6 +70,10 @@ $minutes = $attempt->deadline_at === null ? null : array_map(
     static fn (string $end): int => max(1, (int) round((strtotime($end) - strtotime($attempt->started_at)) / MINUTE_IN_SECONDS)),
     [min($attempt->submitted_at, $attempt->deadline_at), $attempt->deadline_at],
 );
+$saved = Bookmarks::ids((int) $attempt->user_id);
+$kind = StudyKind::tryFrom($attempt->kind);
+$level = Level::tryFrom($attempt->kind);
+$exam = Catalog::examOf((int) $attempt->term_id);
 $number = static fn (string|int|float|null $value): string => number_format_i18n((float) $value);
 ?>
 <div class="rl-rapor">
@@ -94,6 +100,7 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                     <?php
                     $percent = $attempt->max_score > 0 ? $attempt->score / $attempt->max_score * 100 : 0;
                     echo esc_html(match (true) {
+                        $kind === StudyKind::Pretest => 'Titik mulaimu sudah ketemu. Materi fokusnya menunggu di jalur belajarmu.',
                         $percent >= 80 => 'Materi ini sudah kuat. Coba tingkat berikutnya atau pindah ke materi lain.',
                         $percent >= 50 => 'Sudah lebih dari separuh. Baca pembahasan yang belum tepat, lalu ulangi sekali lagi.',
                         default => 'Tidak apa-apa, ini gunanya latihan. Baca pembahasannya dulu, lalu coba lagi pelan-pelan.',
@@ -245,59 +252,34 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                         ?>
                     </em>
                 </summary>
-                <div class="rl-bahas-isi">
-                    <p class="rl-materi-soal"><?php echo Material::html($question, (int) $answer->section_term_id, $sectionNames[(int) $answer->section_term_id] ?? ''); ?></p>
-                    <?php if ($question->origin !== '') : ?>
-                        <p class="rl-asal"><?php echo esc_html($question->origin); ?></p>
-                    <?php endif; ?>
-                    <div><?php echo wp_kses_post(QuestionHtml::display($question->body)); ?></div>
-                    <?php echo QuestionImages::tag($question->image_id, 'Gambar soal', 'rl-ujian-gambar'); ?>
-                    <?php if ($question->type === ShortAnswer::TYPE) : ?>
-                        <dl class="rl-bahas-isian">
-                            <div><dt>Jawabanmu</dt><dd><?php echo esc_html($feedback['isian'] !== '' ? $feedback['isian'] : 'Kosong'); ?></dd></div>
-                            <div><dt>Kunci</dt><dd><?php echo esc_html($feedback['kunci']); ?></dd></div>
-                        </dl>
-                    <?php else : ?>
-                    <ol class="rl-bahas-opsi">
-                        <?php foreach ($question->options as $option) : ?>
-                            <?php
-                            $isKey = $feedback['skor'][(int) $option->id] === $feedback['terbaik'];
-                            $isChosen = $chosen === (int) $option->id;
-                            $notes = array_filter([
-                                $isChosen ? 'Jawabanmu' : '',
-                                $isKey ? ($feedback['berbobot'] ? 'Skor tertinggi' : 'Kunci') : '',
-                                $feedback['berbobot'] ? "Skor {$option->weight}" : '',
-                            ]);
-                            ?>
-                            <li class="<?php echo esc_attr(trim(($isKey ? 'is-kunci' : '') . ($isChosen ? ' is-dipilih' : ''))); ?>">
-                                <?php echo wp_kses_post(QuestionHtml::display($option->body)); ?>
-                                <?php echo QuestionImages::tag($option->image_id, 'Gambar pilihan'); ?>
-                                <?php echo $notes !== [] ? '<small>' . esc_html(implode(' · ', $notes)) . '</small>' : ''; ?>
-                            </li>
-                        <?php endforeach; ?>
-                    </ol>
-                    <?php endif; ?>
-                    <?php if ($isFull && $feedback['pembahasan'] !== '') : ?>
-                        <div class="rl-bahas-urai"><?php echo wp_kses_post($feedback['pembahasan']); ?></div>
-                        <?php if ($feedback['sumber'] !== '') : ?>
-                            <p class="rl-bahas-sumber">Sumber:
-                                <?php if ($feedback['tautan'] !== '') : ?>
-                                    <a href="<?php echo esc_url($feedback['tautan']); ?>" target="_blank" rel="noopener"><?php echo esc_html($feedback['sumber']); ?></a>
-                                <?php else : ?>
-                                    <?php echo esc_html($feedback['sumber']); ?>
-                                <?php endif; ?>
-                            </p>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                    <p class="rl-bahas-lapor"><a href="<?php echo esc_url($feedback['lapor']); ?>" target="_blank" rel="noopener">Laporkan soal ini</a></p>
-                </div>
+                <?php echo View::render('pembahasan-soal', compact('question', 'feedback', 'chosen', 'isFull') + [
+                    'sectionId' => (int) $answer->section_term_id,
+                    'sectionName' => $sectionNames[(int) $answer->section_term_id] ?? '',
+                    'isOpen' => true,
+                    'isSaved' => in_array((int) $question->id, $saved, true),
+                ]); ?>
             </details>
         <?php endforeach; ?>
     </section>
 
     <p class="rl-rapor-aksi">
         <?php if ($isPractice) : ?>
-            <button class="rl-btn" form="rl-lagi">Sepuluh soal lagi</button>
+            <?php if ($kind === null) : ?>
+                <button class="rl-btn" form="rl-lagi">Sepuluh soal lagi</button>
+            <?php else : ?>
+                <a class="rl-btn" href="<?php echo esc_url(LearningPages::url(match ($kind) {
+                    StudyKind::Pretest => 'jalur-belajar',
+                    StudyKind::Saved => 'soal-tersimpan',
+                    StudyKind::Mistakes => 'perkembangan',
+                }, $exam)); ?>"><?php echo esc_html(match ($kind) {
+                    StudyKind::Pretest => 'Lihat materi fokusmu',
+                    StudyKind::Saved => 'Kembali ke soal tersimpan',
+                    StudyKind::Mistakes => 'Lihat perkembanganmu',
+                }); ?></a>
+            <?php endif; ?>
+            <?php if ($level !== null && $exam !== null && LearningPath::isOpen((int) $attempt->user_id, $exam->id)) : ?>
+                <a class="rl-btn garis" href="<?php echo esc_url(LearningPages::url('jalur-belajar', $exam)); ?>">Ke jalur belajar</a>
+            <?php endif; ?>
         <?php else : ?>
             <?php $job = in_array((int) $attempt->term_id, JobExams::termIds(), true) ? Catalog::find((int) $attempt->term_id) : null; ?>
             <?php if ($job !== null) : ?>
@@ -308,10 +290,11 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
         <?php endif; ?>
         <a class="rl-btn garis" href="<?php echo esc_url(Pages::url('dasbor')); ?>">Ke dasbor</a>
     </p>
-    <?php if ($isPractice) : ?>
+    <?php if ($isPractice && $kind === null) : ?>
         <form id="rl-lagi" method="post" action="<?php echo esc_url(Pages::url('simulasi')); ?>">
             <?php View::action('mulai_latihan'); ?>
             <input type="hidden" name="materi" value="<?php echo esc_attr($attempt->term_id); ?>">
+            <input type="hidden" name="level" value="<?php echo esc_attr($attempt->kind); ?>">
         </form>
     <?php endif; ?>
 </div>

@@ -26,13 +26,14 @@ final class AttemptRepository
         return $attempt;
     }
 
-    public static function runningId(int $userId, ?int $examId, int $termId): int
+    /** @param string $kind Latihan dengan tujuan berbeda, misalnya tes awal, tidak saling melanjutkan. */
+    public static function runningId(int $userId, ?int $examId, int $termId, string $kind = ''): int
     {
         global $wpdb;
 
-        $sql = "SELECT id FROM %i WHERE user_id = %d AND status = 'running' AND term_id = %d AND exam_id "
+        $sql = "SELECT id FROM %i WHERE user_id = %d AND status = 'running' AND term_id = %d AND kind = %s AND exam_id "
             . ($examId === null ? 'IS NULL' : '= %d') . ' ORDER BY id DESC LIMIT 1';
-        $args = [Table::Attempts->name(), $userId, $termId, ...($examId === null ? [] : [$examId])];
+        $args = [Table::Attempts->name(), $userId, $termId, $kind, ...($examId === null ? [] : [$examId])];
 
         return (int) $wpdb->get_var($wpdb->prepare($sql, $args));
     }

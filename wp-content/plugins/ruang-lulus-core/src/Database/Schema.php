@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 12;
+    public const int VERSION = 13;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -140,6 +140,7 @@ UNIQUE KEY exam_position (exam_id,position)",
 user_id bigint(20) unsigned NOT NULL,
 exam_id bigint(20) unsigned DEFAULT NULL,
 term_id bigint(20) unsigned NOT NULL,
+kind varchar(20) NOT NULL DEFAULT '',
 status varchar(20) NOT NULL DEFAULT 'running',
 question_count smallint(5) unsigned NOT NULL DEFAULT 0,
 open_count smallint(5) unsigned DEFAULT NULL,
@@ -167,6 +168,12 @@ is_correct tinyint(1) DEFAULT NULL,
 score smallint(6) DEFAULT NULL,
 answered_at datetime DEFAULT NULL,
 PRIMARY KEY  (attempt_id,question_id),
+KEY question_id (question_id)",
+
+            Table::Bookmarks->value => "user_id bigint(20) unsigned NOT NULL,
+question_id bigint(20) unsigned NOT NULL,
+created_at datetime NOT NULL,
+PRIMARY KEY  (user_id,question_id),
 KEY question_id (question_id)",
 
             Table::Plans->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
