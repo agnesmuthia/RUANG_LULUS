@@ -1,0 +1,60 @@
+/* Toko e-book, halaman satu e-book, dan rak E-book saya. */
+
+.rl-buku a { display: block; text-decoration: none; }
+.rl-buku a:hover :is(h2, h3) { text-decoration: underline; text-underline-offset: 3px; }
+.rl .rl-buku h2 { font-size: 18px; line-height: 1.25; margin-top: 16px; }
+.rl-buku a :is(h2, h3) { line-height: 1.25; }
+.rl-sampul.is-foto { padding: 0; background: var(--rl-ungu-muda); }
+.rl .rl-sampul.is-foto img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.rl .rl-ebook-harga { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 6px; }
+.rl-ebook-harga strong { font: 700 20px/1.2 var(--rl-judul); color: var(--rl-navy); }
+.rl-ebook-harga s { font-size: 14px; color: var(--rl-redup); }
+
+.rl .rl-ebook-semua { margin-top: 28px; }
+
+/* Di toko, buku tersusun dalam petak, tidak digeser ke samping. */
+.rl .rl-toko .rl-buku { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; overflow: visible; margin: 28px 0 0 !important; padding: 0 !important; }
+
+.rl-ebook-kepala > .rl-w { display: grid; gap: 28px; }
+.rl-ebook-kepala .rl-sampul { width: min(220px, 62vw); }
+.rl .rl-ebook-kepala h1 { font-size: clamp(32px, 4.6vw, 50px); }
+.rl .rl-ebook-kepala .rl-ebook-harga { margin-top: 20px; }
+.rl-ebook-kepala .rl-ebook-harga strong { font-size: 34px; }
+.rl-ebook-kepala .rl-ebook-harga s { font-size: 17px; }
+.rl .rl-ebook-member { margin-top: 6px; font-weight: 600; color: var(--rl-toska-tua); }
+.rl .rl-ebook-tombol { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.rl .rl-ebook-catatan { margin-top: 12px; font-size: 15px; color: var(--rl-redup); }
+
+.rl-ebook-isi { display: grid; gap: 40px; }
+.rl .rl-ebook-isi .rl-konten { margin-inline: 0; }
+.rl .rl-ebook-isi .rl-konten > h2:first-child { margin-top: 0; }
+.rl .rl-ebook-isi aside h2 { font-size: 24px; margin-top: 28px; }
+.rl .rl-ebook-isi aside ol { margin-top: 12px; list-style: none; counter-reset: bab; }
+.rl-ebook-isi aside li { display: flex; gap: 14px; padding: 12px 0; border-top: 1.5px solid var(--rl-garis); counter-increment: bab; }
+.rl-ebook-isi aside li::before { content: counter(bab); flex: none; width: 24px; font: 700 18px/1.4 var(--rl-judul); color: var(--rl-ungu); }
+.rl-ebook-lain { margin-top: 56px; }
+
+.rl .rl-rak { display: grid; gap: 12px; }
+.rl-rak li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 20px 22px; border: 1.5px solid var(--rl-garis); border-radius: var(--rl-r-kartu); }
+.rl-rak strong { display: block; font: 700 20px/1.25 var(--rl-judul); }
+.rl-rak span:not(.rl-sr) { font-size: 15px; color: var(--rl-redup); }
+.rl-rak em { font-style: normal; font-size: 15px; color: var(--rl-redup); }
+.rl .rl-rak-catatan { margin-top: 18px; font-size: 15px; color: var(--rl-redup); }
+.rl .rl-ebook-saya h2 { margin-top: 48px; }
+.rl .rl-ebook-saya h2 + p { margin: 6px 0 18px; }
+.rl .rl-ebook-saya .rl-siap h2 { margin-top: 0; }
+
+.rl-voucher > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.rl-voucher input { text-transform: uppercase; }
+.rl-pesan-isi .rl-voucher { margin-top: 0; }
+.rl-pesan-isi .rl-voucher .rl-btn.garis { min-height: 50px; padding-inline: 22px; font-size: 16px; }
+.rl .rl-pesan-isi section .rl-voucher-pas { margin: 0; font-weight: 600; color: var(--rl-toska-tua); }
+
+@media (min-width: 700px) {
+  .rl .rl-toko .rl-buku { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 24px; }
+  .rl-ebook-kepala > .rl-w { grid-template-columns: 260px minmax(0, 1fr); gap: 48px; align-items: center; }
+  .rl-ebook-kepala .rl-sampul { width: 100%; }
+}
+@media (min-width: 960px) {
+  .rl-ebook-isi { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 64px; }
+}

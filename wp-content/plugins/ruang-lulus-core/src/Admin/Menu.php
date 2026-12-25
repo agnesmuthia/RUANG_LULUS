@@ -82,6 +82,8 @@ final class Menu
             ['rl-sumber', 'Sumber Resmi', Capability::ManageSources->value, SourcesPage::render(...)],
             ['rl-anggota', 'Akun Member', Capability::ViewMembers->value, MembersPage::render(...)],
             ['rl-paket', 'Paket Langganan', Capability::ManageSettings->value, PlansPage::render(...)],
+            [VouchersPage::SLUG, 'Voucher', Capability::ManageSettings->value, VouchersPage::render(...)],
+            [EbooksPage::SLUG, 'E-book', Capability::ManageSettings->value, EbooksPage::render(...)],
             [PaymentsPage::SLUG, 'Pembayaran', Capability::ManageSettings->value, PaymentsPage::render(...)],
             [AdsPage::SLUG, 'Iklan', Capability::ManageSettings->value, AdsPage::render(...)],
             ['rl-pesan', 'Pesan Masuk', Capability::ViewMembers->value, MessagesPage::render(...)],

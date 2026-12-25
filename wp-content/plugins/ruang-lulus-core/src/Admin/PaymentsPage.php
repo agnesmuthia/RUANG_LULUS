@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Admin;
 
 use RuangLulus\Core\Access\Capability;
-use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Payments\Checkout;
 use RuangLulus\Core\Payments\OrderRepository;
@@ -15,6 +14,7 @@ use RuangLulus\Core\Payments\PaymentSettings;
 use RuangLulus\Core\Plans\Plan;
 use RuangLulus\Core\Support\AuditLog;
 use RuangLulus\Core\Support\Time;
+use RuangLulus\Core\Vouchers\Vouchers;
 
 /** Halaman RUANG LULUS > Pembayaran: memeriksa pesanan, rekening, dan QRIS. */
 final class PaymentsPage
@@ -37,7 +37,7 @@ final class PaymentsPage
             <h1>Pembayaran</h1>
             <?php Notice::show(); ?>
             <h2>Pesanan</h2>
-            <p>Buka mutasi rekening atau riwayat QRIS-mu dulu. Tekan <strong>Uang sudah masuk</strong> hanya bila jumlahnya sama persis. Paketnya langsung aktif dan pembeli mendapat email.</p>
+            <p>Buka mutasi rekening atau riwayat QRIS-mu dulu. Tekan <strong>Uang sudah masuk</strong> hanya bila jumlahnya sama persis. Paket atau e-booknya langsung terbuka dan pembeli mendapat email.</p>
             <?php if ($orders === []) : ?>
                 <p>Belum ada pesanan.</p>
             <?php else : ?>
@@ -59,7 +59,7 @@ final class PaymentsPage
 
         if (($_POST['task'] ?? '') === 'approve') {
             Checkout::approve($id)
-                ? Notice::flash('Paketnya sudah aktif dan pembeli dikabari lewat email.')
+                ? Notice::flash('Pesanannya sudah dibuka dan pembeli dikabari lewat email.')
                 : Notice::flash('Pesanan ini sudah diproses atau akunnya sudah dihapus.', true);
         } elseif (($_POST['task'] ?? '') === 'reject') {
             Checkout::reject($id, sanitize_text_field(wp_unslash($_POST['note'] ?? '')))
@@ -108,7 +108,7 @@ final class PaymentsPage
         <tr>
             <td>
                 <strong><?php echo esc_html($order->code); ?></strong><br>
-                <?php echo esc_html(Entitlements::packageName($order) . ', ' . Plan::durationOf((int) $order->days)); ?><br>
+                <?php echo esc_html(OrderRepository::title($order) . ((int) $order->days > 0 ? ', ' . Plan::durationOf((int) $order->days) : '')); ?><br>
                 <small><?php echo esc_html(Time::show($order->created_at, 'j M Y H.i')); ?></small>
             </td>
             <td>
@@ -121,6 +121,7 @@ final class PaymentsPage
             <td>
                 <strong><?php echo esc_html(Plan::rupiah((int) $order->amount)); ?></strong><br>
                 <?php echo esc_html(PaymentMethod::from($order->method)->label()); ?>
+                <?php echo (int) $order->discount > 0 ? '<br>voucher ' . esc_html((Vouchers::find((int) $order->voucher_id)->code ?? 'terhapus') . ', potongan ' . Plan::rupiah((int) $order->discount)) : ''; ?>
                 <?php echo $order->payer_name !== '' ? '<br>dari ' . esc_html($order->payer_name) : ''; ?>
             </td>
             <td><?php echo $status === OrderStatus::Claimed ? '<span class="rl-badge">Perlu diperiksa</span>' : esc_html(OrderRepository::isExpired($order) ? 'Kedaluwarsa, belum dibayar' : $status->label()); ?></td>

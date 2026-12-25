@@ -31,6 +31,11 @@ Semuanya dibuat sebagai draf. Pengunjung melihat paket member yang masih draf se
 - Pengunjung baru melihat paketnya setelah terbit. Tempatnya di halaman mata pelajaran itu, di bawah materi, terpisah dari 55 paket SKD.
 - Soal SKB tidak pernah dipakai untuk latihan singkat atau simulasi singkat, juga untuk member.
 
+### Paket soal PPPK
+
+- Tiga draf dibuat otomatis: `pppk-01` (gratis), `pppk-02` (Premium), dan `pppk-guru-01` (Premium).
+- Susunannya mengikuti format resmi terakhir yang kami temukan (2024), tanpa ambang batas. Cek lagi begitu aturan baru terbit.
+
 ## Simulasi singkat di halaman ujian
 
 Halaman CPNS langsung menampilkan 45 soal: 15 TWK, 15 TIU, dan 15 TKP dalam satu rangkaian selama 40 menit. Pengunjung tidak perlu masuk. Waktu berjalan sejak soal pertama dijawab, dan jawaban terkumpul sendiri saat waktunya habis. Hasilnya berisi poin, jumlah benar dan salah, serta pembahasan setiap soal.

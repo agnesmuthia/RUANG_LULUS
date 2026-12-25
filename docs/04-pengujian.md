@@ -14,6 +14,7 @@ RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-osn.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-skb.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-seo.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-bayar.php
+RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-toko.php
 ```
 
 Yang diuji: pendaftaran, persetujuan wali, penghapusan akun, pembatas percobaan masuk, hak akses paket, statistik, dan sumber resmi. `uji-ujian.php` menguji impor, alur editorial, penilaian, batas akun gratis, dan pemisahan paket.
@@ -31,6 +32,7 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-osn.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-seo.mjs
 ALAMAT=http://ruang-lulus.local node tests/uji-panduan.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-bayar.mjs
+ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-toko.mjs
 ```
 
 `uji-seo.mjs` membutuhkan materi TWK yang sudah terbit. `uji-panduan.mjs` membutuhkan simulasi Paket 1 serta materi TWK, TIU, dan TKP yang sudah terbit.
@@ -48,5 +50,7 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-bayar.mjs
 `uji-panduan.mjs` (versi 0.8.0) menguji contoh soal, kisi-kisi, passing grade, dan kalkulator nilai SKD.
 
 `uji-bayar` (versi 0.9.0) menguji pesanan, kode unik, konfirmasi, perpanjangan, dan masa habis. Versi browsernya membutuhkan simulasi Paket 1 dan 2 yang sudah terbit. Rekening dan QRIS-nya tiruan.
+
+`uji-toko` (versi 0.10.0) menguji e-book, unduhan yang ditolak sebelum lunas, voucher, dan diskon member.
 
 Belum diuji: pembayaran dengan rekening sungguhan, hosting asli, IndexNow dan AdSense sungguhan, pengiriman email sungguhan, dan plugin tambahan seperti Rank Math.

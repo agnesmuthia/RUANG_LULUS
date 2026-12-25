@@ -5,10 +5,21 @@ const formulir = document.querySelector('[data-rl-pesan]');
 
 const ringkas = () => {
   const durasi = formulir.querySelector('[name="durasi"]:checked');
+  const ujian = formulir.querySelector('[name="ujian"]');
+
+  if (ujian) {
+    formulir.querySelector('[data-ujian]').textContent = ujian.value ? ujian.selectedOptions[0].text : 'Belum dipilih';
+  }
 
   if (durasi) {
     formulir.querySelector('[data-durasi]').textContent = durasi.dataset.nama;
-    formulir.querySelectorAll('[data-harga-pilihan]').forEach((tempat) => { tempat.textContent = durasi.dataset.harga; });
+    formulir.querySelector('[data-harga-pilihan]').textContent = durasi.dataset.harga;
+    formulir.querySelector('dd[data-total]').textContent = durasi.dataset.total;
+    const potongan = formulir.querySelector('dd[data-potongan]');
+
+    if (potongan) {
+      potongan.textContent = durasi.dataset.potongan;
+    }
   }
 };
 

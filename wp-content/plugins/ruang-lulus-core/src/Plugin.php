@@ -11,9 +11,11 @@ use RuangLulus\Core\Account\AccountForms;
 use RuangLulus\Core\Account\LoginGuard;
 use RuangLulus\Core\Account\PrivacyTools;
 use RuangLulus\Core\Admin\AdsPage;
+use RuangLulus\Core\Admin\EbooksPage;
 use RuangLulus\Core\Admin\GrowthPage;
 use RuangLulus\Core\Admin\Menu;
 use RuangLulus\Core\Admin\PaymentsPage;
+use RuangLulus\Core\Admin\VouchersPage;
 use RuangLulus\Core\Ads\AdSlot;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CatalogApi;
@@ -41,6 +43,8 @@ use RuangLulus\Core\Contact\ContactForm;
 use RuangLulus\Core\Payments\CheckoutForms;
 use RuangLulus\Core\Plans\PlanSeeder;
 use RuangLulus\Core\Sources\SourceSeeder;
+use RuangLulus\Core\Store\Download;
+use RuangLulus\Core\Store\EbookType;
 
 /** Titik masuk plugin: menyalakan setiap modul dan menyiapkan data awal. */
 final class Plugin
@@ -64,6 +68,8 @@ final class Plugin
         ExamForms::register();
         ContactForm::register();
         CheckoutForms::register();
+        EbookType::register();
+        Download::register();
         Seo::register();
         AttemptApi::register();
         QuickTryApi::register();
@@ -76,6 +82,8 @@ final class Plugin
             CategoryFields::register();
             Menu::register();
             PaymentsPage::register();
+            EbooksPage::register();
+            VouchersPage::register();
             GrowthPage::register();
             AdsPage::register();
         }
@@ -94,6 +102,7 @@ final class Plugin
     {
         CategoryTaxonomy::registerTaxonomy();
         Article::registerTypes();
+        EbookType::registerType();
         self::install();
         flush_rewrite_rules();
     }

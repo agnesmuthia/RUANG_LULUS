@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 11;
+    public const int VERSION = 12;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -207,7 +207,10 @@ plan_id bigint(20) unsigned NOT NULL,
 tier tinyint(3) unsigned NOT NULL,
 term_id bigint(20) unsigned NOT NULL DEFAULT 0,
 days smallint(5) unsigned NOT NULL,
+ebook_id bigint(20) unsigned NOT NULL DEFAULT 0,
+voucher_id bigint(20) unsigned NOT NULL DEFAULT 0,
 price int(10) unsigned NOT NULL,
+discount int(10) unsigned NOT NULL DEFAULT 0,
 amount int(10) unsigned NOT NULL,
 method varchar(20) NOT NULL,
 status varchar(20) NOT NULL DEFAULT 'pending',
@@ -220,7 +223,32 @@ decided_by bigint(20) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (id),
 UNIQUE KEY code (code),
 KEY user_orders (user_id,status),
+KEY voucher_id (voucher_id),
 KEY status (status,created_at)",
+
+            Table::Library->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+user_id bigint(20) unsigned NOT NULL,
+ebook_id bigint(20) unsigned NOT NULL,
+origin varchar(40) NOT NULL,
+downloads int(10) unsigned NOT NULL DEFAULT 0,
+created_at datetime NOT NULL,
+revoked_at datetime DEFAULT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY owner (user_id,ebook_id),
+KEY ebook_id (ebook_id)",
+
+            Table::Vouchers->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+code varchar(20) NOT NULL,
+kind varchar(10) NOT NULL,
+value int(10) unsigned NOT NULL,
+scope varchar(20) NOT NULL DEFAULT 'all',
+quota int(10) unsigned NOT NULL DEFAULT 0,
+starts_at datetime DEFAULT NULL,
+ends_at datetime DEFAULT NULL,
+is_active tinyint(1) NOT NULL DEFAULT 1,
+created_at datetime NOT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY code (code)",
 
             Table::GuardianConsents->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 user_id bigint(20) unsigned NOT NULL,

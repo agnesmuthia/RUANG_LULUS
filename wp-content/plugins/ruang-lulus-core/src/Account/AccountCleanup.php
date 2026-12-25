@@ -71,7 +71,7 @@ final class AccountCleanup
             $userId,
         ));
 
-        foreach ([Table::Attempts, Table::Entitlements, Table::GuardianConsents] as $table) {
+        foreach ([Table::Attempts, Table::Entitlements, Table::Library, Table::GuardianConsents] as $table) {
             $wpdb->delete($table->name(), ['user_id' => $userId]);
         }
     }

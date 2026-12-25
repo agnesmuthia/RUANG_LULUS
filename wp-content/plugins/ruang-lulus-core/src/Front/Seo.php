@@ -17,6 +17,9 @@ use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Learning\PracticeCatalog;
+use RuangLulus\Core\Store\EbookRepository;
+use RuangLulus\Core\Store\EbookType;
+use RuangLulus\Core\Store\Offer;
 use RuangLulus\Core\Support\Settings;
 use WP_Post;
 
@@ -48,6 +51,8 @@ final class Seo
         // Halaman simulasi dan materi yang masih kosong belum pantas muncul di Google.
         add_filter('wp_robots', static fn (array $robots): array
             => is_page() && self::isEmptyListing(get_queried_object_id()) ? ['noindex' => true, 'follow' => true] : $robots);
+        add_filter('wp_robots', static fn (array $robots): array
+            => is_post_type_archive(EbookType::NAME) && EbookRepository::published(1) === [] ? ['noindex' => true, 'follow' => true] : $robots);
         // Materi khusus member hanya berisi ringkasan bagi Google. Yang disimpan cukup halaman bidangnya.
         add_filter('wp_robots', static fn (array $robots): array
             => is_singular(Article::NAME) && LessonAccess::inMemberField(get_queried_object()) ? ['noindex' => true, 'follow' => true] : $robots);
@@ -171,6 +176,7 @@ final class Seo
 
         $parts['title'] = match (true) {
             $category !== null => self::categoryTitle($category),
+            is_post_type_archive(EbookType::NAME) => 'E-book Persiapan Ujian CPNS, TKA, UTBK, dan LPDP',
             is_singular() => self::postTitle(get_queried_object()),
             default => $parts['title'] ?? '',
         };
@@ -193,6 +199,7 @@ final class Seo
         $category = CategorySeo::current();
         $url = match (true) {
             is_front_page() => home_url('/'),
+            is_post_type_archive(EbookType::NAME) => EbookType::url(),
             $category !== null => $category->url,
             is_singular() => (string) wp_get_canonical_url(),
             default => '',
@@ -224,6 +231,7 @@ final class Seo
     {
         return match (true) {
             is_front_page() => self::HOME_DESCRIPTION,
+            is_post_type_archive(EbookType::NAME) => 'E-book persiapan ujian CPNS, PPPK, TKA, UTBK, LPDP, dan lainnya: ringkasan materi dan latihan yang bisa dibaca kapan saja.',
             $category !== null => self::categoryDescription($category),
             is_singular() => self::postDescription(get_queried_object()),
             default => '',
@@ -264,6 +272,25 @@ final class Seo
             'logo' => get_theme_file_uri('assets/logo/favicon-180.png'),
             'sameAs' => Settings::get('instagram') !== '' ? ['https://www.instagram.com/' . Settings::get('instagram') . '/'] : [],
         ]);
+
+        $ebook = is_singular(EbookType::NAME) ? EbookRepository::find(get_queried_object_id()) : null;
+
+        if ($ebook !== null) {
+            return [array_filter([
+                '@type' => 'Product',
+                'name' => $ebook->title,
+                'description' => $description,
+                'image' => get_the_post_thumbnail_url($ebook->id, 'large') ?: null,
+                'brand' => ['@type' => 'Brand', 'name' => get_bloginfo('name')],
+                'offers' => [
+                    '@type' => 'Offer',
+                    'price' => $ebook->due(),
+                    'priceCurrency' => 'IDR',
+                    'url' => $url,
+                    'availability' => 'https://schema.org/' . (Offer::for($ebook, 0)->url === '' ? 'PreOrder' : 'InStock'),
+                ],
+            ])];
+        }
 
         if (is_front_page()) {
             return [$organization, ['@type' => 'WebSite', 'name' => get_bloginfo('name'), 'url' => home_url('/'), 'inLanguage' => 'id-ID']];

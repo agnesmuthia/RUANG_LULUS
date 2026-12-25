@@ -53,7 +53,7 @@ await pembeli.waitForURL('**/masuk/**');
 await pembeli.fill('[name="email"]', akun);
 await pembeli.fill('[name="password"]', 'kalimat sandi coba');
 await pembeli.locator('form:has([name="password"]) button').last().click();
-await pembeli.waitForURL('**/langganan/?paket=pro');
+await pembeli.waitForURL('**/langganan/?paket=pro*');
 await pembeli.getByRole('heading', { name: 'Pembelian belum dibuka' }).waitFor();
 lulus('pembeli melihat halaman tertutup sebelum dibuka');
 
@@ -90,6 +90,15 @@ await potret(tamu, 'cpns-terbuka');
 
 await pembeli.goto(`${ALAMAT}/langganan/?paket=premium`);
 assert.deepEqual(await pembeli.locator('.rl-pilihan-bayar').first().locator('strong').allInnerTexts(), ['1 bulan', '12 bulan']);
+const ujian = pembeli.locator('#rl-ujian');
+const ringkasan = pembeli.locator('[data-ujian]');
+
+if (await ujian.locator('option').count() > 1) {
+  assert.equal(await ringkasan.innerText(), 'Belum dipilih');
+}
+
+await ujian.selectOption({ label: 'CPNS' });
+assert.equal(await ringkasan.innerText(), 'CPNS');
 const total = pembeli.locator('.is-total dd');
 assert.equal(await total.innerText(), 'Rp35.000');
 await pembeli.getByText('12 bulan').first().click();
@@ -141,12 +150,12 @@ await pembeli.getByRole('button', { name: 'Saya sudah membayar' }).click();
 await pembeli.getByRole('heading', { name: 'Pembayaranmu sedang diperiksa' }).waitFor();
 await admin.goto(wpAdmin('rl-pembayaran'));
 await baris.getByRole('button', { name: 'Uang sudah masuk' }).click();
-await admin.getByText('Paketnya sudah aktif').waitFor();
+await admin.getByText('Pesanannya sudah dibuka').waitFor();
 await baris.getByText('Lunas').waitFor();
 await pembeli.goto(`${ALAMAT}/dasbor/`);
 await pembeli.getByText('Premium untuk CPNS').waitFor();
 await pembeli.goto(`${ALAMAT}/ruang/asn/cpns/`);
-await pembeli.locator('button.rl-paket-kartu', { hasText: 'Paket 2' }).waitFor();
+await pembeli.locator('button.rl-paket-kartu', { hasText: 'Paket 2' }).first().waitFor();
 await admin.goto(`${ALAMAT}/wp-admin/users.php?s=${akun}`);
 assert.equal(await peran(), 'Premium');
 lulus('setelah diterima pengelola, paket aktif dan sebutan akun menjadi Premium');

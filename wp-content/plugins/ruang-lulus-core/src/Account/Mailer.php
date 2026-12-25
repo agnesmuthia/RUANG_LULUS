@@ -91,6 +91,21 @@ final class Mailer
             TEXT);
     }
 
+    public static function ebookReady(WP_User $user, string $title, string $code): bool
+    {
+        $link = Pages::url('e-book-saya');
+
+        return self::send($user->user_email, "{$title} siap diunduh", <<<TEXT
+            Halo {$user->display_name},
+
+            Pembayaran untuk pesanan {$code} sudah kami terima. {$title} sekarang ada di akunmu.
+
+            Masuk lalu unduh di sini:
+
+            {$link}
+            TEXT);
+    }
+
     public static function paymentRejected(WP_User $user, string $code, string $note, string $link): bool
     {
         $reason = $note !== '' ? "\n\nCatatan: {$note}" : '';

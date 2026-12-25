@@ -6,6 +6,7 @@ defined('ABSPATH') || exit;
 
 require __DIR__ . '/inc/tampilan.php';
 require __DIR__ . '/inc/kategori.php';
+require __DIR__ . '/inc/ebook.php';
 
 add_action('after_setup_theme', static function (): void {
     add_theme_support('title-tag');
@@ -24,6 +25,7 @@ add_action('wp_enqueue_scripts', static function (): void {
     rl_theme_style('ujian', ['rl-situs']);
     rl_theme_style('ilmu', ['rl-situs']);
     rl_theme_style('langganan', ['rl-ilmu']);
+    rl_theme_style('ebook', ['rl-langganan']);
     rl_theme_style('panduan', ['rl-ujian', 'rl-ilmu']);
 
     wp_enqueue_script_module('rl-situs', get_theme_file_uri('assets/js/situs.js'), [], rl_theme_version('assets/js/situs.js'));

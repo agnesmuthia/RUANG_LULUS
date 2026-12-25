@@ -50,7 +50,7 @@ $minutes = $isPartial ? AttemptService::freeMinutes($exam, (int) $exam->question
 };
 $link = match ($state) {
     'masuk' => $loginUrl,
-    'terkunci' => PaymentSettings::isOpen() ? Checkout::url($required) : '',
+    'terkunci' => PaymentSettings::isOpen() ? Checkout::url($required, (int) $exam->term_id) : '',
     default => '',
 };
 $tag = $state === 'mulai' ? 'button' : ($link !== '' ? 'a' : 'div');

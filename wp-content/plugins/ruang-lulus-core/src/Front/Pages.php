@@ -12,10 +12,10 @@ final class Pages
     private const string OPTION = 'rl_pages';
 
     /** Halaman pribadi atau berisi formulir: tidak boleh disimpan cache dan tidak diindeks Google. */
-    public const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil', 'kontak', 'langganan'];
+    public const array PRIVATE_PAGES = ['daftar', 'masuk', 'verifikasi', 'dasbor', 'profil', 'ujian', 'hasil', 'kontak', 'langganan', 'e-book-saya'];
 
     /** Halaman yang hanya bisa dibuka setelah masuk. */
-    public const array MEMBER_PAGES = ['dasbor', 'profil', 'ujian', 'hasil', 'langganan'];
+    public const array MEMBER_PAGES = ['dasbor', 'profil', 'ujian', 'hasil', 'langganan', 'e-book-saya'];
 
     private const array DEFINITIONS = [
         // Daftar ruang dan hasil pencarian ditampilkan tema lewat page-ruang.php.
@@ -29,6 +29,7 @@ final class Pages
         'masuk' => ['Masuk', '[rl_masuk]', 'publish'],
         'verifikasi' => ['Verifikasi Akun', '[rl_verifikasi]', 'publish'],
         'langganan' => ['Langganan', '[rl_langganan]', 'publish'],
+        'e-book-saya' => ['E-book Saya', '[rl_ebook_saya]', 'publish'],
         'dasbor' => ['Dasbor', '[rl_dasbor]', 'publish'],
         'profil' => ['Profil', '[rl_profil]', 'publish'],
         // Panduan SKD CPNS. Isinya dibuat src/Guide/CivilGuide.php.

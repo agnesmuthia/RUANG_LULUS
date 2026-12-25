@@ -9,8 +9,13 @@ use RuangLulus\Core\Front\FormState;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Plans\PlanRepository;
+use RuangLulus\Core\Store\EbookRepository;
+use RuangLulus\Core\Store\Library;
+use RuangLulus\Core\Store\Pricing;
+use RuangLulus\Core\Support\RateLimiter;
+use RuangLulus\Core\Vouchers\Vouchers;
 
-/** Halaman /langganan/: memilih paket, petunjuk bayar, dan kabar sudah membayar. */
+/** Halaman /langganan/: memilih paket atau membeli e-book, petunjuk bayar, dan kabar sudah membayar. */
 final class CheckoutForms
 {
     public static function register(): void
@@ -45,16 +50,59 @@ final class CheckoutForms
             return View::render('langganan-tutup');
         }
 
+        $slug = sanitize_title(wp_unslash($_REQUEST['ebook'] ?? ''));
+
+        if ($slug !== '') {
+            $ebook = EbookRepository::findPublished($slug);
+
+            return $ebook === null || $ebook->isFree() || $ebook->lynkUrl !== '' || Library::canDownload($userId, $ebook)
+                ? View::render('ebook-tidak-dijual', ['ebook' => $ebook])
+                : View::render('beli-ebook', [
+                    'ebook' => $ebook,
+                    'price' => Pricing::dueFor($userId, $ebook),
+                    'methods' => PaymentSettings::methods(),
+                    'needsGuardian' => Checkout::needsGuardian($userId),
+                    'voucher' => self::voucher($userId, null),
+                ]);
+        }
+
         $tier = self::tier(sanitize_key(wp_unslash($_REQUEST['paket'] ?? '')));
 
         return View::render('langganan', [
             'tier' => $tier,
             'plans' => PlanRepository::shown($tier),
             'exams' => Checkout::exams(),
+            'examId' => absint(FormState::old('ujian') ?: wp_unslash($_GET['ujian'] ?? 0)),
             'methods' => PaymentSettings::methods(),
             'needsGuardian' => Checkout::needsGuardian($userId),
             'orders' => OrderRepository::forUser($userId),
+            'voucher' => self::voucher($userId, $tier),
         ]);
+    }
+
+    /**
+     * Voucher yang diketik pemesan. Kode yang salah menampilkan alasannya, bukan menggagalkan halaman.
+     *
+     * @return array{row: object|null, code: string, error: string}
+     */
+    private static function voucher(int $userId, ?Tier $tier): array
+    {
+        $code = Vouchers::clean(FormState::old('voucher'));
+
+        if ($code === '') {
+            return ['row' => null, 'code' => '', 'error' => ''];
+        }
+
+        // Kode voucher tidak boleh bisa ditebak dengan mencoba banyak kemungkinan.
+        if (RateLimiter::hit("voucher:{$userId}", HOUR_IN_SECONDS) > 30) {
+            return ['row' => null, 'code' => $code, 'error' => 'Terlalu banyak percobaan voucher. Coba lagi satu jam lagi.'];
+        }
+
+        try {
+            return ['row' => Vouchers::check($code, $userId, $tier), 'code' => $code, 'error' => ''];
+        } catch (OrderError $error) {
+            return ['row' => null, 'code' => $code, 'error' => $error->getMessage()];
+        }
     }
 
     private static function handle(): void
@@ -71,24 +119,31 @@ final class CheckoutForms
         }
 
         $userId = get_current_user_id();
+        $old = array_map(self::text(...), array_combine($keys = ['durasi', 'ujian', 'cara', 'payer_name', 'voucher'], $keys));
+
+        // Tombol "Pakai voucher" hanya menghitung ulang ringkasannya, belum membuat pesanan.
+        if ($action === 'pesan' && isset($_POST['cek_voucher'])) {
+            FormState::keep($old);
+
+            return;
+        }
+
+        $method = PaymentMethod::tryFrom($old['cara']);
+        $voucher = Vouchers::clean($old['voucher']);
+        $isAllowed = self::text('izin') === '1';
 
         try {
             if ($action === 'pesan') {
-                $order = Checkout::place(
-                    $userId,
-                    absint($_POST['durasi'] ?? 0),
-                    absint($_POST['ujian'] ?? 0),
-                    PaymentMethod::tryFrom(self::text('cara')),
-                    self::text('izin') === '1',
-                );
+                $ebookId = absint($_POST['beli_ebook'] ?? 0);
+                $order = $ebookId > 0
+                    ? Checkout::placeEbook($userId, $ebookId, $method, $isAllowed, $voucher)
+                    : Checkout::place($userId, absint($old['durasi']), absint($old['ujian']), $method, $isAllowed, $voucher);
             } else {
                 $order = OrderRepository::findOwned(self::text('pesanan'), $userId) ?? throw new OrderError('Pesanan ini tidak ditemukan.');
                 Checkout::claim($order, self::text('payer_name'));
             }
         } catch (OrderError $error) {
-            FormState::fail(['' => $error->getMessage()], [
-                'durasi' => self::text('durasi'), 'ujian' => self::text('ujian'), 'cara' => self::text('cara'), 'payer_name' => self::text('payer_name'),
-            ]);
+            FormState::fail(['' => $error->getMessage()], $old);
 
             return;
         }

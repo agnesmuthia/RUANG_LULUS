@@ -231,7 +231,7 @@ $accessName = static fn (object $row): string => (int) $row->term_id === 0 ? 'se
             <?php endif; ?>
             <?php $order = OrderRepository::openFor($user->ID); ?>
             <?php if ($order !== null) : ?>
-                <p>Pesanan <?php echo esc_html(Entitlements::packageName($order)); ?>: <a href="<?php echo esc_url(Checkout::orderUrl($order)); ?>"><?php echo esc_html(OrderStatus::from($order->status)->label()); ?></a></p>
+                <p>Pesanan <?php echo esc_html(OrderRepository::title($order)); ?>: <a href="<?php echo esc_url(Checkout::orderUrl($order)); ?>"><?php echo esc_html(OrderStatus::from($order->status)->label()); ?></a></p>
             <?php elseif (PaymentSettings::isOpen()) : ?>
                 <p><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($tier === Tier::Pro ? Tier::Pro : Tier::Premium)); ?>"><?php echo $access === [] ? 'Pilih paket' : 'Perpanjang paket'; ?></a></p>
             <?php endif; ?>

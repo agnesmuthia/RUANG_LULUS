@@ -16,19 +16,29 @@ use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Plans\Plan;
 use RuangLulus\Core\Plans\PlanRepository;
+use RuangLulus\Core\Store\Ebook;
+use RuangLulus\Core\Store\EbookRepository;
+use RuangLulus\Core\Store\Library;
+use RuangLulus\Core\Store\Pricing;
+use RuangLulus\Core\Store\PrivateFiles;
 use RuangLulus\Core\Support\AuditLog;
 use RuangLulus\Core\Support\RateLimiter;
 use RuangLulus\Core\Support\Settings;
 use RuangLulus\Core\Support\Time;
+use RuangLulus\Core\Vouchers\Vouchers;
 
 /** Aturan pemesanan. Paket hanya aktif lewat approve(), setelah pengelola melihat uangnya masuk. */
 final class Checkout
 {
     private const int HIGHEST_UNIQUE = 999;
 
-    public static function url(?Tier $tier = null): string
+    /** Dengan kategori, ujian yang sedang dilihat pengunjung sudah terpilih di halaman langganan. */
+    public static function url(?Tier $tier = null, int $termId = 0): string
     {
-        return $tier === null ? Pages::url('langganan') : add_query_arg('paket', strtolower($tier->name), Pages::url('langganan'));
+        return add_query_arg(array_filter([
+            'paket' => $tier === null ? null : strtolower($tier->name),
+            'ujian' => $tier === Tier::Premium && $termId > 0 ? Catalog::examOf($termId)?->id : null,
+        ]), Pages::url('langganan'));
     }
 
     public static function orderUrl(object $order): string
@@ -59,8 +69,14 @@ final class Checkout
         return $age !== null && $age < Settings::ADULT_AGE;
     }
 
+    /** Alamat pemesanan satu e-book. */
+    public static function ebookUrl(Ebook $ebook): string
+    {
+        return add_query_arg('ebook', $ebook->slug, Pages::url('langganan'));
+    }
+
     /** Harga selalu dibaca ulang dari database, tidak pernah dari formulir. */
-    public static function place(int $userId, int $planId, int $termId, ?PaymentMethod $method, bool $guardianAgrees): object
+    public static function place(int $userId, int $planId, int $termId, ?PaymentMethod $method, bool $guardianAgrees, string $voucher = ''): object
     {
         PaymentSettings::canOrder() || throw new OrderError('Pembelian belum dibuka.');
 
@@ -70,20 +86,57 @@ final class Checkout
         $exams !== [] || throw new OrderError('Paket soal member belum terbit.');
         $termId = $plan->tier->coversAllExams() ? 0 : $termId;
 
-        if ($termId !== 0 || ! $plan->tier->coversAllExams()) {
+        if (! $plan->tier->coversAllExams()) {
             in_array($termId, array_column($exams, 'id'), true) || throw new OrderError('Pilih ujian yang ingin kamu siapkan.');
         }
 
+        if ($termId !== 0 && MembershipAccess::tierFor($userId, $termId)->value > $plan->tier->value) {
+            throw new OrderError('Paket Pro milikmu sudah mencakup ujian ini.');
+        }
+
+        return self::create($userId, $plan->due(), $plan->tier, $method, $guardianAgrees, $voucher, [
+            'plan_id' => $plan->id,
+            'tier' => $plan->tier->value,
+            'term_id' => $termId,
+            'days' => $plan->days,
+        ]);
+    }
+
+    public static function placeEbook(int $userId, int $ebookId, ?PaymentMethod $method, bool $guardianAgrees, string $voucher = ''): object
+    {
+        PaymentSettings::canOrder() || throw new OrderError('Pembelian belum dibuka.');
+
+        $ebook = EbookRepository::find($ebookId);
+
+        if ($ebook === null || ! $ebook->isPublished || $ebook->isFree() || $ebook->lynkUrl !== '' || PrivateFiles::path($ebook->file) === null) {
+            throw new OrderError('E-book ini sedang tidak dijual.');
+        }
+
+        if (Library::canDownload($userId, $ebook)) {
+            throw new OrderError('E-book ini sudah ada di akunmu.');
+        }
+
+        return self::create($userId, Pricing::dueFor($userId, $ebook), null, $method, $guardianAgrees, $voucher, [
+            'plan_id' => 0,
+            'tier' => 0,
+            'term_id' => 0,
+            'days' => 0,
+            'ebook_id' => $ebook->id,
+        ]);
+    }
+
+    /**
+     * @param Tier|null $tier Null berarti e-book.
+     * @param array<string, int> $item
+     */
+    private static function create(int $userId, int $price, ?Tier $tier, ?PaymentMethod $method, bool $guardianAgrees, string $code, array $item): object
+    {
         if ($method === null || ! in_array($method, PaymentSettings::methods(), true)) {
             throw new OrderError('Pilih cara bayar.');
         }
 
         if (self::needsGuardian($userId) && ! $guardianAgrees) {
-            throw new OrderError('Kamu perlu izin orang tua atau wali untuk membeli paket.');
-        }
-
-        if ($termId !== 0 && MembershipAccess::tierFor($userId, $termId)->value > $plan->tier->value) {
-            throw new OrderError('Paket Pro milikmu sudah mencakup ujian ini.');
+            throw new OrderError('Kamu perlu izin orang tua atau wali untuk pembelian ini.');
         }
 
         if (OrderRepository::openFor($userId)?->status === OrderStatus::Claimed->value) {
@@ -94,19 +147,20 @@ final class Checkout
             throw new OrderError('Terlalu banyak pesanan. Coba lagi satu jam lagi.');
         }
 
-        return self::locked(static function () use ($userId, $plan, $termId, $method): object {
+        // Kuota voucher diperiksa di dalam antrean yang sama, jadi dua orang tidak bisa memakai sisa terakhirnya bersamaan.
+        return self::locked(static function () use ($userId, $price, $tier, $method, $code, $item): object {
+            $voucher = $code === '' ? null : Vouchers::check($code, $userId, $tier);
+            $discount = $voucher === null ? 0 : Vouchers::discount($voucher, $price);
             OrderRepository::cancelUnpaid($userId);
-            $unique = self::uniqueNumber($plan->due());
 
             return OrderRepository::find(OrderRepository::create([
                 'code' => 'RL' . strtoupper(bin2hex(random_bytes(4))),
                 'user_id' => $userId,
-                'plan_id' => $plan->id,
-                'tier' => $plan->tier->value,
-                'term_id' => $termId,
-                'days' => $plan->days,
-                'price' => $plan->due(),
-                'amount' => $plan->due() + $unique,
+                ...$item,
+                'voucher_id' => (int) ($voucher->id ?? 0),
+                'price' => $price,
+                'discount' => $discount,
+                'amount' => $price - $discount + self::uniqueNumber($price - $discount),
                 'method' => $method->value,
             ])) ?? throw new OrderError('Pesanan belum tersimpan. Coba lagi.');
         });
@@ -161,22 +215,35 @@ final class Checkout
                 OrderStatus::Paid,
                 ['decided_at' => Time::now(), 'decided_by' => get_current_user_id()],
             );
-            $grantId = $isMoved ? Entitlements::extend($user->ID, Tier::from((int) $order->tier), (int) $order->term_id, (int) $order->days, "pesanan {$order->code}", (int) $order->plan_id) : 0;
-            $wpdb->query($grantId > 0 ? 'COMMIT' : 'ROLLBACK');
+            $isMoved && self::deliver($order, $user->ID);
+            $wpdb->query($isMoved ? 'COMMIT' : 'ROLLBACK');
         } catch (\Throwable $error) {
             $wpdb->query('ROLLBACK');
 
             throw $error;
         }
 
-        if ($grantId === 0) {
+        if (! $isMoved) {
             return false;
         }
 
         AuditLog::record('payment_approved', 'order', $orderId, "{$order->code}, " . Plan::rupiah((int) $order->amount));
-        Mailer::paymentApproved($user, Entitlements::packageName($order), $order->code);
+        (int) $order->ebook_id > 0
+            ? Mailer::ebookReady($user, OrderRepository::title($order), $order->code)
+            : Mailer::paymentApproved($user, OrderRepository::title($order), $order->code);
 
         return true;
+    }
+
+    private static function deliver(object $order, int $userId): void
+    {
+        $origin = "pesanan {$order->code}";
+
+        if ((int) $order->ebook_id > 0) {
+            Library::give($userId, (int) $order->ebook_id, $origin);
+        } elseif (Entitlements::extend($userId, Tier::from((int) $order->tier), (int) $order->term_id, (int) $order->days, $origin, (int) $order->plan_id) === 0) {
+            throw new \RuntimeException("Akses untuk {$origin} tidak tersimpan.");
+        }
     }
 
     public static function reject(int $orderId, string $note): bool

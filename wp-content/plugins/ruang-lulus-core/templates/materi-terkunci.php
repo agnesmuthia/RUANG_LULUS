@@ -33,7 +33,7 @@ $premium = $exam === null ? 'Premium' : "Premium untuk {$exam}";
         </p>
     <?php elseif (PaymentSettings::isOpen()) : ?>
         <p>
-            <a class="rl-btn" href="<?php echo esc_url(Checkout::url(Tier::Premium)); ?>">Pilih Premium</a>
+            <a class="rl-btn" href="<?php echo esc_url(Checkout::url(Tier::Premium, $data['termId'])); ?>">Pilih Premium</a>
             <a href="<?php echo esc_url(Pages::url('materi') . '#rl-banding'); ?>">Lihat pilihan paket</a>
         </p>
     <?php else : ?>

@@ -19,6 +19,8 @@ enum Table: string
     case PlanScopes = 'plan_scopes';
     case Entitlements = 'entitlements';
     case Orders = 'orders';
+    case Library = 'library';
+    case Vouchers = 'vouchers';
     case GuardianConsents = 'guardian_consents';
     case RateLimits = 'rate_limits';
     case Requests = 'requests';

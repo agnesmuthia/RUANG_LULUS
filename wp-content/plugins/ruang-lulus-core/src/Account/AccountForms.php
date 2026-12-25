@@ -13,6 +13,7 @@ use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Payments\Checkout;
 use RuangLulus\Core\Payments\CheckoutForms;
 use RuangLulus\Core\Questions\QuestionRepository;
+use RuangLulus\Core\Store\EbookRepository;
 use RuangLulus\Core\Support\RateLimiter;
 use WP_User;
 
@@ -61,16 +62,18 @@ final class AccountForms
 
         if (! is_user_logged_in()) {
             $page = array_find(Pages::MEMBER_PAGES, Pages::is(...));
-            $page === null || self::go('masuk', ['lanjut' => $page === 'langganan'
-                ? 'langganan-' . strtolower(CheckoutForms::tier(sanitize_key(wp_unslash($_GET['paket'] ?? '')))->name)
-                : self::destination($page)]);
+            $page === null || self::go('masuk', ['lanjut' => match (true) {
+                $page !== 'langganan' => self::destination($page),
+                isset($_GET['ebook']) => 'ebook-' . sanitize_title(wp_unslash($_GET['ebook'])),
+                default => 'langganan-' . strtolower(CheckoutForms::tier(sanitize_key(wp_unslash($_GET['paket'] ?? '')))->name) . '-' . absint($_GET['ujian'] ?? 0),
+            }]);
         }
     }
 
     /** Halaman tujuan setelah masuk. Alamat di luar daftar ini diabaikan. */
     private static function destination(string $page): string
     {
-        return in_array($page, ['profil', 'simulasi'], true) ? $page : 'dasbor';
+        return in_array($page, ['profil', 'simulasi', 'e-book-saya'], true) ? $page : 'dasbor';
     }
 
     private static function signUp(): void
@@ -149,8 +152,17 @@ final class AccountForms
             exit;
         }
 
+        // Kembali ke e-book yang tadi ingin dibeli atau diambil.
+        $ebook = str_starts_with($next, 'ebook-') ? EbookRepository::findPublished(substr($next, 6)) : null;
+
+        if ($ebook !== null) {
+            wp_safe_redirect($ebook->url);
+            exit;
+        }
+
         if (str_starts_with($next, 'langganan-')) {
-            wp_safe_redirect(Checkout::url(CheckoutForms::tier(substr($next, 10))));
+            [$tier, $examId] = [...explode('-', substr($next, 10)), '0'];
+            wp_safe_redirect(Checkout::url(CheckoutForms::tier($tier), absint($examId)));
             exit;
         }
 

@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-// Judul rencana terbit. Diganti data toko saat modul e-book dibuat di Phase 3.
+// Selama belum ada e-book terbit, bagian ini menampilkan judul yang direncanakan.
+$ebooks = rl_ebooks(4);
 $books = [
     ['Peta Belajar SKD CPNS', 'CPNS', 'img/ruang/asn', '#6B4EF0', '#fff'],
     ['Siap TKA Matematika SMA', 'TKA SMA', 'img/ruang/sekolah', '#21D4C2', '#17195C'],
@@ -13,6 +14,11 @@ $books = [
 <section class="rl-band" id="ebook">
     <div class="rl-w">
         <h2>E-book untuk belajar tanpa layar ujian</h2>
+        <?php if ($ebooks !== []) : ?>
+            <p class="rl-lead">Ringkasan materi dan latihan yang bisa dibaca kapan saja.</p>
+            <?php rl_theme_ebook_grid($ebooks); ?>
+            <p class="rl-ebook-semua"><a class="rl-btn garis" href="<?php echo esc_url(rl_ebooks_url()); ?>">Lihat semua e-book</a></p>
+        <?php else : ?>
         <p class="rl-lead">Ringkasan materi dan latihan yang bisa dibaca kapan saja. Ini rencana terbitan pertama kami.</p>
         <ul class="rl-buku" tabindex="0" aria-label="Daftar e-book">
             <?php foreach ($books as [$title, $category, $art, $color, $ink]) : ?>
@@ -26,5 +32,6 @@ $books = [
                 </li>
             <?php endforeach; ?>
         </ul>
+        <?php endif; ?>
     </div>
 </section>

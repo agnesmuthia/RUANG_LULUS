@@ -69,7 +69,7 @@ final class PlansPage
     }
 
     /** Menerima 35000 maupun 35.000. */
-    private static function amount(mixed $value): ?int
+    public static function amount(mixed $value): ?int
     {
         $digits = (string) preg_replace('/\D/', '', is_string($value) ? $value : '');
 

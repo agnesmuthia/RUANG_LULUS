@@ -13,6 +13,7 @@ use RuangLulus\Core\Front\Seo;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Knowledge\Lessons;
+use RuangLulus\Core\Store\EbookType;
 use WP_Post;
 
 /** Mengumpulkan semua halaman publik: beranda, halaman, kategori yang sudah dibuka, materi, dan artikel. */
@@ -26,7 +27,7 @@ final class SitePages
         $legal = [(int) get_option('wp_page_for_privacy_policy'), Pages::id('syarat-layanan')];
         $home = new SitePage('Beranda', home_url('/'), Seo::HOME_TITLE, Seo::HOME_DESCRIPTION, admin_url('options-general.php'), '');
         $posts = get_posts([
-            'post_type' => ['page', 'post', Article::NAME],
+            'post_type' => ['page', 'post', Article::NAME, EbookType::NAME],
             'post_status' => 'publish',
             'has_password' => false,
             'numberposts' => -1,

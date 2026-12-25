@@ -22,6 +22,10 @@ use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Sources\SourceRepository;
+use RuangLulus\Core\Store\Ebook;
+use RuangLulus\Core\Store\EbookRepository;
+use RuangLulus\Core\Store\EbookType;
+use RuangLulus\Core\Store\Offer;
 use RuangLulus\Core\Support\Settings;
 
 defined('ABSPATH') || exit;
@@ -206,6 +210,34 @@ function rl_guide_links(): array
 function rl_guide_exam(): ?Category
 {
     return is_page() && CivilGuide::pageOf(get_queried_object_id()) !== null ? CivilGuide::exam() : null;
+}
+
+/** @return list<Ebook> E-book terbit, yang terbaru lebih dulu. */
+function rl_ebooks(int $limit = -1): array
+{
+    return EbookRepository::published($limit);
+}
+
+/** @return list<Ebook> */
+function rl_related_ebooks(Ebook $ebook): array
+{
+    return EbookRepository::related($ebook);
+}
+
+function rl_current_ebook(): ?Ebook
+{
+    return is_singular(EbookType::NAME) ? EbookRepository::find(get_queried_object_id()) : null;
+}
+
+/** Tombol beli atau unduh untuk pengunjung ini. */
+function rl_ebook_offer(Ebook $ebook): Offer
+{
+    return Offer::for($ebook, get_current_user_id());
+}
+
+function rl_ebooks_url(): string
+{
+    return EbookType::url();
 }
 
 function rl_setting(string $key): mixed

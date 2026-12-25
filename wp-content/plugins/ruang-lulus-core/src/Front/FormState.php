@@ -23,6 +23,12 @@ final class FormState
         self::$old = $old;
     }
 
+    /** Menampilkan lagi isian tanpa menandai kesalahan, misalnya saat voucher dicoba. @param array<string, string> $old */
+    public static function keep(array $old): void
+    {
+        self::$old = $old;
+    }
+
     public static function error(string $field = ''): string
     {
         return self::$errors[$field] ?? '';

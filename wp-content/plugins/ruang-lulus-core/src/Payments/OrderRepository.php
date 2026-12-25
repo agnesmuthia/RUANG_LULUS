@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace RuangLulus\Core\Payments;
 
+use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Database\Table;
+use RuangLulus\Core\Store\EbookRepository;
 use RuangLulus\Core\Support\Time;
 
 final class OrderRepository
@@ -20,6 +22,14 @@ final class OrderRepository
         $wpdb->insert(Table::Orders->name(), [...$data, 'status' => OrderStatus::Pending->value, 'created_at' => Time::now()]);
 
         return (int) $wpdb->insert_id;
+    }
+
+    /** Nama yang dibeli, misalnya "Premium CPNS" atau "E-book Peta Belajar TWK". */
+    public static function title(object $order): string
+    {
+        return (int) $order->ebook_id > 0
+            ? 'E-book ' . (EbookRepository::find((int) $order->ebook_id)->title ?? 'yang sudah dihapus')
+            : Entitlements::packageName($order);
     }
 
     public static function find(int $id): ?object

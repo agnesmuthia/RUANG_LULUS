@@ -27,6 +27,7 @@ final class ExamSeeder
             3 => static fn (array $terms): bool => self::civilService($terms, 7, 30),
             4 => self::extendTo55(...),
             5 => self::teachers(...),
+            6 => self::contractService(...),
         ];
 
         foreach ($steps as $number => $create) {
@@ -121,6 +122,46 @@ final class ExamSeeder
                 'min_tier' => Tier::Premium->value,
                 'status' => ExamStatus::Draft->value,
             ], [['term_id' => $termId, 'question_count' => self::JOB_QUESTIONS, 'passing_score' => null]]);
+        }
+
+        return true;
+    }
+
+    /**
+     * PPPK dinilai berdasarkan peringkat, jadi tidak ada ambang batas.
+     *
+     * @param array<string, int> $terms
+     */
+    private static function contractService(array $terms): bool
+    {
+        $root = 'asn/pppk';
+        $parts = ['teknis' => "{$root}/kompetensi-teknis", 'manajerial' => "{$root}/kompetensi-manajerial", 'sosial' => "{$root}/kompetensi-sosial-kultural", 'wawancara' => "{$root}/wawancara"];
+
+        if (array_diff([$root, ...array_values($parts)], array_keys($terms)) !== []) {
+            return false;
+        }
+
+        $section = static fn (string $part, int $count): array => ['term_id' => $terms[$parts[$part]], 'question_count' => $count, 'passing_score' => null];
+        $shared = [$section('manajerial', 25), $section('sosial', 20), $section('wawancara', 10)];
+        $all = 'Manajerial, sosial kultural, dan wawancara dalam satu sesi, untuk semua jabatan. Jumlah soalnya mengikuti format resmi terakhir yang kami temukan (2024). Waktunya susunan Ruang Lulus.';
+        $teacher = 'Teknis Guru Ahli Pertama, manajerial, sosial kultural, dan wawancara dalam satu sesi. Jumlah soalnya mengikuti format resmi terakhir yang kami temukan (2024). Aslinya wawancara dikerjakan terpisah selama 10 menit.';
+
+        foreach ([
+            ['pppk-01', 'simulasi-pppk-paket-1', 'Simulasi PPPK Paket 1', $all, 50, Tier::Free, $shared],
+            ['pppk-02', 'simulasi-pppk-paket-2', 'Simulasi PPPK Paket 2', $all, 50, Tier::Premium, $shared],
+            ['pppk-guru-01', 'simulasi-pppk-guru-paket-1', 'Simulasi PPPK Guru Paket 1', $teacher, 130, Tier::Premium, [$section('teknis', 90), ...$shared]],
+        ] as [$packet, $slug, $title, $description, $minutes, $tier, $sections]) {
+            ExamRepository::save([
+                'term_id' => $terms[$root],
+                'slug' => $slug,
+                'title' => $title,
+                'description' => $description,
+                'duration_minutes' => $minutes,
+                'reference_year' => 2024,
+                'packet' => $packet,
+                'min_tier' => $tier->value,
+                'status' => ExamStatus::Draft->value,
+            ], $sections);
         }
 
         return true;

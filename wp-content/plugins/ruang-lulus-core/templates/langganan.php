@@ -3,14 +3,14 @@
 /**
  * Memilih paket, durasi, dan cara bayar, dengan ringkasan pesanan di sampingnya.
  *
- * @var array{tier: \RuangLulus\Core\Access\Tier, plans: list<\RuangLulus\Core\Plans\Plan>, exams: list<\RuangLulus\Core\Catalog\Category>, methods: list<\RuangLulus\Core\Payments\PaymentMethod>, needsGuardian: bool, orders: list<object>} $data
+ * @var array{tier: \RuangLulus\Core\Access\Tier, plans: list<\RuangLulus\Core\Plans\Plan>, exams: list<\RuangLulus\Core\Catalog\Category>, examId: int, methods: list<\RuangLulus\Core\Payments\PaymentMethod>, needsGuardian: bool, orders: list<object>, voucher: array{row: object|null, code: string, error: string}} $data
  */
 
 declare(strict_types=1);
 
-use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Account\Registration;
+use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\FormState;
 use RuangLulus\Core\Front\View;
@@ -19,15 +19,19 @@ use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Payments\OrderStatus;
 use RuangLulus\Core\Payments\PaymentSettings;
 use RuangLulus\Core\Plans\Plan;
+use RuangLulus\Core\Vouchers\Vouchers;
 
 defined('ABSPATH') || exit;
 
-['tier' => $tier, 'plans' => $plans, 'exams' => $exams, 'methods' => $methods, 'needsGuardian' => $needsGuardian, 'orders' => $orders] = $data;
+['tier' => $tier, 'plans' => $plans, 'exams' => $exams, 'examId' => $examId, 'methods' => $methods, 'needsGuardian' => $needsGuardian, 'orders' => $orders, 'voucher' => $voucher] = $data;
 
 $chosen = array_find($plans, static fn (Plan $plan): bool => (string) $plan->id === FormState::old('durasi')) ?? $plans[0] ?? null;
 $monthly = array_find($plans, static fn (Plan $plan): bool => $plan->days === 30);
 /** Penghematan nyata dibanding membayar bulanan selama 12 bulan. */
 $saving = static fn (Plan $plan): int => $plan->days === 365 && $monthly !== null ? max(0, 12 * $monthly->due() - $plan->due()) : 0;
+// Tanpa pilihan yang jelas, pembeli memilih sendiri supaya tidak membeli ujian yang salah.
+$exam = count($exams) === 1 ? $exams[0] : array_find($exams, static fn (Category $exam): bool => $exam->id === $examId);
+$cut = static fn (Plan $plan): int => $voucher['row'] === null ? 0 : Vouchers::discount($voucher['row'], $plan->due());
 $isReady = $chosen !== null && $exams !== [] && $methods !== [];
 $orders = array_filter($orders, static fn (object $order): bool => $order->status !== OrderStatus::Cancelled->value && ! OrderRepository::isExpired($order));
 ?>
@@ -64,8 +68,11 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
                         <div class="rl-isian">
                             <label for="rl-ujian">Ujian</label>
                             <select name="ujian" id="rl-ujian" required>
-                                <?php foreach ($exams as $exam) : ?>
-                                    <option value="<?php echo esc_attr((string) $exam->id); ?>"<?php selected(FormState::old('ujian'), (string) $exam->id); ?>><?php echo esc_html($exam->name); ?></option>
+                                <?php if ($exam === null) : ?>
+                                    <option value="">Pilih ujianmu</option>
+                                <?php endif; ?>
+                                <?php foreach ($exams as $option) : ?>
+                                    <option value="<?php echo esc_attr((string) $option->id); ?>"<?php selected($option === $exam); ?>><?php echo esc_html($option->name); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -75,7 +82,8 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
                         <?php foreach ($plans as $plan) : ?>
                             <label>
                                 <input type="radio" name="durasi" value="<?php echo esc_attr((string) $plan->id); ?>" required<?php checked($plan === $chosen); ?>
-                                    data-nama="<?php echo esc_attr($plan->duration()); ?>" data-harga="<?php echo esc_attr(Plan::rupiah($plan->due())); ?>">
+                                    data-nama="<?php echo esc_attr($plan->duration()); ?>" data-harga="<?php echo esc_attr(Plan::rupiah($plan->due())); ?>"
+                                    data-potongan="<?php echo esc_attr('-' . Plan::rupiah($cut($plan))); ?>" data-total="<?php echo esc_attr(Plan::rupiah($plan->due() - $cut($plan))); ?>">
                                 <span>
                                     <strong><?php echo esc_html($plan->duration()); ?></strong>
                                     <?php if ($saving($plan) > 0) : ?>
@@ -93,24 +101,21 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
                     </fieldset>
                 </section>
                 <section>
-                    <fieldset class="rl-pilihan-bayar">
-                        <legend>Cara bayar</legend>
-                        <?php foreach ($methods as $index => $method) : ?>
-                            <label>
-                                <input type="radio" name="cara" value="<?php echo esc_attr($method->value); ?>" required<?php checked(FormState::old('cara') === '' ? $index === 0 : FormState::old('cara') === $method->value); ?>>
-                                <span><strong><?php echo esc_html($method->label()); ?></strong><small><?php echo esc_html($method->help()); ?></small></span>
-                            </label>
-                        <?php endforeach; ?>
-                    </fieldset>
+                    <?php echo View::render('pilihan-cara-bayar', ['methods' => $methods]); ?>
                 </section>
+                <?php echo View::render('isian-voucher', ['voucher' => $voucher]); ?>
             </div>
             <aside>
                 <h2>Ringkasan pesanan</h2>
                 <dl>
                     <div><dt>Paket <?php echo esc_html($tier->label()); ?></dt><dd data-durasi><?php echo esc_html($chosen->duration()); ?></dd></div>
+                    <div><dt>Untuk</dt><dd data-ujian><?php echo esc_html($tier->coversAllExams() ? 'Semua ujian' : $exam->name ?? 'Belum dipilih'); ?></dd></div>
                     <div><dt>Harga</dt><dd data-harga-pilihan><?php echo esc_html(Plan::rupiah($chosen->due())); ?></dd></div>
+                    <?php if ($voucher['row'] !== null) : ?>
+                        <div><dt>Voucher <?php echo esc_html($voucher['code']); ?></dt><dd data-potongan><?php echo esc_html('-' . Plan::rupiah($cut($chosen))); ?></dd></div>
+                    <?php endif; ?>
                     <div><dt>Kode unik</dt><dd>Rp1 sampai Rp999</dd></div>
-                    <div class="is-total"><dt>Total</dt><dd data-harga-pilihan><?php echo esc_html(Plan::rupiah($chosen->due())); ?></dd></div>
+                    <div class="is-total"><dt>Total</dt><dd data-total><?php echo esc_html(Plan::rupiah($chosen->due() - $cut($chosen))); ?></dd></div>
                 </dl>
                 <p><small>Belum termasuk kode unik. Angka kecil itu membantu kami mengenali pembayaranmu. Jumlah pastinya tampil setelah pesanan dibuat.</small></p>
                 <?php if ($needsGuardian) : ?>
@@ -133,7 +138,7 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
             <ul class="rl-aktivitas">
                 <?php foreach ($orders as $order) : ?>
                     <li>
-                        <strong><a href="<?php echo esc_url(Checkout::orderUrl($order)); ?>"><?php echo esc_html(Entitlements::packageName($order)); ?></a></strong>
+                        <strong><a href="<?php echo esc_url(Checkout::orderUrl($order)); ?>"><?php echo esc_html(OrderRepository::title($order)); ?></a></strong>
                         <span><?php echo esc_html(OrderStatus::from($order->status)->label() . ', ' . Plan::rupiah((int) $order->amount)); ?></span>
                     </li>
                 <?php endforeach; ?>
