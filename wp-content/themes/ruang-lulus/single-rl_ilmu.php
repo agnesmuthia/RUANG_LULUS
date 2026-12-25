@@ -50,6 +50,7 @@ $exams = array_filter(array_map(
                 <?php foreach (array_values($exams) as $index => $target) : ?><?php echo $index > 0 ? ', ' : ''; ?><a href="<?php echo esc_url($target->url); ?>"><?php echo esc_html($target->name); ?></a><?php endforeach; ?>.
                 <a href="<?php echo esc_url(rl_url('simulasi')); ?>">Coba latihannya</a></p>
         <?php endif; ?>
+        <?php echo rl_ad_html(array_values($exams)[0] ?? null); ?>
     </div>
     <?php if ($related->have_posts()) : ?>
         <aside class="rl-w rl-ilmu-lain">

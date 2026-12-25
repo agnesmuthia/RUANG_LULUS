@@ -82,6 +82,7 @@ get_header();
         <?php if ($lessons !== '') : ?>
             <h2 class="rl-judul-materi">Materi <?php echo esc_html($category->name); ?></h2>
             <?php echo $lessons; ?>
+            <?php echo rl_ad_html($category); ?>
         <?php endif; ?>
 
         <?php foreach ($groups as [$heading, $items]) : ?>

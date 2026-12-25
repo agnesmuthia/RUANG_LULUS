@@ -69,6 +69,7 @@ final class Menu
         // Ringkasan memakai callback menu utama. Mengisinya lagi di sini membuat halaman tercetak dua kali.
         $pages = [
             [self::SLUG, 'Ringkasan', $view, null],
+            [GrowthPage::SLUG, 'SEO Harian', Capability::ManageSettings->value, GrowthPage::render(...)],
             ['edit-tags.php?taxonomy=' . CategoryTaxonomy::NAME, 'Kategori Ujian', Capability::ManageCategories->value, null],
             ['rl-soal', 'Bank Soal', Capability::ManageQuestions->value, QuestionsPage::render(...)],
             ['rl-tinjau', 'Tinjau Soal', Capability::ManageQuestions->value, ReviewPage::render(...)],
@@ -77,6 +78,7 @@ final class Menu
             ['rl-sumber', 'Sumber Resmi', Capability::ManageSources->value, SourcesPage::render(...)],
             ['rl-anggota', 'Siswa', Capability::ViewMembers->value, MembersPage::render(...)],
             ['rl-paket', 'Paket Langganan', Capability::ManageSettings->value, PlansPage::render(...)],
+            [AdsPage::SLUG, 'Iklan', Capability::ManageSettings->value, AdsPage::render(...)],
             ['rl-pesan', 'Pesan Masuk', Capability::ViewMembers->value, MessagesPage::render(...)],
             ['rl-pengaturan', 'Pengaturan', Capability::ManageSettings->value, SettingsPage::render(...)],
         ];

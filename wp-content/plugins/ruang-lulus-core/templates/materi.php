@@ -8,6 +8,7 @@
 
 declare(strict_types=1);
 
+use RuangLulus\Core\Ads\AdSlot;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 
@@ -40,6 +41,7 @@ $name = implode(' ', array_filter([$current?->name, $hasAny && $active['category
         </div>
     <?php else : ?>
         <?php echo View::render('materi-isi', $active); ?>
+        <?php echo AdSlot::html($active['category']); ?>
     <?php endif; ?>
     <?php if ($current !== null) : ?>
         <p class="rl-materi-lanjut"><a class="rl-btn" href="<?php echo esc_url($current->url); ?>">Kerjakan paket soal <?php echo esc_html($current->name); ?></a></p>

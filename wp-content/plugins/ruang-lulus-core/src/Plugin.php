@@ -10,7 +10,10 @@ use RuangLulus\Core\Account\AccountCleanup;
 use RuangLulus\Core\Account\AccountForms;
 use RuangLulus\Core\Account\LoginGuard;
 use RuangLulus\Core\Account\PrivacyTools;
+use RuangLulus\Core\Admin\AdsPage;
+use RuangLulus\Core\Admin\GrowthPage;
 use RuangLulus\Core\Admin\Menu;
+use RuangLulus\Core\Ads\AdSlot;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CatalogApi;
 use RuangLulus\Core\Catalog\CatalogSeeder;
@@ -24,8 +27,10 @@ use RuangLulus\Core\Exams\ExamSeeder;
 use RuangLulus\Core\Exams\QuickTryApi;
 use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Front\RootFiles;
 use RuangLulus\Core\Front\Seo;
 use RuangLulus\Core\Front\Shortcodes;
+use RuangLulus\Core\Growth\DailyRun;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\ArticleSeeder;
 use RuangLulus\Core\Knowledge\LessonAccess;
@@ -57,10 +62,15 @@ final class Plugin
         AttemptApi::register();
         QuickTryApi::register();
         AttemptCron::register();
+        DailyRun::register();
+        AdSlot::register();
+        RootFiles::register();
 
         if (is_admin()) {
             CategoryFields::register();
             Menu::register();
+            GrowthPage::register();
+            AdsPage::register();
         }
 
         // File plugin bisa diperbarui tanpa aktivasi ulang, jadi versinya dicek di sini.
@@ -85,6 +95,7 @@ final class Plugin
     {
         AccountCleanup::unschedule();
         AttemptCron::unschedule();
+        DailyRun::unschedule();
         flush_rewrite_rules();
         // Data tidak dihapus. Menonaktifkan plugin tidak boleh menghilangkan data siswa.
     }
@@ -102,5 +113,6 @@ final class Plugin
         ArticleSeeder::run();
         AccountCleanup::schedule();
         AttemptCron::schedule();
+        DailyRun::schedule();
     }
 }

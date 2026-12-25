@@ -11,6 +11,7 @@ declare(strict_types=1);
 use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Ads\AdSettings;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Exams\FreePlan;
@@ -53,6 +54,7 @@ $groups = array_filter([
         'Simulasi bisa diulang tanpa batas',
         $lessonsOpen ? '' : 'Semua materi ujian itu terbuka sampai selesai',
         'Pembahasan lengkap dan analisis materi terlemah',
+        AdSettings::isOn() ? 'Bebas iklan' : '',
     ])],
     [Tier::Pro, 'Pro', $proTotal, 'Untuk yang ingin latihan paling banyak atau menyiapkan lebih dari satu ujian.', [
         $proOnly > 0 && $premiumTotal > 0 ? "Semua paket Premium, ditambah {$proOnly} paket khusus Pro" : 'Semua paket Premium',

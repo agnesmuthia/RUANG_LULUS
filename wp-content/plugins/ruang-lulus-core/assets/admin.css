@@ -33,3 +33,8 @@
 /* Formulir soal menampilkan isian sesuai bentuk soalnya. */
 .rl-form-soal:has(#rl-type option[value="pilihan"]:checked) .rl-untuk-isian,
 .rl-form-soal:has(#rl-type option[value="isian"]:checked) .rl-untuk-pilihan { display: none; }
+.rl-temuan { padding: 10px 0; border-top: 1px solid #dcdcde; }
+.rl-temuan summary { cursor: pointer; }
+.rl-admin .rl-admin-grid form.card { margin-top: 0; max-width: none; }
+.rl-admin-grid.is-dua { grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+.rl-admin-grid.is-dua .regular-text { width: 100%; max-width: 420px; }

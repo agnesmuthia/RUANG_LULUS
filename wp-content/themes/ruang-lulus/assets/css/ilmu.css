@@ -102,3 +102,10 @@
   .rl-materi > .rl-pilah a { flex: none; }
   .rl-materi > .rl-pilah a[aria-current] { order: -1; }
 }
+
+/* Satu iklan di bawah isi materi. Tingginya sudah disediakan supaya halaman tidak melompat, dan jaraknya jauh dari tombol. */
+.rl .rl-iklan { max-width: 784px; margin-block: 72px; }
+.rl-iklan small { display: block; margin-bottom: 8px; font-size: 13px; color: var(--rl-redup); }
+.rl-iklan ins { display: block; min-height: 280px; }
+.rl-iklan:has(ins[data-ad-status="unfilled"]) { display: none; }
+.rl .rl-iklan.is-contoh p { display: grid; place-items: center; min-height: 280px; padding: 20px; border: 2px dashed var(--rl-garis); border-radius: var(--rl-r-kartu); color: var(--rl-redup); text-align: center; }

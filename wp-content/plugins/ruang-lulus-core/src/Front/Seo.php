@@ -10,10 +10,12 @@ use RuangLulus\Core\Catalog\CategorySeo;
 use RuangLulus\Core\Catalog\CategoryStatus;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Exams\ExamRepository;
+use RuangLulus\Core\Growth\SiteAudit;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Learning\PracticeCatalog;
 use RuangLulus\Core\Support\Settings;
+use WP_Post;
 
 /**
  * Judul, deskripsi, gambar saat dibagikan, dan data terstruktur.
@@ -21,8 +23,8 @@ use RuangLulus\Core\Support\Settings;
  */
 final class Seo
 {
-    private const string HOME_TITLE = 'Latihan Soal dan Simulasi CPNS, TKA, UTBK, LPDP';
-    private const string HOME_DESCRIPTION = 'Latihan soal, simulasi, dan materi persiapan ujian CPNS, TKA, UTBK, LPDP, POLRI/TNI, dan lainnya dalam satu akun.';
+    public const string HOME_TITLE = 'Latihan Soal dan Simulasi CPNS, TKA, UTBK, LPDP';
+    public const string HOME_DESCRIPTION = 'Latihan soal, simulasi, dan materi persiapan ujian CPNS, TKA, UTBK, LPDP, POLRI/TNI, dan lainnya dalam satu akun.';
 
     /** Judul hasil pencarian untuk halaman yang judul tampilannya terlalu umum. */
     private const array PAGE_TITLES = [
@@ -42,10 +44,88 @@ final class Seo
         add_action('wp_head', self::head(...), 5);
         // Halaman simulasi dan materi yang masih kosong belum pantas muncul di Google.
         add_filter('wp_robots', static fn (array $robots): array
-            => (Pages::is('simulasi') && ExamRepository::open() === [] && PracticeCatalog::groups() === [])
-                || (Pages::is('materi') && ! Lessons::exist())
-                ? ['noindex' => true, 'follow' => true]
-                : $robots);
+            => is_page() && self::isEmptyListing(get_queried_object_id()) ? ['noindex' => true, 'follow' => true] : $robots);
+        add_filter('get_canonical_url', self::canonical(...), 10, 2);
+    }
+
+    /** Halaman simulasi atau materi yang belum punya isi. */
+    public static function isEmptyListing(int $pageId): bool
+    {
+        return match ($pageId) {
+            0 => false,
+            Pages::id('simulasi') => ExamRepository::open() === [] && PracticeCatalog::groups() === [],
+            Pages::id('materi') => ! Lessons::exist(),
+            default => false,
+        };
+    }
+
+    /** /materi/?ujian=cpns&bidang=twk berisi materi yang sama dengan /ruang/asn/cpns/twk/, jadi Google cukup menyimpan yang kedua. */
+    private static function canonical(string $url, WP_Post $post): string
+    {
+        $slug = static fn (string $key): string => sanitize_title(wp_unslash($_GET[$key] ?? ''));
+
+        if ($post->ID !== Pages::id('materi') || $slug('bidang') === '') {
+            return $url;
+        }
+
+        $exam = array_find(Catalog::exams(), static fn (Category $category): bool => $category->slug === $slug('ujian'));
+        $field = array_find($exam === null ? [] : Catalog::childrenOf($exam->id), static fn (Category $category): bool => $category->slug === $slug('bidang'));
+
+        return $field?->status === CategoryStatus::Open && Lessons::exist($field) ? $field->url : $url;
+    }
+
+    /** Judul hasil pencarian untuk halaman, artikel, dan materi. Materi ditambah nama ujiannya selama masih muat. */
+    public static function postTitle(WP_Post $post): string
+    {
+        $page = array_find(array_keys(self::PAGE_TITLES), static fn (string $slug): bool => Pages::id($slug) === $post->ID);
+        $title = $page === null ? wp_specialchars_decode(get_the_title($post), ENT_QUOTES) : self::PAGE_TITLES[$page];
+
+        if ($post->post_type !== Article::NAME) {
+            return $title;
+        }
+
+        $names = array_unique(array_column(array_reverse(array_slice(self::lessonPath($post), 1, 2)), 'name'));
+        $missing = array_filter($names, static fn (string $name): bool => mb_stripos($title, $name) === false);
+
+        if ($missing === []) {
+            return $title;
+        }
+
+        $suffix = implode(' ', $missing);
+
+        return array_find(
+            ["{$title} - Materi {$suffix}", "{$title} - {$suffix}"],
+            static fn (string $full): bool => mb_strlen($full) <= SiteAudit::TITLE_LENGTH,
+        ) ?? $title;
+    }
+
+    public static function postDescription(WP_Post $post): string
+    {
+        return self::shorten(has_excerpt($post) || $post->post_type !== 'page' ? get_the_excerpt($post) : '');
+    }
+
+    public static function categoryDescription(Category $category): string
+    {
+        return self::shorten((string) get_term_meta($category->id, CategoryTaxonomy::META_SEO_DESCRIPTION, true) ?: $category->description);
+    }
+
+    /** @return list<Category> Dari ruang sampai kategori materi ini. */
+    private static function lessonPath(WP_Post $post): array
+    {
+        foreach (get_the_terms($post, CategoryTaxonomy::NAME) ?: [] as $term) {
+            $category = Catalog::find($term->term_id);
+
+            if ($category !== null) {
+                return [...Catalog::ancestorsOf($category), $category];
+            }
+        }
+
+        return [];
+    }
+
+    private static function shorten(string $text): string
+    {
+        return wp_html_excerpt(trim((string) preg_replace('/\s+/', ' ', wp_strip_all_tags($text))), 160, '…');
     }
 
     /** Judul bawaan kategori. Kata "Latihan Soal" hanya dipakai bila isinya memang sudah dibuka. */
@@ -59,6 +139,7 @@ final class Seo
             $custom !== '' => $custom,
             $ancestors === [] => $category->name . ': ' . implode(', ', array_slice(array_column(Catalog::childrenOf($category->id), 'name'), 0, 4)),
             count($ancestors) === 1 => $isOpen ? "Latihan Soal {$category->name} dan Simulasi" : "Persiapan {$category->name}",
+            $isOpen && Lessons::exist($category) => "Materi dan Latihan Soal {$category->name} {$ancestors[1]->name}",
             default => ($isOpen ? 'Latihan Soal ' : '') . "{$category->name} {$ancestors[1]->name}" . ($isOpen ? ' dan Pembahasan' : ''),
         };
     }
@@ -70,7 +151,6 @@ final class Seo
     private static function title(array $parts): array
     {
         $category = CategorySeo::current();
-        $page = array_find(array_keys(self::PAGE_TITLES), Pages::is(...));
 
         if (is_front_page()) {
             return ['title' => get_bloginfo('name'), 'tagline' => self::HOME_TITLE];
@@ -78,7 +158,7 @@ final class Seo
 
         $parts['title'] = match (true) {
             $category !== null => self::categoryTitle($category),
-            $page !== null => self::PAGE_TITLES[$page],
+            is_singular() => self::postTitle(get_queried_object()),
             default => $parts['title'] ?? '',
         };
 
@@ -129,14 +209,12 @@ final class Seo
 
     private static function description(?Category $category): string
     {
-        $text = match (true) {
+        return match (true) {
             is_front_page() => self::HOME_DESCRIPTION,
-            $category !== null => (string) get_term_meta($category->id, CategoryTaxonomy::META_SEO_DESCRIPTION, true) ?: $category->description,
-            is_singular() => has_excerpt() || is_single() ? get_the_excerpt() : '',
+            $category !== null => self::categoryDescription($category),
+            is_singular() => self::postDescription(get_queried_object()),
             default => '',
         };
-
-        return wp_html_excerpt(trim((string) preg_replace('/\s+/', ' ', wp_strip_all_tags($text))), 160, '…');
     }
 
     /** Dipakai WhatsApp, Instagram, Facebook, dan X saat tautan dibagikan. */
@@ -186,7 +264,9 @@ final class Seo
             return [];
         }
 
-        return [array_filter([
+        $path = self::lessonPath(get_queried_object());
+
+        return [...($path === [] ? [] : [self::breadcrumbs($path, [get_the_title(), $url])]), array_filter([
             '@type' => 'Article',
             'headline' => get_the_title(),
             'description' => $description,
@@ -202,11 +282,12 @@ final class Seo
 
     /**
      * @param list<Category> $path
+     * @param array{string, string}|null $last Judul dan alamat halaman di bawah kategori terakhir.
      * @return array<string, mixed>
      */
-    private static function breadcrumbs(array $path): array
+    private static function breadcrumbs(array $path, ?array $last = null): array
     {
-        $crumbs = [[get_bloginfo('name'), home_url('/')], ...array_map(static fn (Category $step): array => [$step->name, $step->url], $path)];
+        $crumbs = [[get_bloginfo('name'), home_url('/')], ...array_map(static fn (Category $step): array => [$step->name, $step->url], $path), ...array_filter([$last])];
 
         return ['@type' => 'BreadcrumbList', 'itemListElement' => array_map(
             static fn (array $crumb, int $index): array => ['@type' => 'ListItem', 'position' => $index + 1, 'name' => $crumb[0], 'item' => $crumb[1]],

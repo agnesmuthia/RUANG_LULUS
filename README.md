@@ -22,6 +22,7 @@ Kebutuhan: WordPress 7.0+, PHP 8.4+, MySQL 8 atau MariaDB 10.6+.
 - [Fitur Phase 1](docs/02-fitur-phase-1.md)
 - [Panduan Phase 2](docs/05-panduan-phase-2.md): memperbarui versi, mengisi soal, membership, dan SEO
 - [Materi, paket langganan, OSN, dan pesan masuk](docs/07-materi-dan-pesan.md)
+- [SEO harian dan iklan](docs/08-seo-dan-iklan.md)
 - [Database](docs/03-database.md)
 - [Pengujian](docs/04-pengujian.md)
 
