@@ -149,6 +149,19 @@ final class QuestionRepository
         return $wpdb->get_col($wpdb->prepare("SELECT DISTINCT packet FROM %i WHERE packet <> '' ORDER BY packet", Table::Questions->name()));
     }
 
+    /** @return list<array{packet: string, term_id: string}> Paket yang masih punya soal menunggu tinjauan atau penerbitan. */
+    public static function waitingPackets(): array
+    {
+        global $wpdb;
+
+        return $wpdb->get_results($wpdb->prepare(
+            "SELECT DISTINCT packet, term_id FROM %i WHERE packet <> '' AND status IN (%s, %s) ORDER BY packet",
+            Table::Questions->name(),
+            QuestionStatus::InReview->value,
+            QuestionStatus::Verified->value,
+        ), ARRAY_A);
+    }
+
     /** @return array<string, int> Jumlah soal per status. */
     public static function countByStatus(): array
     {

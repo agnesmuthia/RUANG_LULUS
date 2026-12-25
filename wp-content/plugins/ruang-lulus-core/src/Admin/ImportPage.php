@@ -52,6 +52,8 @@ final class ImportPage
             Notice::flash('Pilih file .csv atau .zip.', true);
         } else {
             wp_raise_memory_limit('admin');
+            // Satu file bisa berisi dua ribu soal, dan batas bawaan PHP biasanya 30 detik.
+            set_time_limit(300);
             $result = QuestionImporter::run($file['tmp_name'], $extension === 'zip', isset($_POST['update']));
 
             $result['errors'] !== []

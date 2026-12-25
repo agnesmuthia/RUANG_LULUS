@@ -42,6 +42,7 @@ await admin.getByRole('button', { name: 'Impor', exact: true }).click();
 await admin.getByText('4 soal baru').waitFor();
 await admin.goto(wpAdmin('rl-tinjau'));
 await potret(admin, 'osn-tinjau');
+assert.equal(await admin.inputValue('#rl-paket'), '');
 await admin.selectOption('#rl-paket', 'coba-osn');
 await admin.getByLabel('Saya sudah memeriksa semua').check();
 await admin.getByRole('button', { name: 'Verifikasi dan terbitkan paket' }).click();

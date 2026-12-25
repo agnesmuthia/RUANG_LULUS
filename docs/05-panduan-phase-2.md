@@ -45,7 +45,7 @@ Untuk menyusun menu sendiri, buat menu di **Appearance > Menus** dan pilih lokas
 2. Semua soal masuk dengan status Menunggu tinjauan.
 3. Ingin melihat simulasinya dulu? Buka **RUANG LULUS > Simulasi**, klik **Coba draf** pada Paket 1.
 4. **RUANG LULUS > Tinjau Soal**. Kerjakan soalnya, cocokkan kunci dan pembahasannya, buka sumbernya, lalu klik **Benar, verifikasi**. Bila ada yang keliru, klik **Ubah isi**.
-   Bila satu paket sudah selesai ditinjau di luar situs, pakai kotak **Terbitkan satu paket sekaligus** di bawah halaman itu, lalu lanjut ke langkah 6.
+   Bila paket sudah selesai ditinjau di luar situs, pakai kotak **Terbitkan paket sekaligus** di bawah halaman itu. Pilih satu paket, atau semua paket satu ujian yang menunggu. Simulasinya ikut terbit bila soalnya cukup, jadi langkah 5 dan 6 tidak diperlukan.
 5. **RUANG LULUS > Bank Soal**, centang soal terverifikasi, pilih **Terbitkan yang terverifikasi**, klik **Apply**. Satu halaman berisi 25 soal.
 6. **RUANG LULUS > Simulasi**, tekan **Terbitkan** di baris paketnya. Tombol itu baru muncul setelah semua soalnya terbit. Bila belum, kolom **Kesiapan soal terbit** menyebutkan kekurangannya.
 7. **RUANG LULUS > Kategori Ujian**, ubah CPNS, TWK, TIU, TKP, dan materinya menjadi **Sudah dibuka**.

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Admin;
 
 use RuangLulus\Core\Access\Capability;
+use RuangLulus\Core\Catalog\Catalog;
+use RuangLulus\Core\Exams\ExamRepository;
+use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Questions\Level;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
@@ -62,45 +65,106 @@ final class ReviewPage
     {
         Menu::authorize(Capability::VerifyContent, 'rl_packet_publish');
 
-        $packet = sanitize_text_field(wp_unslash($_POST['paket'] ?? ''));
+        global $wpdb;
 
-        if (empty($_POST['sudah']) || ! in_array($packet, QuestionRepository::packets(), true)) {
+        $chosen = sanitize_text_field(wp_unslash($_POST['paket'] ?? ''));
+        $packets = array_column(self::bundles(), 'packets', 'value')[$chosen] ?? array_values(array_intersect(QuestionRepository::packets(), [$chosen]));
+
+        if (empty($_POST['sudah']) || $packets === []) {
             Notice::flash('Pilih paketnya dan centang pernyataan bahwa semua soalnya sudah diperiksa.', true);
             wp_safe_redirect(Menu::url('rl-tinjau'));
             exit;
         }
 
+        // Seribu soal lebih bisa melewati batas waktu bawaan di hosting.
+        set_time_limit(300);
         $reasons = [];
+        $wpdb->query('START TRANSACTION');
 
-        foreach ([QuestionStatus::InReview->value => QuestionStatus::Verified, QuestionStatus::Verified->value => QuestionStatus::Published] as $from => $next) {
-            foreach (QuestionRepository::ids(['status' => $from, 'packet' => $packet]) as $id) {
-                $reasons[] = QuestionWorkflow::move($id, $next);
+        foreach ($packets as $packet) {
+            foreach ([QuestionStatus::InReview->value => QuestionStatus::Verified, QuestionStatus::Verified->value => QuestionStatus::Published] as $from => $next) {
+                foreach (QuestionRepository::ids(['status' => $from, 'packet' => $packet]) as $id) {
+                    $reasons[] = QuestionWorkflow::move($id, $next);
+                }
             }
         }
 
+        $wpdb->query('COMMIT');
         $reasons = array_values(array_unique(array_filter($reasons)));
-        $total = count(QuestionRepository::ids(['status' => QuestionStatus::Published->value, 'packet' => $packet]));
-        AuditLog::record('packet_published', 'question', 0, "{$packet}, {$total} soal terbit");
-        Notice::flash("Paket {$packet}: {$total} soal terbit." . ($reasons === [] ? ' Bila paketnya masih Draf, tekan Terbitkan di barisnya.' : ''), $reasons !== [], $reasons);
+        $total = array_sum(array_map(static fn (string $packet): int => count(QuestionRepository::ids(['status' => QuestionStatus::Published->value, 'packet' => $packet])), $packets));
+        $opened = empty($_POST['simulasi']) ? [] : self::publishExams($packets);
+        $name = count($packets) === 1 ? "Paket {$packets[0]}" : count($packets) . ' paket';
+        AuditLog::record('packet_published', 'question', 0, mb_strimwidth(implode(', ', $packets) . ", {$total} soal terbit", 0, 190, '…'));
+        Notice::flash("{$name}: {$total} soal terbit." . ($opened === [] ? '' : ' Simulasi baru terbit: ' . implode(', ', $opened) . '.'), $reasons !== [], $reasons);
         wp_safe_redirect(Menu::url($reasons === [] ? 'rl-simulasi' : 'rl-tinjau'));
         exit;
+    }
+
+    /**
+     * Menerbitkan simulasi draf yang semua soalnya sudah terbit.
+     *
+     * @param list<string> $packets
+     * @return list<string> Judul simulasinya.
+     */
+    private static function publishExams(array $packets): array
+    {
+        $ready = array_filter(ExamRepository::all(), static fn (object $exam): bool => in_array($exam->packet, $packets, true)
+            && $exam->status === ExamStatus::Draft->value && $exam->sections !== []
+            && ExamRepository::shortages($exam, [QuestionStatus::Published]) === []);
+
+        foreach ($ready as $exam) {
+            ExamRepository::setStatus((int) $exam->id, ExamStatus::Published);
+            AuditLog::record('exam_saved', 'exam', (int) $exam->id, ExamStatus::Published->value);
+        }
+
+        return array_values(array_column($ready, 'title'));
+    }
+
+    /**
+     * Paket yang masih menunggu, digabung per ujian. Ujian dipisah supaya paket ujian lain tidak ikut terbit tanpa sengaja.
+     *
+     * @return list<array{value: string, label: string, packets: list<string>}>
+     */
+    private static function bundles(): array
+    {
+        $grouped = [];
+
+        foreach (QuestionRepository::waitingPackets() as ['packet' => $packet, 'term_id' => $termId]) {
+            $exam = Catalog::examOf((int) $termId);
+
+            if ($exam !== null) {
+                $grouped[$exam->id] ??= ['value' => "ujian:{$exam->id}", 'name' => $exam->name, 'packets' => []];
+                $grouped[$exam->id]['packets'][$packet] = $packet;
+            }
+        }
+
+        return array_values(array_map(static fn (array $group): array => [
+            'value' => $group['value'],
+            'label' => "Semua paket {$group['name']} yang menunggu (" . count($group['packets']) . ')',
+            'packets' => array_values($group['packets']),
+        ], array_filter($grouped, static fn (array $group): bool => count($group['packets']) > 1)));
     }
 
     private static function packetForm(): void
     {
         ?>
         <form class="card" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-            <h2>Terbitkan satu paket sekaligus</h2>
+            <h2>Terbitkan paket sekaligus</h2>
             <p>Untuk paket yang semua soalnya sudah kamu tinjau, misalnya lewat halaman tinjauan.</p>
             <input type="hidden" name="action" value="rl_packet_publish">
             <?php wp_nonce_field('rl_packet_publish'); ?>
             <p><label for="rl-paket">Paket</label><br>
-                <select id="rl-paket" name="paket">
+                <select id="rl-paket" name="paket" required>
+                    <option value="">Pilih paket</option>
+                    <?php foreach (self::bundles() as $bundle) : ?>
+                        <option value="<?php echo esc_attr($bundle['value']); ?>"><?php echo esc_html($bundle['label']); ?></option>
+                    <?php endforeach; ?>
                     <?php foreach (QuestionRepository::packets() as $packet) : ?>
                         <option><?php echo esc_html($packet); ?></option>
                     <?php endforeach; ?>
                 </select></p>
-            <p><label><input type="checkbox" name="sudah" value="1" required> Saya sudah memeriksa semua soal, kunci, dan pembahasan di paket ini</label></p>
+            <p><label><input type="checkbox" name="sudah" value="1" required> Saya sudah memeriksa semua soal, kunci, dan pembahasan di paket yang dipilih</label></p>
+            <p><label><input type="checkbox" name="simulasi" value="1" checked> Terbitkan juga simulasinya bila soalnya sudah cukup</label></p>
             <button class="button">Verifikasi dan terbitkan paket</button>
         </form>
         <?php
