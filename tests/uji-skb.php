@@ -16,6 +16,7 @@ use RuangLulus\Core\Exams\ExamError;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Front\Shortcodes;
+use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Learning\PracticeCatalog;
 use RuangLulus\Core\Questions\QuestionCsv;
 use RuangLulus\Core\Questions\QuestionImporter;
@@ -93,7 +94,11 @@ $check('soal tidak bocor ke latihan sebelum simulasinya terbit', PracticeCatalog
 $wpdb->update(Table::Exams->name(), ['status' => 'published'], ['id' => $examId]);
 $html = Shortcodes::exams($physics);
 $check('paket tampil di halaman mata pelajarannya', str_contains($html, 'Paket 9') && str_contains($html, 'Khusus Premium dan Pro'));
-$check('halaman mata pelajaran lain dan halaman SKB tidak memuatnya', Shortcodes::exams($math) === '' && ! str_contains(Shortcodes::exams((int) $terms['asn/cpns/skb']), 'Paket 9'));
+$check('halaman mata pelajaran lain tidak memuatnya', Shortcodes::exams($math) === '');
+$check('halaman SKB memuat semua paket SKB', str_contains(Shortcodes::exams((int) $terms['asn/cpns/skb']), 'Paket 9'));
+$notes = static fn (int $userId): array => array_column(CivilGuide::menu($userId), 'note', 'title');
+$check('menu CPNS menghitung paket SKB yang terbuka sesuai langganan', ! str_contains($notes($free)['SKB'], 'terbuka')
+    && str_contains($notes($premium)['SKB'], 'terbuka') && str_contains($notes($pro)['SKB'], 'terbuka') && ! str_contains($notes($other)['SKB'], 'terbuka'));
 $check('tidak tercampur paket SKD di halaman CPNS dan Simulasi', ! str_contains(Shortcodes::exams($civil), 'Uji SKB Guru') && ! str_contains(Shortcodes::exams(), 'Uji SKB Guru'));
 $check('halaman Simulasi menautkan mata pelajarannya', str_contains(Shortcodes::exams(), Catalog::find($physics)->url . '#paket'));
 $check('jumlah paket SKD tidak berubah', ExamRepository::civilPackets(Tier::Pro)['total'] === 55 && ExamRepository::civilPackets(Tier::Premium)['total'] === 30);

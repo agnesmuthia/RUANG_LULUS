@@ -212,6 +212,16 @@ function rl_guide_exam(): ?Category
     return is_page() && CivilGuide::pageOf(get_queried_object_id()) !== null ? CivilGuide::exam() : null;
 }
 
+/**
+ * Pilihan di menu CPNS: SKD dan SKB, dengan jumlah paket yang bisa dibuka pengunjung ini. Kosong selama paket SKD belum terbit.
+ *
+ * @return list<array{title: string, category: Category, note: string}>
+ */
+function rl_civil_menu(): array
+{
+    return CivilGuide::menu(get_current_user_id());
+}
+
 /** @return list<Ebook> E-book terbit, yang terbaru lebih dulu. */
 function rl_ebooks(int $limit = -1): array
 {

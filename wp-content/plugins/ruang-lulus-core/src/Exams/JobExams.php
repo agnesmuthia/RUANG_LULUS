@@ -29,7 +29,7 @@ final class JobExams
     }
 
     /**
-     * Paket milik satu mata pelajaran. Halaman SKB dan jabatannya hanya menampilkan pilihan, jadi hasilnya kosong.
+     * Paket milik satu mata pelajaran, atau semua paket di bawah SKB dan jabatannya.
      *
      * @param bool $isTeam Tim juga melihat draf, asalkan soalnya sudah diimpor.
      * @return list<object>
@@ -37,8 +37,8 @@ final class JobExams
     public static function of(Category $category, bool $isTeam = false): array
     {
         $exams = array_filter(
-            ExamRepository::open([$category->id], withDrafts: $isTeam),
-            static fn (object $exam): bool => (int) $exam->term_id === $category->id,
+            ExamRepository::open($termIds = array_map(intval(...), QuestionRepository::termTree($category->id)), withDrafts: $isTeam),
+            static fn (object $exam): bool => in_array((int) $exam->term_id, $termIds, true),
         );
         $packets = $isTeam ? QuestionRepository::packets() : [];
 

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Paket soal SKB satu mata pelajaran, di bawah materinya.
+ * Paket soal SKB satu mata pelajaran, atau semua mata pelajaran di halaman SKB dan jabatannya.
  *
  * @var array{category: RuangLulus\Core\Catalog\Category, exams: list<object>, running: list<object>, userId: int} $data
  */
@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
@@ -22,6 +23,7 @@ defined('ABSPATH') || exit;
 ['category' => $category, 'exams' => $exams, 'running' => $running, 'userId' => $userId] = $data;
 $loginUrl = add_query_arg('lanjut', "kategori-{$category->id}", Pages::url('masuk'));
 $runningIds = array_column($running, 'id', 'exam_id');
+$isList = count(array_unique(array_column($exams, 'term_id'))) > 1;
 $isMember = MembershipAccess::can($userId, $category->id, Tier::Premium);
 ?>
 <div class="rl-simulasi rl-paket-jabatan">
@@ -37,7 +39,7 @@ $isMember = MembershipAccess::can($userId, $category->id, Tier::Premium);
     <?php endif; ?>
     <section class="rl-paket is-premium" aria-labelledby="rl-paket-skb">
         <header>
-            <h2 id="rl-paket-skb"><?php echo esc_html("Paket soal SKB {$category->name}"); ?></h2>
+            <h2 id="rl-paket-skb"><?php echo esc_html($category->name === 'SKB' ? 'Paket soal SKB' : "Paket soal SKB {$category->name}"); ?></h2>
             <p>Kasus pedagogik dan materi mata pelajaran dalam satu simulasi berwaktu, lengkap dengan pembahasan.</p>
             <p>Terbuka untuk Premium CPNS dan Pro.</p>
         </header>
@@ -52,7 +54,7 @@ $isMember = MembershipAccess::can($userId, $category->id, Tier::Premium);
         <?php endif; ?>
         <ul>
             <?php foreach ($exams as $exam) : ?>
-                <?php echo View::render('paket', compact('exam', 'userId', 'loginUrl') + ['isRunning' => isset($runningIds[$exam->id])]); ?>
+                <?php echo View::render('paket', compact('exam', 'userId', 'loginUrl') + ['isRunning' => isset($runningIds[$exam->id]), 'subject' => $isList ? Catalog::find((int) $exam->term_id)->name ?? '' : '']); ?>
             <?php endforeach; ?>
         </ul>
     </section>

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace RuangLulus\Core\Guide;
 
+use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
+use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Exams\ExamStatus;
+use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Exams\QuickTry;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Support\Time;
 
@@ -50,6 +54,45 @@ final class CivilGuide
     public static function exam(): ?Category
     {
         return Catalog::find((int) (get_option('rl_seeded_categories', [])['asn/cpns'] ?? 0));
+    }
+
+    /**
+     * Dua tahap tes CPNS untuk menu di kepala situs, dengan jumlah paket terbit yang bisa dibuka pengguna ini.
+     *
+     * @return list<array{title: string, category: Category, note: string}>
+     */
+    public static function menu(int $userId): array
+    {
+        global $wpdb;
+
+        $basic = self::exam();
+        $field = Catalog::find(JobLessons::rootId());
+
+        if ($basic === null || $field === null) {
+            return [];
+        }
+
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT term_id, COUNT(*) AS total, SUM(min_tier <= %d) AS opened FROM %i WHERE status = 'published' AND packet <> '' GROUP BY term_id",
+            MembershipAccess::tierFor($userId, $basic->id)->value,
+            Table::Exams->name(),
+        ));
+        $jobs = JobExams::termIds();
+        $note = static function (callable $isIncluded) use ($rows): string {
+            $packages = array_filter($rows, static fn (object $row): bool => $isIncluded((int) $row->term_id));
+            $opened = (int) array_sum(array_column($packages, 'opened'));
+
+            return match (true) {
+                $packages === [] => 'Segera hadir',
+                $opened > 0 => "{$opened} paket terbuka",
+                default => 'Khusus member',
+            };
+        };
+
+        return [
+            ['title' => 'SKD', 'category' => $basic, 'note' => $note(static fn (int $termId): bool => $termId === $basic->id)],
+            ['title' => 'SKB', 'category' => $field, 'note' => $note(static fn (int $termId): bool => in_array($termId, $jobs, true))],
+        ];
     }
 
     public static function field(string $slug): ?Category

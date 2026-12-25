@@ -91,6 +91,15 @@ function rl_theme_header_menu(): array
         }
     }
 
+    $civil = rl_civil_menu();
+
+    if ($civil !== []) {
+        // CPNS punya dua tahap tes, masing-masing dengan materi dan paket soalnya sendiri.
+        $stages = array_map(static fn (array $stage): array => ['title' => $stage['title'], 'note' => $stage['note']] + $link($stage['category']), $civil);
+        $stages[0]['active'] = $stages[0]['active'] && ! $stages[1]['active'];
+        $menu[0] = ['title' => 'CPNS', 'url' => '', 'soon' => false, 'active' => array_any($stages, static fn (array $stage): bool => $stage['active']), 'children' => $stages];
+    }
+
     $olympiad = array_map($link, rl_olympiad_levels());
 
     if ($olympiad !== []) {
@@ -111,7 +120,7 @@ function rl_theme_header_menu(): array
     ];
 }
 
-/** @param array{title: string, url: string, soon: bool, active: bool} $item */
+/** @param array{title: string, url: string, soon: bool, active: bool, note?: string} $item */
 function rl_theme_menu_link(array $item): void
 {
     printf(
@@ -119,7 +128,11 @@ function rl_theme_menu_link(array $item): void
         esc_url($item['url']),
         $item['active'] ? ' aria-current="true"' : '',
         esc_html($item['title']),
-        $item['soon'] ? ' <small>Disiapkan</small>' : '',
+        match (true) {
+            ($item['note'] ?? '') !== '' => ' <small>' . esc_html($item['note']) . '</small>',
+            $item['soon'] => ' <small>Disiapkan</small>',
+            default => '',
+        },
     );
 }
 
