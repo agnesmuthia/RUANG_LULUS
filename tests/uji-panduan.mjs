@@ -70,7 +70,7 @@ for (const [width, height] of [[1280, 900], [360, 740]]) {
   const urutan = await page.evaluate(() => ['#materi', '#coba', '#pilih-paket', '.rl-bekal', '.rl-tanya'].map((s) => document.querySelector(s).getBoundingClientRect().top));
   assert.deepEqual(urutan, [...urutan].sort((a, b) => a - b));
   assert.deepEqual(await page.locator('#materi .rl-bidang a').allInnerTexts(), ['Pengantar', 'TWK', 'TIU', 'TKP']);
-  assert.deepEqual((await page.locator('.rl-nav > ul > li').allTextContents()).slice(0, 3).map((teks) => teks.trim()), ['Beranda', 'Materi', 'CPNS']);
+  assert.deepEqual((await page.locator('.rl-nav > ul > li').evaluateAll((daftar) => daftar.map((li) => (li.querySelector('summary') ?? li).textContent))).slice(0, 3).map((teks) => teks.trim()), ['Beranda', 'Materi', 'CPNS']);
   await page.getByRole('link', { name: 'Lanjutkan materi lengkap sesuai kisi-kisi' }).click();
   await page.waitForURL('**/cpns/twk/#materi');
   for (const bidang of ['TWK', 'TIU', 'TKP']) {

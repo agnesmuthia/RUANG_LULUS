@@ -49,6 +49,14 @@ Halaman CPNS langsung menampilkan 45 soal: 15 TWK, 15 TIU, dan 15 TKP dalam satu
 
 Isinya Beranda, CPNS, PPPK, TNI/Polri, LPDP, IELTS, TKA, OSN, Simulasi, dan Materi. Tanda **Disiapkan** hilang sendiri setelah status kategorinya diubah di **RUANG LULUS > Kategori Ujian**. Kategori yang disembunyikan tidak tampil.
 
+Di komputer, daftar terbuka saat kursor diarahkan ke namanya. Di HP, ketuk namanya. Isi menu CPNS:
+
+- **SKD** langsung membuka simulasi gratis 45 soal, dengan paket lain di bawahnya.
+- **SKB** membuka semua paket SKB per mata pelajaran.
+- **Materi** membuka materi SKD dan SKB.
+
+Jumlah paket di sampingnya mengikuti langganan orang yang sedang masuk.
+
 Untuk menyusun menu sendiri, buat menu di **Appearance > Menus** dan pilih lokasi **Menu utama**. Menu itu menggantikan daftar bawaan.
 
 ## Mengisi soal

@@ -30,6 +30,8 @@
   /* Keterangan ditaruh di bawah nama supaya semua nama tetap sejajar. */
   .rl-nav > ul > li > a small, .rl-nav > ul .rl-turun > summary small { position: absolute; left: 11px; top: 32px; font-size: 12px; line-height: 1.2; color: #c9c7f2; }
   .rl-nav > ul .rl-turun > div { position: absolute; z-index: 9; right: 0; top: calc(100% + 10px); width: 270px; padding: 8px; border-radius: 16px; background: #fff; color: var(--rl-navy); box-shadow: 0 18px 40px rgb(10 12 60 / .28); }
+  /* Menutup celah antara nama dan daftarnya, supaya kursor tidak dianggap keluar. */
+  .rl-nav > ul .rl-turun > div::before { content: ""; position: absolute; inset: -10px 0 auto; height: 10px; }
   .rl-nav > ul .rl-turun > div a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 6px 12px; border-radius: 10px; }
   .rl-nav > ul .rl-turun > div a:is(:hover, [aria-current]) { background: var(--rl-ungu-muda); }
   .rl-nav > ul .rl-turun > div small { color: var(--rl-redup); }

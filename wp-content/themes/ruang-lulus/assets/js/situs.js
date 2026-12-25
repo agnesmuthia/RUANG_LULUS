@@ -140,13 +140,41 @@ const pasangPilihan = (kelompok) => {
   perbarui();
 };
 
-/** Menu yang terbuka ditutup saat pengunjung mengeklik di luarnya atau menekan Escape. */
+/** Di layar lebar, daftar terbuka begitu kursor mouse mengarah ke namanya. Layar sentuh dan papan ketik tetap memakai klik. */
+const bukaDenganKursor = (daftar) => {
+  let jeda;
+  let olehKursor = false;
+
+  daftar.addEventListener('pointerenter', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    clearTimeout(jeda);
+    olehKursor = true;
+    daftar.open = true;
+  });
+  daftar.addEventListener('pointerleave', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    // Jeda singkat, supaya daftarnya tidak hilang saat kursor sedikit meleset.
+    jeda = setTimeout(() => {
+      olehKursor = false;
+      daftar.open = false;
+    }, 180);
+  });
+  // Tanpa ini, klik mouse justru menutup daftar yang baru saja terbuka.
+  daftar.querySelector('summary').addEventListener('click', (e) => {
+    if (olehKursor && daftar.open && e.detail > 0) e.preventDefault();
+  });
+};
+
+/** Menu yang terbuka ditutup saat pengunjung memilih isinya, mengeklik di luarnya, atau menekan Escape. */
 const pasangMenu = (nav) => {
   const terbuka = () => [...nav.querySelectorAll('details[open]')];
 
   document.addEventListener('click', (e) => {
-    for (const menu of terbuka()) if (!menu.contains(e.target)) menu.open = false;
+    // Tautan ke bagian lain di halaman yang sama tidak memuat ulang halaman, jadi menunya harus ditutup sendiri.
+    const memilih = e.target.closest('.rl-nav details a') !== null;
+    for (const menu of terbuka()) if (memilih || !menu.contains(e.target)) menu.open = false;
   });
+  nav.querySelectorAll(':scope > ul .rl-turun').forEach(bukaDenganKursor);
   nav.addEventListener('keydown', (e) => {
     const menu = terbuka().at(-1);
     if (e.key !== 'Escape' || !menu) return;

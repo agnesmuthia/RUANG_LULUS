@@ -57,9 +57,9 @@ final class CivilGuide
     }
 
     /**
-     * Dua tahap tes CPNS untuk menu di kepala situs, dengan jumlah paket terbit yang bisa dibuka pengguna ini.
+     * Isi menu CPNS di kepala situs: dua tahap tesnya, dengan jumlah paket terbit yang bisa dibuka pengguna ini, lalu materinya.
      *
-     * @return list<array{title: string, category: Category, note: string}>
+     * @return list<array{title: string, category: ?Category, url: string, note: string}> Kategori materi kosong, karena halamannya bukan halaman ujian.
      */
     public static function menu(int $userId): array
     {
@@ -89,9 +89,13 @@ final class CivilGuide
             };
         };
 
+        // SKD langsung membuka simulasi gratis yang bisa dikerjakan tanpa masuk, lalu paket lain ada di bawahnya.
+        $start = self::trialExam() === null ? '#paket' : '#coba';
+
         return [
-            ['title' => 'SKD', 'category' => $basic, 'note' => $note(static fn (int $termId): bool => $termId === $basic->id)],
-            ['title' => 'SKB', 'category' => $field, 'note' => $note(static fn (int $termId): bool => in_array($termId, $jobs, true))],
+            ['title' => 'SKD', 'category' => $basic, 'url' => $basic->url . $start, 'note' => $note(static fn (int $termId): bool => $termId === $basic->id)],
+            ['title' => 'SKB', 'category' => $field, 'url' => $field->url, 'note' => $note(static fn (int $termId): bool => in_array($termId, $jobs, true))],
+            ['title' => 'Materi', 'category' => null, 'url' => add_query_arg('ujian', $basic->slug, Pages::url('materi')), 'note' => 'SKD dan SKB'],
         ];
     }
 

@@ -94,8 +94,15 @@ function rl_theme_header_menu(): array
     $civil = rl_civil_menu();
 
     if ($civil !== []) {
-        // CPNS punya dua tahap tes, masing-masing dengan materi dan paket soalnya sendiri.
-        $stages = array_map(static fn (array $stage): array => ['title' => $stage['title'], 'note' => $stage['note']] + $link($stage['category']), $civil);
+        // CPNS punya dua tahap tes, masing-masing dengan paket soalnya sendiri, lalu materi keduanya.
+        $stages = array_map(static fn (array $stage): array => [
+            'title' => $stage['title'],
+            'url' => $stage['url'],
+            'soon' => false,
+            'active' => in_array($stage['category']?->id, $path, true),
+            'children' => [],
+            'note' => $stage['note'],
+        ], $civil);
         $stages[0]['active'] = $stages[0]['active'] && ! $stages[1]['active'];
         $menu[0] = ['title' => 'CPNS', 'url' => '', 'soon' => false, 'active' => array_any($stages, static fn (array $stage): bool => $stage['active']), 'children' => $stages];
     }
