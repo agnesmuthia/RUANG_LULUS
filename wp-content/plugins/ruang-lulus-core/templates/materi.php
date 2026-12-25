@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 use RuangLulus\Core\Ads\AdSlot;
+use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 
@@ -44,7 +45,15 @@ $name = implode(' ', array_filter([$current?->name, $hasAny && $active['category
         <?php echo AdSlot::html($active['category']); ?>
     <?php endif; ?>
     <?php if ($current !== null) : ?>
-        <p class="rl-materi-lanjut"><a class="rl-btn" href="<?php echo esc_url("{$current->url}#paket"); ?>">Kerjakan paket soal <?php echo esc_html($current->name); ?></a></p>
+        <?php
+        $next = View::render('lanjut-materi', [
+            'exam' => $current,
+            'fields' => array_column(array_values(array_filter($fields, static fn (array $group): bool => $group['lessons'] !== [])), 'category'),
+            'currentId' => $active['category']->id ?? 0,
+            'url' => static fn (Category $field): string => $url($current->slug, $field->slug),
+        ]);
+        ?>
+        <p class="rl-materi-lanjut"><?php echo $next; ?><a class="rl-btn<?php echo $next === '' ? '' : ' garis'; ?>" href="<?php echo esc_url("{$current->url}#paket"); ?>">Kerjakan paket soal <?php echo esc_html($current->name); ?></a></p>
     <?php endif; ?>
     <?php echo View::render('pilihan-paket'); ?>
 </div>

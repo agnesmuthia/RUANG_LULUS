@@ -75,9 +75,10 @@ get_header();
             <div id="materi">
                 <?php echo $lessons; ?>
                 <?php if ($examples !== []) : ?>
-                    <p class="rl-ke-contoh"><a class="rl-btn" href="<?php echo esc_url(current($examples)); ?>"><?php echo esc_html(key($examples) . ' dan pembahasan'); ?></a></p>
+                    <p class="rl-ke-contoh"><a class="rl-btn garis" href="<?php echo esc_url(current($examples)); ?>"><?php echo esc_html(key($examples) . ' dan pembahasan'); ?></a></p>
                 <?php endif; ?>
-                <?php echo rl_ad_html($category); ?>
+                <?php // Halaman ujian memuat simulasi, jadi iklan hanya ada di halaman bidang. ?>
+                <?php echo count($ancestors) > 1 ? rl_ad_html($category) : ''; ?>
             </div>
         <?php endif; ?>
 

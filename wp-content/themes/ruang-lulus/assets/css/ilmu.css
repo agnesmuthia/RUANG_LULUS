@@ -56,7 +56,8 @@
 .rl .rl-pelajaran-kunci a { color: var(--rl-toska); }
 .rl .rl-pelajaran-nanti, .rl .rl-akan { margin-top: 28px; color: var(--rl-redup); font-weight: 600; }
 .rl .rl-judul-materi { margin-top: 56px; }
-.rl .rl-materi-lanjut { margin-top: 40px; }
+.rl .rl-materi-lanjut { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
+.rl-materi-lanjut .rl-btn { height: auto; min-height: 48px; padding-block: 10px; line-height: 1.3; white-space: normal; text-align: center; }
 
 /* Batas baca untuk pembaca yang bukan member */
 .rl .rl-konten .rl-kunci { margin-top: 40px; padding: 28px; border-radius: 28px; background: var(--rl-navy); color: #fff; }

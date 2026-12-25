@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
 const ALAMAT = process.env.ALAMAT ?? 'http://localhost:8099';
+const GAMBAR = process.env.GAMBAR ?? '';
 const browser = await chromium.launch();
 const galat = [];
 const lulus = (teks) => console.log(`  lulus  ${teks}`);
@@ -70,9 +71,24 @@ for (const [width, height] of [[1280, 900], [360, 740]]) {
   assert.deepEqual(urutan, [...urutan].sort((a, b) => a - b));
   assert.deepEqual(await page.locator('#materi .rl-bidang a').allInnerTexts(), ['Pengantar', 'TWK', 'TIU', 'TKP']);
   assert.deepEqual((await page.locator('.rl-nav > ul > li').allTextContents()).slice(0, 3).map((teks) => teks.trim()), ['Beranda', 'Materi', 'CPNS']);
-  await page.getByRole('link', { name: 'Lanjut ke materi TWK' }).click();
+  await page.getByRole('link', { name: 'Lanjutkan materi lengkap sesuai kisi-kisi' }).click();
   await page.waitForURL('**/cpns/twk/#materi');
-  assert.equal(await page.locator('.rl-bidang a[aria-current]').innerText(), 'TWK');
+  for (const bidang of ['TWK', 'TIU', 'TKP']) {
+    assert.equal(await page.locator('.rl-bidang a[aria-current]').innerText(), bidang);
+    const lanjut = page.getByRole('link', { name: /^Lanjut ke materi/ });
+    if (bidang === 'TKP') assert.equal(await lanjut.count(), 0);
+    else await Promise.all([page.waitForURL(`**/cpns/${bidang === 'TWK' ? 'tiu' : 'tkp'}/#materi`), lanjut.click()]);
+  }
+  await page.goto(`${ALAMAT}/materi/?ujian=cpns`);
+  assert.deepEqual(await page.locator('.rl-materi-lanjut a').allInnerTexts(), ['Lanjutkan materi lengkap sesuai kisi-kisi', 'Kerjakan paket soal CPNS']);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (GAMBAR) await page.locator('.rl-materi-lanjut').screenshot({ path: `${GAMBAR}/lanjut-${width}.png` });
+  await page.locator('.rl-materi-lanjut a').first().click();
+  await page.locator('.rl-materi-lanjut a', { hasText: 'Lanjut ke materi TIU' }).click();
+  await page.locator('.rl-materi-lanjut a', { hasText: 'Lanjut ke materi TKP' }).click();
+  await page.waitForURL('**/materi/?ujian=cpns&bidang=tkp');
+  assert.deepEqual(await page.locator('.rl-materi-lanjut a').allInnerTexts(), ['Kerjakan paket soal CPNS']);
+  await page.goto(`${ALAMAT}/ruang/asn/cpns/twk/`);
   assert.ok(await page.evaluate(() => document.querySelector('#materi').getBoundingClientRect().top < document.querySelector('#paket').getBoundingClientRect().top));
   lulus(`materi paling atas, lalu simulasi, paket, dan panduan pada ${width}px`);
   await page.close();

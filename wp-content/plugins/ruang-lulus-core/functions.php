@@ -152,15 +152,12 @@ function rl_lessons_html(Category $category): string
     }
 
     ['exam' => $exam, 'fields' => $fields, 'active' => $active] = $section;
-    $tabs = count($fields) > 1 ? View::render('bidang-materi', ['exam' => $exam, 'fields' => $fields, 'currentId' => $active['category']->id]) : '';
-    $position = array_search($active['category']->id, array_column($fields, 'id'), true);
-    $next = $position === false ? null : $fields[$position + 1] ?? null;
+    $links = ['exam' => $exam, 'fields' => $fields, 'currentId' => $active['category']->id];
+    $next = View::render('lanjut-materi', [...$links, 'url' => static fn (Category $field): string => "{$field->url}#materi"]);
 
-    return $tabs . View::render('materi-isi', $active) . ($next === null ? '' : sprintf(
-        '<p class="rl-materi-lanjut"><a class="rl-btn" href="%s">Lanjut ke materi %s</a></p>',
-        esc_url("{$next->url}#materi"),
-        esc_html($next->name),
-    ));
+    return (count($fields) > 1 ? View::render('bidang-materi', $links) : '')
+        . View::render('materi-isi', $active)
+        . ($next === '' ? '' : "<p class=\"rl-materi-lanjut\">{$next}</p>");
 }
 
 /** Benar bila ujian ini sudah punya simulasi, termasuk yang masih draf. */
