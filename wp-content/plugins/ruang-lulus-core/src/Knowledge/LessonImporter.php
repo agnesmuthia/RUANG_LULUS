@@ -48,6 +48,8 @@ final class LessonImporter
             return $counts + ['errors' => [$error->getMessage()]];
         }
 
+        // ZIP lama masih menaruh materi guru langsung di SKB.
+        JobLessons::organize();
         AuditLog::record('lessons_imported', 'lesson', 0, "baru {$counts['created']}, diperbarui {$counts['updated']}, dilewati {$counts['skipped']}");
 
         return $counts + ['errors' => []];
