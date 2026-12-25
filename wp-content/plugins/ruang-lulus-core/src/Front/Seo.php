@@ -11,6 +11,7 @@ use RuangLulus\Core\Catalog\CategoryStatus;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Growth\SiteAudit;
+use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Learning\PracticeCatalog;
@@ -55,7 +56,7 @@ final class Seo
             0 => false,
             Pages::id('simulasi') => ExamRepository::open() === [] && PracticeCatalog::groups() === [],
             Pages::id('materi') => ! Lessons::exist(),
-            default => false,
+            default => ($field = CivilGuide::sampleField(CivilGuide::pageOf($pageId) ?? '')) !== null && CivilGuide::samples($field) === [],
         };
     }
 
@@ -106,7 +107,7 @@ final class Seo
 
     public static function categoryDescription(Category $category): string
     {
-        return self::shorten((string) get_term_meta($category->id, CategoryTaxonomy::META_SEO_DESCRIPTION, true) ?: $category->description);
+        return self::shorten((string) get_term_meta($category->id, CategoryTaxonomy::META_SEO_DESCRIPTION, true) ?: CivilGuide::searchDescription($category) ?: $category->description);
     }
 
     /** @return list<Category> Dari ruang sampai kategori materi ini. */
@@ -137,6 +138,7 @@ final class Seo
 
         return match (true) {
             $custom !== '' => $custom,
+            $isOpen && ($guide = CivilGuide::searchTitle($category)) !== '' => $guide,
             $ancestors === [] => $category->name . ': ' . implode(', ', array_slice(array_column(Catalog::childrenOf($category->id), 'name'), 0, 4)),
             count($ancestors) === 1 => $isOpen ? "Latihan Soal {$category->name} dan Simulasi" : "Persiapan {$category->name}",
             $isOpen && Lessons::exist($category) => "Materi dan Latihan Soal {$category->name} {$ancestors[1]->name}",
@@ -258,6 +260,12 @@ final class Seo
 
         if ($category !== null) {
             return [self::breadcrumbs([...Catalog::ancestorsOf($category), $category])];
+        }
+
+        $exam = is_page() && CivilGuide::pageOf(get_queried_object_id()) !== null ? CivilGuide::exam() : null;
+
+        if ($exam !== null) {
+            return [self::breadcrumbs([...Catalog::ancestorsOf($exam), $exam], [get_the_title(), $url])];
         }
 
         if (! is_single()) {

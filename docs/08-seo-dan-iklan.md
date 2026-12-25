@@ -59,3 +59,18 @@ Biarkan **Iklan otomatis** di AdSense mati, dan jangan mengklik iklan di situs s
 Iklannya selalu diminta tanpa personalisasi, karena PP Tunas melarang pemrofilan anak dan usia pengunjung tanpa akun tidak diketahui. Halaman SMP dan SMA juga memakai penanda usia AdSense (`data-tag-for-age-treatment`). Aturan ini ada di `src/Ads/`.
 
 Manfaat "Bebas iklan" muncul sendiri di Premium dan Pro setelah iklan dinyalakan.
+
+## Panduan SKD CPNS
+
+Lima halaman ini dibuat otomatis saat plugin diperbarui ke 0.8.0, karena paling sering dicari calon peserta CPNS:
+
+| Alamat | Isi |
+|---|---|
+| `/contoh-soal-twk-cpns/`, `/contoh-soal-tiu-cpns/`, `/contoh-soal-tkp-cpns/` | 15 contoh soal dengan kunci dan pembahasan |
+| `/kisi-kisi-skd-cpns/` | Materi resmi, jumlah soal, dan waktu |
+| `/passing-grade-skd-cpns/` | Batas nilai dan kalkulator |
+
+- Contoh soalnya diambil dari simulasi singkat, yaitu soal Paket 1 yang gratis dan sudah terbit. Soal member tidak pernah tampil. Sebelum Paket 1 terbit, halamannya berisi pemberitahuan dan tidak masuk Google.
+- Angka resmi hanya ada di satu file: `wp-content/plugins/ruang-lulus-core/data/skd-cpns.php`. Bila ada peraturan baru, ubah file itu dan tanggal `checked`.
+- Tahun di judul halaman diubah lewat **Pages** di wp-admin. Jadwal SKD hilang sendiri setelah hari terakhirnya lewat.
+- Tampilannya ada di `src/Guide/CivilGuide.php`, folder `templates/`, dan `assets/css/panduan.css` milik tema.

@@ -19,6 +19,16 @@ $lock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
 $isOpen = (bool) Settings::get('lessons_open');
 ?>
 <div class="rl-pelajaran">
+    <?php if (count($data['lessons']) > 2) : ?>
+        <details class="rl-daftar-isi">
+            <summary><?php echo esc_html(count($data['lessons']) . ' materi di halaman ini'); ?></summary>
+            <ol>
+                <?php foreach ($data['lessons'] as $lesson) : ?>
+                    <li><a href="#materi-<?php echo esc_attr((string) $lesson->ID); ?>"><?php echo esc_html(get_the_title($lesson)); ?></a></li>
+                <?php endforeach; ?>
+            </ol>
+        </details>
+    <?php endif; ?>
     <?php foreach ($data['lessons'] as $lesson) : ?>
         <?php
         $kind = LessonAccess::kind($lesson);

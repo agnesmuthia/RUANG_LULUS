@@ -27,9 +27,10 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-ujian.mjs
 ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=... node tests/uji-pojok.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-osn.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-seo.mjs
+ALAMAT=http://ruang-lulus.local node tests/uji-panduan.mjs
 ```
 
-`uji-seo.mjs` membutuhkan materi TWK yang sudah terbit.
+`uji-seo.mjs` membutuhkan materi TWK yang sudah terbit. `uji-panduan.mjs` membutuhkan simulasi Paket 1 serta materi TWK, TIU, dan TKP yang sudah terbit.
 
 `uji-ujian.mjs` membutuhkan bank soal yang masih kosong.
 
@@ -40,5 +41,7 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-seo.mjs
 25 Desember 2026: semua lulus pada WordPress 7.2, PHP 8.4.29, MySQL 8.4.13, dan nginx 1.30, dengan plugin dan tema dipasang dari file zip. `uji-pojok` menguji materi, harga langganan, dan pesan masuk. `uji-osn` menguji isian singkat dan paket setengah gratis. `uji-coba.mjs` menguji simulasi singkat dan membutuhkan soal Paket 1 yang sudah terbit. Pembaruan 0.3.1 ke 0.4.0 lewat wp-admin juga diuji: halaman yang sudah diedit tetap utuh.
 
 `uji-seo` menguji pemeriksaan harian, kabar ke mesin pencari dengan jawaban tiruan, impor Search Console, dan siapa yang melihat iklan.
+
+`uji-panduan.mjs` (versi 0.8.0) menguji contoh soal, kisi-kisi, passing grade, dan kalkulator nilai SKD.
 
 Belum diuji: hosting asli, IndexNow dan AdSense sungguhan, pengiriman email sungguhan, dan plugin tambahan seperti Rank Math.

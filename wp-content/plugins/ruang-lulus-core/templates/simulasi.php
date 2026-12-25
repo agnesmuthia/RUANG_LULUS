@@ -143,6 +143,9 @@ $groups = array_filter([
                     <?php endforeach; ?>
                 </ul>
             </header>
+            <?php if ($tier !== Tier::Free && array_any($packages, static fn (object $exam): bool => ! MembershipAccess::tierFor($userId, (int) $exam->term_id)->covers($tier))) : ?>
+                <p class="rl-paket-tutup">Pembelian belum dibuka. Sambil menunggu, kerjakan paket gratisnya dulu.</p>
+            <?php endif; ?>
             <?php if ($packages !== []) : ?>
                 <ul>
                     <?php foreach ($packages as $exam) : ?>

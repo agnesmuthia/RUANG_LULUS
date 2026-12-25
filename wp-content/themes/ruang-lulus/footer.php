@@ -20,6 +20,7 @@ $info = array_filter([
 ]);
 $columns = [
     'Belajar' => array_column(array_filter(rl_theme_menu(), static fn (array $item): bool => $item[0] !== 'Hubungi kami'), 1, 0),
+    'Panduan CPNS' => rl_guide_links(),
     'Akun' => is_user_logged_in()
         ? ['Dasbor' => rl_url('dasbor'), 'Profil' => rl_url('profil')]
         : ['Daftar' => rl_url('daftar'), 'Masuk' => rl_url('masuk')],

@@ -30,6 +30,12 @@ final class Pages
         'verifikasi' => ['Verifikasi Akun', '[rl_verifikasi]', 'publish'],
         'dasbor' => ['Dasbor', '[rl_dasbor]', 'publish'],
         'profil' => ['Profil', '[rl_profil]', 'publish'],
+        // Panduan SKD CPNS. Isinya dibuat src/Guide/CivilGuide.php.
+        'contoh-soal-twk-cpns' => ['Contoh Soal TWK CPNS 2026 dan Pembahasan', '[rl_contoh_soal bidang="twk"]', 'publish'],
+        'contoh-soal-tiu-cpns' => ['Contoh Soal TIU CPNS 2026 dan Pembahasan', '[rl_contoh_soal bidang="tiu"]', 'publish'],
+        'contoh-soal-tkp-cpns' => ['Contoh Soal TKP CPNS 2026 dan Skor Jawabannya', '[rl_contoh_soal bidang="tkp"]', 'publish'],
+        'kisi-kisi-skd-cpns' => ['Kisi-kisi SKD CPNS 2026: TWK, TIU, dan TKP', '[rl_kisi_kisi]', 'publish'],
+        'passing-grade-skd-cpns' => ['Passing Grade SKD CPNS 2026 dan Cara Hitung Nilai', '[rl_passing_grade]', 'publish'],
         'tentang' => ['Belajar dari soal yang jelas asalnya', 'file:tentang', 'publish'],
         // Dua halaman ini berisi draf hukum yang harus dibaca dan dilengkapi admin sebelum diterbitkan.
         'kebijakan-privasi' => ['Kebijakan Privasi', 'file:kebijakan-privasi', 'draft'],
@@ -41,6 +47,11 @@ final class Pages
         'ruang' => 'Cari ujianmu, atau masuk lewat salah satu ruang di bawah ini.',
         'simulasi' => 'Kerjakan simulasi CAT CPNS dengan waktu sungguhan, atau kuatkan satu materi TWK, TIU, dan TKP lewat latihan singkat dengan pembahasan.',
         'materi' => 'Pelajari dulu sebelum mengerjakan soal. Materinya disusun per ujian dan per bidang, dari yang paling dasar.',
+        'contoh-soal-twk-cpns' => 'Baca contoh soal TWK CPNS 2026 tentang nasionalisme, integritas, bela negara, dan Pancasila, lengkap dengan kunci, pembahasan, dan sumbernya.',
+        'contoh-soal-tiu-cpns' => 'Baca contoh soal TIU CPNS 2026: silogisme, deret angka, soal cerita, dan figural, lengkap dengan kunci, langkah pengerjaan, dan cara cepatnya.',
+        'contoh-soal-tkp-cpns' => 'Baca contoh soal TKP CPNS 2026 tentang pelayanan publik, jejaring kerja, dan profesionalisme, lengkap dengan skor dan alasan setiap pilihan.',
+        'kisi-kisi-skd-cpns' => 'Daftar materi resmi TWK, TIU, dan TKP untuk SKD CPNS 2026, jumlah soal, waktu, dan nilai maksimalnya menurut KepmenPANRB Nomor 674 Tahun 2026.',
+        'passing-grade-skd-cpns' => 'Passing grade SKD CPNS 2026: TWK 65, TIU 80, TKP 166. Hitung nilaimu, lihat aturan formasi khusus, dan ketahui berapa soal yang harus benar.',
         'tentang' => 'Ruang Lulus adalah tempat latihan untuk CPNS, TKA, UTBK, beasiswa, dan ujian lain di Indonesia. Halaman ini menjelaskan kenapa kami membuatnya.',
     ];
 

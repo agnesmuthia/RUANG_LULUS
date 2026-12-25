@@ -67,12 +67,23 @@ function rl_theme_menu(): array
     ];
 }
 
-/** Kepala halaman bagian dalam: judul besar di atas latar ungu muda. */
-function rl_theme_page_header(string $title, string $lead = ''): void
+/**
+ * Kepala halaman bagian dalam: judul besar di atas latar ungu muda.
+ *
+ * @param list<RuangLulus\Core\Catalog\Category> $path Ruang dan ujian di atas halaman ini, untuk tautan kembali.
+ */
+function rl_theme_page_header(string $title, string $lead = '', array $path = []): void
 {
     ?>
     <div class="rl-kepala">
         <div class="rl-w">
+            <?php if ($path !== []) : ?>
+                <nav class="rl-remah" aria-label="Lokasi halaman">
+                    <?php foreach ($path as $step) : ?>
+                        <a href="<?php echo esc_url($step->url); ?>"><?php echo esc_html($step->name); ?></a>
+                    <?php endforeach; ?>
+                </nav>
+            <?php endif; ?>
             <h1><?php echo esc_html($title); ?></h1>
             <?php if ($lead !== '') : ?>
                 <p class="rl-lead"><?php echo esc_html($lead); ?></p>

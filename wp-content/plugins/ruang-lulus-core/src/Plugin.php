@@ -31,6 +31,7 @@ use RuangLulus\Core\Front\RootFiles;
 use RuangLulus\Core\Front\Seo;
 use RuangLulus\Core\Front\Shortcodes;
 use RuangLulus\Core\Growth\DailyRun;
+use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\ArticleSeeder;
 use RuangLulus\Core\Knowledge\LessonAccess;
@@ -56,6 +57,7 @@ final class Plugin
         PrivacyTools::register();
         Pages::register();
         Shortcodes::register();
+        CivilGuide::register();
         ExamForms::register();
         ContactForm::register();
         Seo::register();
