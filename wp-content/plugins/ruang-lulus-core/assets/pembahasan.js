@@ -31,13 +31,24 @@ export const tampilkanPembahasan = (kotak, hasil) => {
     judulBahas.after(elemen('p', `Kunci: ${hasil.kunci}`, 'rl-bahas-kunci'));
   }
 
-  for (const label of kotak.querySelectorAll('[data-opsi]')) {
+  for (const baris of kotak.querySelectorAll('.rl-pernyataan [data-opsi]')) {
+    const kunci = hasil.skor[baris.dataset.opsi] > 0;
+    const jawaban = hasil.tanda[baris.dataset.opsi];
+    for (const input of baris.querySelectorAll('input')) {
+      input.checked = jawaban === (input.value === '1');
+      input.disabled = true;
+    }
+    baris.classList.add(jawaban === kunci ? 'is-kunci' : 'is-salah');
+    baris.append(elemen('small', `Kunci: ${kunci ? 'Benar' : 'Salah'}`));
+  }
+
+  for (const label of kotak.querySelectorAll('.rl-ujian-opsi [data-opsi]')) {
     const skor = hasil.skor[label.dataset.opsi];
     const input = label.querySelector('input');
-    input.checked = Number(label.dataset.opsi) === hasil.dijawab;
+    input.checked = hasil.tanda ? hasil.tanda[label.dataset.opsi] === true : Number(label.dataset.opsi) === hasil.dijawab;
     input.disabled = true;
     label.classList.toggle('is-kunci', skor === hasil.terbaik);
-    label.classList.toggle('is-salah', input.checked && !hasil.benar && !hasil.berbobot);
+    label.classList.toggle('is-salah', input.checked && skor !== hasil.terbaik && !hasil.berbobot);
     const catatan = [hasil.berbobot ? `Skor ${skor}` : '', !hasil.berbobot && skor === hasil.terbaik ? 'Kunci' : ''].filter(Boolean)[0];
     if (catatan) label.append(elemen('small', catatan));
   }

@@ -13,9 +13,9 @@ use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Exams\QuickTry;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Questions\Material;
+use RuangLulus\Core\Questions\QuestionAudio;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
-use RuangLulus\Core\Questions\ShortAnswer;
 
 defined('ABSPATH') || exit;
 
@@ -70,13 +70,13 @@ $minutes = QuickTry::minutes($exam, $total);
         <div>
             <noscript><p class="rl-pesan">Simulasi singkat membutuhkan JavaScript. Nyalakan dulu di browsermu.</p></noscript>
             <?php foreach ($items as $index => [$section, $question]) : ?>
-                <?php $isShort = $question->type === ShortAnswer::TYPE; ?>
                 <fieldset class="rl-ujian-soal" tabindex="-1" data-soal="<?php echo esc_attr($question->id); ?>"<?php echo $index === 0 ? '' : ' hidden'; ?>>
                     <legend>Soal <?php echo esc_html((string) ($index + 1)); ?> <span><?php echo esc_html("dari {$total}"); ?></span></legend>
                     <p class="rl-materi-soal"><?php echo Material::html($question, $section['id'], $section['name']); ?></p>
                     <div class="rl-ujian-tanya"><?php echo wp_kses_post(QuestionHtml::display($question->body)); ?></div>
                     <?php echo QuestionImages::tag($question->image_id, 'Gambar untuk soal ' . ($index + 1), 'rl-ujian-gambar'); ?>
-                    <?php echo View::render('coba-jawaban', compact('question', 'isShort')); ?>
+                    <?php echo QuestionAudio::tag($question->audio_id, 'Rekaman untuk soal ' . ($index + 1)); ?>
+                    <?php echo View::render('jawaban-soal', ['question' => $question, 'answer' => null, 'isLocked' => false]); ?>
                     <div class="rl-ujian-bahas" data-bahas></div>
                 </fieldset>
             <?php endforeach; ?>

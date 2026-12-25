@@ -18,7 +18,7 @@ final class ImportPage
             <?php Notice::show(); ?>
             <form class="card" method="post" enctype="multipart/form-data" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <h2>Pilih file</h2>
-                <p>Pakai CSV untuk soal tanpa gambar, atau ZIP berisi satu CSV beserta gambarnya. Soal masuk dengan status Menunggu tinjauan, lalu kamu periksa satu per satu.</p>
+                <p>Pakai CSV untuk soal tanpa gambar, atau ZIP berisi satu CSV beserta gambar dan rekamannya. Soal masuk dengan status Menunggu tinjauan, lalu kamu periksa satu per satu.</p>
                 <input type="hidden" name="action" value="rl_question_import">
                 <?php wp_nonce_field('rl_question_import'); ?>
                 <p><label for="rl-file">File CSV atau ZIP (paling besar <?php echo esc_html(size_format(wp_max_upload_size())); ?>)</label><br>
@@ -33,6 +33,9 @@ final class ImportPage
             <ul class="ul-disc">
                 <li>kategori memakai alamat kategori, misalnya <code>asn/cpns/twk</code> atau <code>osn/osn-sma</code>.</li>
                 <li>level diisi beginner, intermediate, advanced, atau expert.</li>
+                <li>tipe diisi <code>pilihan</code> (boleh kosong), <code>kompleks</code> untuk jawaban benar lebih dari satu, <code>benar_salah</code> untuk pernyataan benar atau salah, atau <code>isian</code>.</li>
+                <li>Untuk <code>kompleks</code> dan <code>benar_salah</code>, isi skor yang sama pada semua pilihan yang benar dan 0 pada yang salah. Nilainya didapat bila semuanya tepat.</li>
+                <li>audio berisi nama file MP3, M4A, atau OGG di dalam ZIP, paling besar 10 MB. Beberapa soal boleh memakai rekaman yang sama.</li>
                 <li>Bila ada satu baris yang salah, tidak ada soal yang masuk. Perbaiki lalu impor ulang.</li>
             </ul>
         </div>

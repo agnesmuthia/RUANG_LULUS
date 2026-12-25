@@ -86,6 +86,11 @@ final class ExamForms
         if ($attempt->exam_id !== null && $attempt->status === 'running') {
             $chosen = array_map(absint(...), (array) ($_POST['jawaban'] ?? []));
             $written = array_filter((array) wp_unslash($_POST['isian'] ?? []), is_string(...));
+            // Pilihan ganda kompleks dan benar/salah dikirim per bagian: tanda[soal][pilihan] = 0 atau 1.
+            foreach (array_filter((array) ($_POST['tanda'] ?? []), is_array(...)) as $questionId => $marks) {
+                $written[$questionId] = implode(',', array_map(static fn (int|string $option, mixed $mark): string => absint($option) . ':' . absint($mark), array_keys($marks), $marks));
+            }
+
             $doubtful = (array) ($_POST['ragu'] ?? []);
             $answers = [];
 
@@ -120,7 +125,7 @@ final class ExamForms
         wp_enqueue_script_module(
             'rl-ujian',
             plugins_url('assets/ujian.js', RL_CORE_FILE),
-            [self::explanationModule()],
+            [self::explanationModule(), self::answerModule()],
             (string) filemtime(RL_CORE_DIR . '/assets/ujian.js'),
         );
         add_filter('script_module_data_rl-ujian', static fn (array $data): array => $data + [
@@ -143,6 +148,19 @@ final class ExamForms
         );
 
         return 'rl-pembahasan';
+    }
+
+    /** Modul bersama untuk membaca dan mengisi jawaban setiap bentuk soal. */
+    public static function answerModule(): string
+    {
+        wp_register_script_module(
+            'rl-jawaban',
+            plugins_url('assets/jawaban.js', RL_CORE_FILE),
+            [],
+            (string) filemtime(RL_CORE_DIR . '/assets/jawaban.js'),
+        );
+
+        return 'rl-jawaban';
     }
 
     private static function go(string $url): never

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Exams;
 
 use RuangLulus\Core\Catalog\CatalogApi;
+use RuangLulus\Core\Questions\QuestionType;
 use RuangLulus\Core\Questions\ShortAnswer;
 use RuangLulus\Core\Support\RateLimiter;
 use WP_Error;
@@ -78,7 +79,7 @@ final class QuickTryApi
                 'benar' => $right,
                 'poin' => $points,
                 'maksimal' => $most,
-                'berbobot' => array_all($section['questions'], static fn (object $question): bool => $question->type === 'weighted'),
+                'berbobot' => array_all($section['questions'], static fn (object $question): bool => $question->type === QuestionType::Weighted->value),
             ];
         }
 
@@ -93,9 +94,7 @@ final class QuickTryApi
      */
     private static function feedback(object $question, array $given): array
     {
-        $isShort = $question->type === ShortAnswer::TYPE;
-        $response = $isShort ? ShortAnswer::tidy($given['isian'] ?? '') : '';
-        $option = $isShort ? ShortAnswer::match($response, $question->options) : (int) ($given['opsi'] ?? 0);
+        [$option, $response] = AttemptService::match($question, (int) ($given['opsi'] ?? 0), $given['isian'] ?? '');
         $isValid = in_array($option, array_map(intval(...), array_column($question->options, 'id')), true);
 
         return AttemptApi::feedback($question, (object) ['option_id' => $isValid ? $option : null, 'response' => $response]);

@@ -193,7 +193,7 @@ final class LearningPath
         global $wpdb;
 
         return $wpdb->get_row($wpdb->prepare(
-            "SELECT t.id, t.submitted_at, ROUND(t.score / NULLIF(t.max_score, 0) * 100) AS percent FROM %i t
+            "SELECT t.id, t.submitted_at, ROUND(GREATEST(0, t.score) / NULLIF(t.max_score, 0) * 100) AS percent FROM %i t
              WHERE t.user_id = %d AND t.term_id = %d AND t.status = 'submitted' AND t.is_preview = 0 AND {$condition} AND t.started_at >= %s
              ORDER BY t.id DESC LIMIT 1",
             Table::Attempts->name(),

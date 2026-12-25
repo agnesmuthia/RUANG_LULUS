@@ -17,15 +17,15 @@ final class QuestionImporter
     private array $errors = [];
 
     /** @var array<string, int> */
-    private array $imageIds = [];
+    private array $fileIds = [];
 
-    /** @param array<string, string> $images Nama file => isi. */
-    private function __construct(private readonly array $images)
+    /** @param array<string, string> $files Gambar dan rekaman: nama file => isi. */
+    private function __construct(private readonly array $files)
     {
     }
 
     /**
-     * @param string $file Lokasi file CSV, atau ZIP berisi satu CSV beserta gambarnya.
+     * @param string $file Lokasi file CSV, atau ZIP berisi satu CSV beserta gambar dan rekamannya.
      * @return array{created: int, updated: int, skipped: int, errors: list<string>}
      */
     public static function run(string $file, bool $isZip, bool $updateExisting): array
@@ -33,7 +33,7 @@ final class QuestionImporter
         $result = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []];
 
         try {
-            [$csv, $images] = $isZip ? ZipReader::csvWithFiles($file, QuestionImages::EXTENSIONS) : [(string) file_get_contents($file), []];
+            [$csv, $files] = $isZip ? ZipReader::csvWithFiles($file, [...QuestionImages::EXTENSIONS, ...QuestionAudio::EXTENSIONS]) : [(string) file_get_contents($file), []];
             $rows = QuestionCsv::parse($csv);
 
             if ($rows === []) {
@@ -44,7 +44,7 @@ final class QuestionImporter
                 throw new RuntimeException('Paling banyak ' . self::MAX_ROWS . ' soal dalam satu file.');
             }
 
-            return new self($images)->import($rows, $updateExisting) + $result;
+            return new self($files)->import($rows, $updateExisting) + $result;
         } catch (RuntimeException $error) {
             return ['errors' => [$error->getMessage()]] + $result;
         }
@@ -70,13 +70,13 @@ final class QuestionImporter
 
             $codes[$code] = $number;
 
-            foreach ($this->imageNames($row) as $name) {
-                if (! isset($this->images[$name]) && QuestionImages::findByName($name) === 0) {
-                    $this->errors[] = "Baris {$number}: gambar {$name} tidak ada di dalam ZIP.";
+            foreach ($this->fileNames($row) as $name) {
+                if (! isset($this->files[$name]) && QuestionFiles::findByName($name) === 0) {
+                    $this->errors[] = "Baris {$number}: file {$name} tidak ada di dalam ZIP.";
                 }
             }
 
-            // Gambar belum disimpan pada putaran ini, jadi cukup ditandai ada.
+            // File belum disimpan pada putaran ini, jadi cukup ditandai ada.
             foreach (QuestionValidator::check($this->toInput($row, static fn (string $name): int => $name !== '' ? 1 : 0))['errors'] as $error) {
                 $this->errors[] = "Baris {$number}: {$error}";
             }
@@ -99,7 +99,7 @@ final class QuestionImporter
                     continue;
                 }
 
-                $data = QuestionValidator::check($this->toInput($row, $this->imageId(...)))['data'];
+                $data = QuestionValidator::check($this->toInput($row, $this->fileId(...)))['data'];
                 // Status terverifikasi atau terbit di dalam file diabaikan: verifikasi harus dilakukan manusia di sini.
                 $complete = QuestionValidator::missingForReview((object) $data) === [];
                 $wantsDraft = ($row['status'] ?? '') === QuestionStatus::Draft->value;
@@ -125,10 +125,10 @@ final class QuestionImporter
 
     /**
      * @param array<string, string> $row
-     * @param callable(string): int $imageId
+     * @param callable(string): int $fileId
      * @return array<string, mixed>
      */
-    private function toInput(array $row, callable $imageId): array
+    private function toInput(array $row, callable $fileId): array
     {
         // Kolom yang tidak ada di file dibiarkan seperti yang sudah tersimpan.
         $optional = array_filter(['packet' => $row['paket'] ?? null, 'origin' => $row['label_asal'] ?? null], static fn (?string $value): bool => $value !== null);
@@ -143,7 +143,8 @@ final class QuestionImporter
             'indicator' => $row['indikator'] ?? '',
             'level' => strtolower($row['level']),
             'body' => $row['pertanyaan'],
-            'image_id' => $imageId($row['gambar'] ?? ''),
+            'image_id' => $fileId($row['gambar'] ?? ''),
+            'audio_id' => $fileId($row['audio'] ?? ''),
             'explanation' => $row['pembahasan'] ?? '',
             'reference_year' => $row['tahun_acuan'] ?? '',
             'source_name' => $row['sumber_nama'] ?? '',
@@ -151,7 +152,7 @@ final class QuestionImporter
             'source_note' => $row['catatan_sumber'] ?? '',
             'options' => array_map(static fn (string $letter): array => [
                 'body' => $row["opsi_{$letter}"] ?? '',
-                'image_id' => $imageId($row["gambar_{$letter}"] ?? ''),
+                'image_id' => $fileId($row["gambar_{$letter}"] ?? ''),
                 'weight' => $row["skor_{$letter}"] ?? '',
             ], QuestionCsv::letters()),
         ];
@@ -161,21 +162,28 @@ final class QuestionImporter
      * @param array<string, string> $row
      * @return list<string>
      */
-    private function imageNames(array $row): array
+    private function fileNames(array $row): array
     {
-        $columns = ['gambar', ...array_map(static fn (string $letter): string => "gambar_{$letter}", QuestionCsv::letters())];
+        $columns = ['gambar', 'audio', ...array_map(static fn (string $letter): string => "gambar_{$letter}", QuestionCsv::letters())];
 
         return array_values(array_filter(array_map(static fn (string $column): string => $row[$column] ?? '', $columns)));
     }
 
-    private function imageId(string $name): int
+    private function fileId(string $name): int
     {
         if ($name === '') {
             return 0;
         }
 
-        return $this->imageIds[$name] ??= isset($this->images[$name])
-            ? QuestionImages::store($name, $this->images[$name])
-            : QuestionImages::findByName($name);
+        return $this->fileIds[$name] ??= isset($this->files[$name])
+            ? $this->store($name)
+            : QuestionFiles::findByName($name);
+    }
+
+    private function store(string $name): int
+    {
+        $isAudio = in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), QuestionAudio::EXTENSIONS, true);
+
+        return $isAudio ? QuestionAudio::store($name, $this->files[$name]) : QuestionImages::store($name, $this->files[$name]);
     }
 }

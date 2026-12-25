@@ -10,8 +10,10 @@ use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Questions\Level;
+use RuangLulus\Core\Questions\MarkedAnswer;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Questions\QuestionStatus;
+use RuangLulus\Core\Questions\QuestionType;
 use RuangLulus\Core\Questions\ShortAnswer;
 use RuangLulus\Core\Support\Time;
 
@@ -103,6 +105,7 @@ final class AttemptService
                 'snapshot' => wp_json_encode([
                     'title' => $exam->title,
                     'reference_year' => $exam->reference_year,
+                    'penalty' => (int) $exam->wrong_penalty,
                     'sections' => $sections,
                 ]),
             ], $picked, (bool) $exam->shuffle_options);
@@ -258,7 +261,7 @@ final class AttemptService
             throw new ExamError('Latihan memakai tombol Periksa.');
         }
 
-        $answers = self::resolveShort($answers, $attempt->started_at);
+        $answers = self::resolve($answers, $attempt->started_at);
 
         foreach ($answers as $answer) {
             // Pilihan harus milik soalnya, dan soalnya harus bagian dari pengerjaan ini.
@@ -292,25 +295,43 @@ final class AttemptService
     }
 
     /**
-     * Isian dicocokkan dengan kuncinya di sini. Soal isian yang dikirimi nomor pilihan dianggap kosong,
-     * supaya kunci tidak bisa ditebak lewat nomor.
+     * Isian dan jawaban bertanda dicocokkan dengan kuncinya di sini. Bila yang dikirim hanya nomor pilihan,
+     * jawabannya dianggap kosong, supaya kunci tidak bisa ditebak lewat nomor.
      *
      * @param list<array{soal: int, opsi: int|null, ragu: bool, isian?: string|null}> $answers
      * @return list<array{soal: int, opsi: int|null, ragu: bool, isian: string}>
      */
-    private static function resolveShort(array $answers, string $startedAt): array
+    private static function resolve(array $answers, string $startedAt): array
     {
         $questions = QuestionRepository::findManyAt(array_column($answers, 'soal'), $startedAt);
 
         return array_map(static function (array $answer) use ($questions): array {
             $question = $questions[$answer['soal']] ?? null;
-            $response = $question?->type === ShortAnswer::TYPE ? ShortAnswer::tidy((string) ($answer['isian'] ?? '')) : '';
+            [$option, $response] = $question === null ? [$answer['opsi'], ''] : self::match($question, $answer['opsi'], (string) ($answer['isian'] ?? ''));
 
-            return ['isian' => $response, 'opsi' => match ($question?->type) {
-                ShortAnswer::TYPE => ShortAnswer::match($response, $question->options),
-                default => $answer['opsi'],
-            }] + $answer;
+            return ['isian' => $response, 'opsi' => $option] + $answer;
         }, $answers);
+    }
+
+    /**
+     * Pilihan yang ditunjuk sebuah jawaban, dan tulisan jawaban yang disimpan bersamanya.
+     *
+     * @return array{int|null, string}
+     */
+    public static function match(object $question, ?int $option, string $response): array
+    {
+        $type = QuestionType::from($question->type);
+        $response = match (true) {
+            $type === QuestionType::Short => ShortAnswer::tidy($response),
+            $type->hasMarks() => MarkedAnswer::tidy($response, $question),
+            default => '',
+        };
+
+        return [match (true) {
+            $type === QuestionType::Short => ShortAnswer::match($response, $question->options),
+            $type->hasMarks() => MarkedAnswer::match($response, $question),
+            default => $option,
+        }, $response];
     }
 
     /** Mengunci dan menilai satu jawaban latihan. Jawaban pertama yang dihitung. */
@@ -332,7 +353,7 @@ final class AttemptService
                 throw new ExamError('Kuota latihan gratis hari ini sudah habis. Kuota baru tersedia besok.');
             }
 
-            [['opsi' => $optionId, 'isian' => $response]] = self::resolveShort([['soal' => $questionId, 'opsi' => $optionId, 'ragu' => false, 'isian' => $response]], $attempt->started_at);
+            [['opsi' => $optionId, 'isian' => $response]] = self::resolve([['soal' => $questionId, 'opsi' => $optionId, 'ragu' => false, 'isian' => $response]], $attempt->started_at);
             $wpdb->query($wpdb->prepare(
                 "UPDATE %i a LEFT JOIN %i o ON o.id = %d AND o.question_id = a.question_id
                  SET a.option_id = o.id, a.response = %s, a.answered_at = %s
@@ -490,45 +511,52 @@ final class AttemptService
         }
     }
 
-    /** Hanya pilihan ganda biasa dan isian yang punya benar atau salah. Soal berbobot dinilai dari skornya. */
+    /** Soal berbobot dinilai dari skornya. Bentuk lain benar atau salah, dan yang salah bisa mengurangi nilai simulasi. */
     private static function grade(int $attemptId, int $questionId = 0): void
     {
         global $wpdb;
 
+        $snapshot = (string) $wpdb->get_var($wpdb->prepare('SELECT snapshot FROM %i WHERE id = %d', Table::Attempts->name(), $attemptId));
+        $penalty = (int) (json_decode($snapshot, true)['penalty'] ?? 0);
         $wpdb->query($wpdb->prepare(
             "UPDATE %i a INNER JOIN %i q ON q.id = a.question_id LEFT JOIN %i o ON o.id = a.option_id
-             SET a.score = COALESCE(o.weight, 0),
+             SET a.score = IF(q.type <> 'weighted' AND a.answered_at IS NOT NULL AND COALESCE(o.weight, 0) = 0, -%d, COALESCE(o.weight, 0)),
                  a.is_correct = IF(q.type = 'weighted', NULL, COALESCE(o.weight, 0) > 0)
              WHERE a.attempt_id = %d AND (%d = 0 OR a.question_id = %d)",
             Table::AttemptAnswers->name(),
             Table::Questions->name(),
             Table::QuestionOptions->name(),
+            $penalty,
             $attemptId,
             $questionId,
             $questionId,
         ));
 
-        self::gradeEarlierVersions($attemptId);
+        self::gradeEarlierVersions($attemptId, $penalty);
     }
 
     /** Soal yang diganti setelah sesi dimulai dinilai dengan kunci yang berlaku saat siswa mengerjakannya. */
-    private static function gradeEarlierVersions(int $attemptId): void
+    private static function gradeEarlierVersions(int $attemptId, int $penalty): void
     {
         global $wpdb;
 
         $answers = $wpdb->get_results($wpdb->prepare(
-            'SELECT a.question_id, a.option_id, t.started_at FROM %i a INNER JOIN %i t ON t.id = a.attempt_id WHERE a.attempt_id = %d',
+            'SELECT a.question_id, a.option_id, a.answered_at, t.started_at FROM %i a INNER JOIN %i t ON t.id = a.attempt_id WHERE a.attempt_id = %d',
             Table::AttemptAnswers->name(),
             Table::Attempts->name(),
             $attemptId,
         ));
-        $chosen = array_column($answers, 'option_id', 'question_id');
+        $given = array_column($answers, null, 'question_id');
 
-        foreach (QuestionRepository::earlierVersions(array_keys($chosen), $answers[0]->started_at ?? '') as $id => $question) {
-            $score = (int) (array_column($question->options, 'weight', 'id')[$chosen[$id] ?? 0] ?? 0);
+        foreach (QuestionRepository::earlierVersions(array_keys($given), $answers[0]->started_at ?? '') as $id => $question) {
+            $score = (int) (array_column($question->options, 'weight', 'id')[$given[$id]->option_id ?? 0] ?? 0);
+            $isWeighted = $question->type === QuestionType::Weighted->value;
             $wpdb->update(
                 Table::AttemptAnswers->name(),
-                ['score' => $score, 'is_correct' => $question->type === 'weighted' ? null : (int) ($score > 0)],
+                [
+                    'score' => $score === 0 && ! $isWeighted && $given[$id]->answered_at !== null ? -$penalty : $score,
+                    'is_correct' => $isWeighted ? null : (int) ($score > 0),
+                ],
                 ['attempt_id' => $attemptId, 'question_id' => $id],
             );
         }

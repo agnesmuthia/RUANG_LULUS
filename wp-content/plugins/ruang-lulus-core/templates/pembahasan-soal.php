@@ -11,9 +11,10 @@ declare(strict_types=1);
 
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Questions\Material;
+use RuangLulus\Core\Questions\QuestionAudio;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
-use RuangLulus\Core\Questions\ShortAnswer;
+use RuangLulus\Core\Questions\QuestionType;
 
 defined('ABSPATH') || exit;
 
@@ -21,6 +22,8 @@ defined('ABSPATH') || exit;
     'question' => $question, 'feedback' => $feedback, 'chosen' => $chosen, 'isFull' => $isFull,
     'isOpen' => $isOpen, 'isSaved' => $isSaved, 'sectionId' => $sectionId, 'sectionName' => $sectionName,
 ] = $data;
+$type = QuestionType::from($question->type);
+$marks = (array) $feedback['tanda'];
 ?>
 <div class="rl-bahas-isi">
     <p class="rl-materi-soal"><?php echo Material::html($question, $sectionId, $sectionName); ?></p>
@@ -29,7 +32,8 @@ defined('ABSPATH') || exit;
     <?php endif; ?>
     <div><?php echo wp_kses_post(QuestionHtml::display($question->body)); ?></div>
     <?php echo QuestionImages::tag($question->image_id, 'Gambar soal', 'rl-ujian-gambar'); ?>
-    <?php if ($question->type === ShortAnswer::TYPE) : ?>
+    <?php echo QuestionAudio::tag($question->audio_id ?? null, 'Rekaman soal'); ?>
+    <?php if ($type === QuestionType::Short) : ?>
         <?php if ($isOpen) : ?>
             <dl class="rl-bahas-isian">
                 <?php if ($chosen !== null || $feedback['isian'] !== null) : ?>
@@ -38,12 +42,28 @@ defined('ABSPATH') || exit;
                 <div><dt>Kunci</dt><dd><?php echo esc_html($feedback['kunci']); ?></dd></div>
             </dl>
         <?php endif; ?>
+    <?php elseif ($type === QuestionType::Statements) : ?>
+        <ol class="rl-bahas-opsi is-pernyataan">
+            <?php foreach ($question->options as $option) : ?>
+                <?php
+                $mark = $marks[(int) $option->id] ?? null;
+                $key = $feedback['skor'][(int) $option->id] > 0;
+                $word = static fn (bool $isTrue): string => $isTrue ? 'Benar' : 'Salah';
+                $notes = array_filter([$mark === null ? '' : "Jawabanmu: {$word($mark)}", $isOpen ? "Kunci: {$word($key)}" : '']);
+                ?>
+                <li class="<?php echo $isOpen && $mark !== null ? ($mark === $key ? 'is-kunci' : 'is-dipilih') : ''; ?>">
+                    <?php echo wp_kses_post(QuestionHtml::display($option->body)); ?>
+                    <?php echo QuestionImages::tag($option->image_id, 'Gambar pernyataan'); ?>
+                    <?php echo $notes !== [] ? '<small>' . esc_html(implode(' · ', $notes)) . '</small>' : ''; ?>
+                </li>
+            <?php endforeach; ?>
+        </ol>
     <?php else : ?>
         <ol class="rl-bahas-opsi">
             <?php foreach ($question->options as $option) : ?>
                 <?php
                 $isKey = $isOpen && $feedback['skor'][(int) $option->id] === $feedback['terbaik'];
-                $isChosen = $chosen === (int) $option->id;
+                $isChosen = $type === QuestionType::Multiple ? $marks[(int) $option->id] ?? false : $chosen === (int) $option->id;
                 $notes = array_filter([
                     $isChosen ? 'Jawabanmu' : '',
                     $isKey ? ($feedback['berbobot'] ? 'Skor tertinggi' : 'Kunci') : '',

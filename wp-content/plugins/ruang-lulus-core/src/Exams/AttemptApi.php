@@ -7,8 +7,10 @@ namespace RuangLulus\Core\Exams;
 use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Catalog\CatalogApi;
 use RuangLulus\Core\Contact\ContactForm;
+use RuangLulus\Core\Questions\MarkedAnswer;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionRepository;
+use RuangLulus\Core\Questions\QuestionType;
 use RuangLulus\Core\Questions\ShortAnswer;
 use WP_Error;
 use WP_REST_Request;
@@ -56,12 +58,12 @@ final class AttemptApi
      * Pembahasan satu soal. Hanya dipanggil setelah jawabannya terkunci.
      *
      * @param object $answer Baris jawaban siswa.
-     * @return array{skor: array<int, int>, terbaik: int, dijawab: int|null, benar: bool, berbobot: bool, isian: string|null, kunci: string, pembahasan: string, tautan: string, sumber: string, lapor: string}
+     * @return array{skor: array<int, int>, terbaik: int, dijawab: int|null, benar: bool, berbobot: bool, bentuk: string, tanda: object|null, isian: string|null, kunci: string, pembahasan: string, tautan: string, sumber: string, lapor: string}
      */
     public static function feedback(object $question, object $answer): array
     {
         $chosen = $answer->option_id === null ? null : (int) $answer->option_id;
-        $isShort = $question->type === ShortAnswer::TYPE;
+        $type = QuestionType::from($question->type);
         $scores = array_map(intval(...), array_column($question->options, 'weight', 'id'));
         $best = max($scores ?: [0]);
 
@@ -70,9 +72,11 @@ final class AttemptApi
             'terbaik' => $best,
             'dijawab' => $chosen,
             'benar' => $chosen !== null && ($scores[$chosen] ?? 0) === $best,
-            'berbobot' => $question->type === 'weighted',
+            'berbobot' => $type === QuestionType::Weighted,
+            'bentuk' => $type->value,
+            'tanda' => $type->hasMarks() ? (object) MarkedAnswer::read((string) $answer->response) : null,
             'isian' => $answer->response,
-            'kunci' => $isShort ? $question->options[0]->body ?? '' : '',
+            'kunci' => $type === QuestionType::Short ? $question->options[0]->body ?? '' : '',
             'pembahasan' => QuestionHtml::display($question->explanation),
             'sumber' => $question->source_name,
             'tautan' => $question->source_url,

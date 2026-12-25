@@ -55,7 +55,7 @@ final class StudentStats
 
         return $wpdb->get_results($wpdb->prepare(
             "SELECT t.id, t.term_id, t.submitted_at, e.title,
-                    ROUND(t.score / NULLIF(t.max_score, 0) * 100) AS percent
+                    ROUND(GREATEST(0, t.score) / NULLIF(t.max_score, 0) * 100) AS percent
              FROM %i t LEFT JOIN %i e ON e.id = t.exam_id
              WHERE t.user_id = %d AND t.status = 'submitted' AND t.is_preview = 0 {$filter}
              ORDER BY t.submitted_at DESC, t.id DESC LIMIT %d",
@@ -80,7 +80,7 @@ final class StudentStats
         $marks = implode(',', array_fill(0, count($jobs), '%d'));
 
         return $wpdb->get_row($wpdb->prepare(
-            "SELECT q.term_id, COUNT(*) AS total, ROUND(SUM(a.score) / SUM(m.best) * 100) AS percent
+            "SELECT q.term_id, COUNT(*) AS total, ROUND(GREATEST(0, SUM(a.score)) / SUM(m.best) * 100) AS percent
              FROM %i a INNER JOIN %i t ON t.id = a.attempt_id INNER JOIN %i q ON q.id = a.question_id
              INNER JOIN (SELECT question_id, MAX(weight) AS best FROM %i GROUP BY question_id) m ON m.question_id = q.id
              WHERE t.user_id = %d AND t.status = 'submitted' AND t.is_preview = 0 AND a.answered_at IS NOT NULL

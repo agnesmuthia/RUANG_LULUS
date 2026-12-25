@@ -20,7 +20,7 @@ final class QuestionCsv
         $perOption = static fn (string $prefix): array => array_map(static fn (string $l): string => "{$prefix}_{$l}", self::LETTERS);
 
         return [
-            'kode', 'paket', 'kategori', 'topik', 'indikator', 'level', 'tipe', 'pertanyaan', 'gambar',
+            'kode', 'paket', 'kategori', 'topik', 'indikator', 'level', 'tipe', 'pertanyaan', 'gambar', 'audio',
             ...$perOption('opsi'), ...$perOption('gambar'), ...$perOption('skor'), 'kunci_isian',
             'pembahasan', 'tahun_acuan', 'sumber_nama', 'sumber_url', 'catatan_sumber', 'label_asal', 'status',
         ];
@@ -137,7 +137,8 @@ final class QuestionCsv
     /** @return list<string> */
     private static function row(object $question): array
     {
-        $isShort = $question->type === ShortAnswer::TYPE;
+        $type = QuestionType::from($question->type);
+        $isShort = $type === QuestionType::Short;
         $option = static fn (int $index): ?object => $isShort ? null : $question->options[$index] ?? null;
         $indexes = array_keys(self::LETTERS);
 
@@ -148,11 +149,12 @@ final class QuestionCsv
             $question->topic,
             $question->indicator,
             $question->level,
-            $isShort ? 'isian' : 'pilihan',
+            $type->input(),
             $question->body,
-            QuestionImages::fileName((int) $question->image_id),
+            QuestionFiles::fileName((int) $question->image_id),
+            QuestionFiles::fileName((int) $question->audio_id),
             ...array_map(static fn (int $i): string => $option($i)->body ?? '', $indexes),
-            ...array_map(static fn (int $i): string => QuestionImages::fileName((int) ($option($i)->image_id ?? 0)), $indexes),
+            ...array_map(static fn (int $i): string => QuestionFiles::fileName((int) ($option($i)->image_id ?? 0)), $indexes),
             ...array_map(static fn (int $i): string => $isShort && $i === 0 ? $question->options[0]->weight : $option($i)->weight ?? '', $indexes),
             $isShort ? implode('|', array_column($question->options, 'body')) : '',
             $question->explanation,

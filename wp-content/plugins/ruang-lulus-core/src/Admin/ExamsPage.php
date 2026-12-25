@@ -53,6 +53,7 @@ final class ExamsPage
             'free_questions' => $number('free_questions', 0, 1800),
             'shuffle_questions' => isset($input['shuffle_questions']) ? 1 : 0,
             'shuffle_options' => isset($input['shuffle_options']) ? 1 : 0,
+            'wrong_penalty' => $number('wrong_penalty', 0, 5),
             'reference_year' => $number('reference_year', 0, 2100) ?: null,
             'starts_at' => self::toUtc((string) ($input['starts_at'] ?? '')),
             'ends_at' => self::toUtc((string) ($input['ends_at'] ?? '')),
@@ -238,6 +239,9 @@ final class ExamsPage
             <h2>Pengaturan</h2>
             <p><label><input type="checkbox" name="shuffle_questions" value="1"<?php checked($checked('shuffle_questions')); ?>> Acak urutan soal di dalam subtes</label><br>
                 <label><input type="checkbox" name="shuffle_options" value="1"<?php checked($checked('shuffle_options')); ?>> Acak urutan pilihan jawaban</label></p>
+            <p><label for="rl-penalty">Pengurang nilai untuk jawaban salah</label>
+                <input id="rl-penalty" name="wrong_penalty" type="number" min="0" max="5" value="<?php echo esc_attr($value('wrong_penalty', '0')); ?>">
+                <small>Isi 0 bila jawaban salah tidak mengurangi nilai. Contoh: isi 1 untuk aturan benar +4, salah -1, kosong 0.</small></p>
             <div class="rl-baris">
                 <p><label for="rl-starts">Mulai dibuka (boleh kosong)</label>
                     <input id="rl-starts" name="starts_at" type="datetime-local" value="<?php echo esc_attr($time('starts_at')); ?>"></p>

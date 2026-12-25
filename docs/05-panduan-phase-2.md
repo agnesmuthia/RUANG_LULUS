@@ -74,7 +74,7 @@ Soal terbit yang isinya diubah kembali ke antrean tinjauan. Selama ada soal yang
 
 ## Format file soal
 
-CSV UTF-8, atau ZIP berisi satu CSV dan gambarnya. Contoh kosong bisa diunduh di halaman Impor Soal.
+CSV UTF-8, atau ZIP berisi satu CSV beserta gambar dan rekamannya. Bentuk soal selain pilihan ganda dijelaskan di `13-bentuk-soal.md`. Contoh kosong bisa diunduh di halaman Impor Soal.
 
 - `kode` harus unik di semua paket.
 - `kategori` dan `topik` tampil di samping nama subtes pada setiap soal, misalnya **TWK** Nasionalisme atau **TIU** Numerik, Deret angka. Tulis `topik` persis seperti nama materi di kisi-kisi resmi.

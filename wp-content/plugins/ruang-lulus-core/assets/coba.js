@@ -1,6 +1,7 @@
 // Simulasi singkat di halaman ujian: satu rangkaian soal, satu batas waktu, sekali kumpul.
 // Jawaban dinilai server dan tidak disimpan. Selama mengerjakan, titipannya hanya ada di tab ini.
 
+import { bacaJawaban, isiJawaban, terjawab } from 'rl-jawaban';
 import { elemen, tampilkanPembahasan } from 'rl-pembahasan';
 
 const coba = document.querySelector('[data-rl-coba]');
@@ -17,10 +18,7 @@ const mulai = () => {
   let jadwal;
   let selesai = false;
 
-  const pilihan = (kotak) => Number(kotak.querySelector('input[type="radio"]:checked')?.value ?? 0);
-  const isian = (kotak) => kotak.querySelector('.rl-ujian-isian input')?.value ?? '';
-  const terisi = (kotak) => pilihan(kotak) > 0 || isian(kotak).trim() !== '';
-  const jawaban = () => soal.filter(terisi).map((kotak) => ({ soal: Number(kotak.dataset.soal), opsi: pilihan(kotak), isian: isian(kotak).trim() }));
+  const jawaban = () => soal.filter(terjawab).map((kotak) => ({ soal: Number(kotak.dataset.soal), ...bacaJawaban(kotak) }));
   const gulir = (tujuan) => tujuan.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
   const titip = (isi) => {
@@ -34,10 +32,10 @@ const mulai = () => {
   const perbarui = () => {
     for (const kotak of soal) {
       const n = nomor.get(kotak.dataset.soal);
-      n.classList.toggle('is-dijawab', terisi(kotak));
-      n.setAttribute('aria-label', `Soal ${n.textContent}, ${terisi(kotak) ? 'dijawab' : 'belum dijawab'}`);
+      n.classList.toggle('is-dijawab', terjawab(kotak));
+      n.setAttribute('aria-label', `Soal ${n.textContent}, ${terjawab(kotak) ? 'dijawab' : 'belum dijawab'}`);
     }
-    cari('[data-terjawab]').textContent = `${soal.filter(terisi).length} dari ${soal.length}`;
+    cari('[data-terjawab]').textContent = `${soal.filter(terjawab).length} dari ${soal.length}`;
   };
 
   const tampilkan = (urutan) => {
@@ -69,7 +67,7 @@ const mulai = () => {
     for (const kotak of soal) {
       const satu = rincian[kotak.dataset.soal];
       const n = nomor.get(kotak.dataset.soal);
-      const dijawab = terisi(kotak);
+      const dijawab = terjawab(kotak);
       tampilkanPembahasan(kotak, satu);
       const status = !dijawab ? 'tidak dijawab' : satu.berbobot ? `skor ${satu.skor[satu.dijawab]}` : satu.benar ? 'benar' : 'salah';
       if (dijawab && !satu.berbobot) n.classList.add(satu.benar ? 'is-benar' : 'is-salah');
@@ -129,7 +127,7 @@ const mulai = () => {
   };
 
   const tanya = () => {
-    const kosong = soal.length - soal.filter(terisi).length;
+    const kosong = soal.length - soal.filter(terjawab).length;
     if (kosong === soal.length) {
       kabar.textContent = 'Jawab dulu soalnya, baru kumpulkan.';
       return;
@@ -161,11 +159,9 @@ const mulai = () => {
   // Memuat ulang halaman tidak menambah waktu dan tidak menghapus jawaban.
   try {
     const titipan = JSON.parse(sessionStorage.getItem(kunci));
-    for (const { soal: id, opsi, isian: teks } of titipan?.jawaban ?? []) {
-      const kotak = soal.find((k) => k.dataset.soal === String(id));
-      const radio = kotak?.querySelector(`input[value="${Number(opsi)}"]`);
-      if (radio) radio.checked = true;
-      if (kotak && teks) kotak.querySelector('.rl-ujian-isian input').value = teks;
+    for (const jawabanLama of titipan?.jawaban ?? []) {
+      const kotak = soal.find((k) => k.dataset.soal === String(jawabanLama.soal));
+      if (kotak) isiJawaban(kotak, jawabanLama);
     }
     if (titipan) jalankan(titipan.batas);
   } catch {

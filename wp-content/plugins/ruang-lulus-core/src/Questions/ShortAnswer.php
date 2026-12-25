@@ -7,7 +7,6 @@ namespace RuangLulus\Core\Questions;
 /** Isian singkat. Setiap jawaban sah disimpan sebagai satu baris pilihan, jadi penilaiannya sama dengan pilihan ganda. */
 final class ShortAnswer
 {
-    public const string TYPE = 'short';
     public const int MAX_LENGTH = 100;
     public const int MAX_KEYS = 10;
 

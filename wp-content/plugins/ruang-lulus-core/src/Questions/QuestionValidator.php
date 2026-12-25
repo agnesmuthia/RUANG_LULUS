@@ -30,6 +30,7 @@ final class QuestionValidator
             'level' => $text('level', 20),
             'body' => QuestionHtml::clean((string) ($input['body'] ?? '')),
             'image_id' => ((int) ($input['image_id'] ?? 0)) ?: null,
+            'audio_id' => ((int) ($input['audio_id'] ?? 0)) ?: null,
             'explanation' => QuestionHtml::clean((string) ($input['explanation'] ?? '')),
             'reference_year' => ((int) ($input['reference_year'] ?? 0)) ?: null,
             'source_name' => $text('source_name', 255),
@@ -66,26 +67,40 @@ final class QuestionValidator
             $errors[] = 'Tahun acuan tidak masuk akal.';
         }
 
-        $type = strtolower(trim((string) ($input['type'] ?? '')));
+        $input['type'] = strtolower(trim((string) ($input['type'] ?? '')));
+        $type = QuestionType::fromInput($input['type']);
 
-        if ($type === 'isian') {
+        if ($type === null) {
+            $errors[] = "Tipe {$input['type']} tidak dikenal. Isi " . implode(', ', array_map(static fn (QuestionType $case): string => $case->input(), QuestionType::choices())) . '.';
+        }
+
+        if ($type === QuestionType::Short) {
             $data['options'] = self::shortAnswers((string) ($input['answers'] ?? ''), trim((string) ($input['points'] ?? '')), $errors);
-            $data['type'] = ShortAnswer::TYPE;
+            $data['type'] = $type->value;
 
             return ['data' => $data, 'errors' => $errors];
         }
 
-        if (! in_array($type, ['', 'pilihan'], true)) {
-            $errors[] = "Tipe {$type} belum didukung. Isi pilihan atau isian.";
-        }
-
         $data['options'] = self::options((array) ($input['options'] ?? []), $errors);
-        $scored = count(array_filter($data['options'], static fn (array $option): bool => $option['weight'] > 0));
-        // Satu pilihan bernilai berarti benar/salah. Lebih dari satu berarti berbobot seperti TKP.
-        $data['type'] = $scored > 1 ? 'weighted' : 'single';
+        $scores = array_filter(array_column($data['options'], 'weight'));
+        $scored = count($scores);
+        $data['type'] = match (true) {
+            $type?->hasMarks() === true => $type->value,
+            // Satu pilihan bernilai berarti benar/salah. Lebih dari satu berarti berbobot seperti TKP.
+            $scored > 1 => QuestionType::Weighted->value,
+            default => QuestionType::Single->value,
+        };
 
         if ($scored === 0) {
             $errors[] = 'Belum ada kunci jawaban. Isi skor lebih dari 0 pada pilihan yang benar.';
+        }
+
+        if ($type?->hasMarks() === true && count(array_unique($scores)) > 1) {
+            $errors[] = 'Untuk bentuk soal ini, semua pilihan yang benar harus memakai skor yang sama. Skor itu adalah nilai seluruh soal.';
+        }
+
+        if ($type === QuestionType::Multiple && $scored === 1) {
+            $errors[] = 'Pilihan ganda kompleks butuh sedikitnya dua jawaban benar. Bila hanya satu, pakai tipe pilihan.';
         }
 
         return ['data' => $data, 'errors' => $errors];

@@ -10,12 +10,13 @@ use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Questions\Level;
+use RuangLulus\Core\Questions\QuestionAudio;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Questions\QuestionStatus;
 use RuangLulus\Core\Questions\QuestionWorkflow;
-use RuangLulus\Core\Questions\ShortAnswer;
+use RuangLulus\Core\Questions\QuestionType;
 use RuangLulus\Core\Support\AuditLog;
 
 /** Meninjau soal satu per satu, atau menerbitkan satu paket yang sudah selesai ditinjau di luar situs. */
@@ -177,6 +178,7 @@ final class ReviewPage
     private static function question(object $question): void
     {
         $status = QuestionStatus::from($question->status);
+        $type = QuestionType::from($question->type);
         $best = max(array_column($question->options, 'weight') ?: [0]);
         ?>
         <article class="card rl-tinjau">
@@ -194,9 +196,15 @@ final class ReviewPage
             <?php endif; ?>
             <div class="rl-tinjau-soal"><?php echo wp_kses_post(QuestionHtml::display($question->body)); ?></div>
             <?php echo QuestionImages::tag($question->image_id, 'Gambar soal'); ?>
-            <?php if ($question->type === ShortAnswer::TYPE) : ?>
-                <p><strong>Isian singkat.</strong> Jawaban yang diterima:</p>
-            <?php endif; ?>
+            <?php echo QuestionAudio::tag($question->audio_id, 'Rekaman soal'); ?>
+            <p><strong><?php echo esc_html($type->label()); ?>.</strong> <?php
+                echo esc_html(match ($type) {
+                    QuestionType::Short => 'Jawaban yang diterima:',
+                    QuestionType::Multiple => 'Yang berwarna adalah jawaban benar. Nilainya didapat bila semuanya dipilih.',
+                    QuestionType::Statements => 'Yang berwarna adalah pernyataan benar, sisanya salah.',
+                    default => '',
+                });
+            ?></p>
             <ol type="A">
                 <?php foreach ($question->options as $option) : ?>
                     <li class="<?php echo $option->weight === $best ? 'is-kunci' : ''; ?>">

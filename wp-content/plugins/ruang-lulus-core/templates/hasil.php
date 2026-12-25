@@ -49,11 +49,11 @@ foreach ($items as $index => ['answer' => $answer, 'question' => $question]) {
     $topics[$topic]['score'] += (int) $answer->score;
     $topics[$topic]['max'] += $feedback['terbaik'];
     ++$topics[$topic]['count'];
-    $materials[(int) $question->term_id][] = $feedback['terbaik'] > 0 ? (int) $answer->score / $feedback['terbaik'] : 1;
+    $materials[(int) $question->term_id][] = $feedback['terbaik'] > 0 ? max(0, (int) $answer->score) / $feedback['terbaik'] : 1;
 }
 
 $topics = array_map(static fn (array $topic): array
-    => $topic + ['percent' => $topic['max'] > 0 ? (int) round($topic['score'] / $topic['max'] * 100) : 0], $topics);
+    => $topic + ['percent' => $topic['max'] > 0 ? (int) round(max(0, $topic['score']) / $topic['max'] * 100) : 0], $topics);
 uasort($topics, static fn (array $a, array $b): int => $a['percent'] <=> $b['percent']);
 $weak = array_slice(array_filter($topics, static fn (array $topic): bool => $topic['percent'] < 100), 0, 6, true);
 $articles = Recommendations::for(array_map(static fn (array $scores): float => array_sum($scores) / count($scores), $materials), (int) $attempt->term_id);
@@ -134,7 +134,7 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                     <h2><?php echo esc_html($section['name']); ?></h2>
                     <p class="rl-rapor-skor"><strong><?php echo esc_html($number($row->score)); ?></strong> dari <?php echo esc_html($number($row->max_score)); ?></p>
                     <div class="rl-rapor-batang<?php echo $isPassed ? ' is-lolos' : ''; ?>" aria-hidden="true"
-                        style="--n:<?php echo esc_attr((string) round($row->score / $scale * 100, 1)); ?>%<?php echo $section['passing'] !== null ? esc_attr(';--a:' . round(min(100, $section['passing'] / $scale * 100), 1) . '%') : ''; ?>">
+                        style="--n:<?php echo esc_attr((string) round(max(0, $row->score) / $scale * 100, 1)); ?>%<?php echo $section['passing'] !== null ? esc_attr(';--a:' . round(min(100, $section['passing'] / $scale * 100), 1) . '%') : ''; ?>">
                         <?php echo $section['passing'] !== null ? '<i></i>' : ''; ?>
                     </div>
                     <?php if ($section['passing'] !== null) : ?>
@@ -144,7 +144,7 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                 </li>
             <?php endforeach; ?>
         </ul>
-        <p class="rl-catatan">Ini hasil latihan, bukan perkiraan resmi kelulusan. Ambang nilai bisa berbeda untuk formasi khusus, jadi cocokkan dengan pengumuman resmi.</p>
+        <p class="rl-catatan">Ini hasil latihan, bukan perkiraan resmi kelulusan.<?php echo $graded > 0 ? ' Ambang nilai bisa berbeda untuk formasi khusus, jadi cocokkan dengan pengumuman resmi.' : ''; ?></p>
     <?php endif; ?>
 
     <?php if ($weak !== [] && $isFull) : ?>
@@ -256,7 +256,7 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                         echo esc_html(match ($state) {
                             'benar' => $feedback['berbobot'] ? "Skor {$answer->score}" : 'Benar',
                             'sebagian' => "Skor {$answer->score} dari {$feedback['terbaik']}",
-                            'salah' => 'Salah',
+                            'salah' => $answer->score < 0 ? "Salah, skor {$answer->score}" : 'Salah',
                             'kosong' => 'Kosong',
                         });
                         ?>

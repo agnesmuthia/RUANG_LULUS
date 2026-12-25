@@ -136,7 +136,7 @@ final class Shortcodes
             wp_enqueue_script_module(
                 'rl-coba',
                 plugins_url('assets/coba.js', RL_CORE_FILE),
-                [ExamForms::explanationModule()],
+                [ExamForms::explanationModule(), ExamForms::answerModule()],
                 (string) filemtime(RL_CORE_DIR . '/assets/coba.js'),
             );
         }

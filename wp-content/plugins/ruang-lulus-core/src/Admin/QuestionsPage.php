@@ -7,6 +7,7 @@ namespace RuangLulus\Core\Admin;
 use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Questions\Level;
+use RuangLulus\Core\Questions\QuestionAudio;
 use RuangLulus\Core\Questions\QuestionCsv;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
@@ -14,7 +15,7 @@ use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Questions\QuestionStatus;
 use RuangLulus\Core\Questions\QuestionValidator;
 use RuangLulus\Core\Questions\QuestionWorkflow;
-use RuangLulus\Core\Questions\ShortAnswer;
+use RuangLulus\Core\Questions\QuestionType;
 use RuangLulus\Core\Support\Time;
 
 /** Daftar bank soal, formulir tambah dan ubah, serta ekspor. */
@@ -137,7 +138,8 @@ final class QuestionsPage
         $value = static fn (string $key): string => (string) ($old[$key] ?? $question->$key ?? '');
         $options = $old['options'] ?? array_map(static fn (object $option): array => (array) $option, $question->options ?? []);
         $status = $question ? QuestionStatus::from($question->status) : null;
-        $isShort = ($old['type'] ?? null) === 'isian' || (! isset($old['type']) && $question?->type === ShortAnswer::TYPE);
+        $type = QuestionType::fromInput((string) ($old['type'] ?? QuestionType::tryFrom($question->type ?? '')?->input() ?? '')) ?? QuestionType::Single;
+        $isShort = $type === QuestionType::Short;
         $keys = $old['answers'] ?? ($isShort ? implode(' | ', array_column($options, 'body')) : '');
         $points = $old['points'] ?? ($isShort ? $options[0]['weight'] ?? 1 : 1);
         $options = $isShort ? [] : $options;
@@ -189,12 +191,14 @@ final class QuestionsPage
                 <textarea id="rl-body" name="body" rows="6" required><?php echo esc_textarea($value('body')); ?></textarea>
                 <small><?php echo esc_html(QuestionHtml::HINT); ?></small></p>
             <?php self::image('image_id', (int) $value('image_id'), 'Gambar soal'); ?>
+            <?php self::image('audio_id', (int) $value('audio_id'), 'Rekaman suara', true); ?>
 
             <h2>Jawaban</h2>
             <p><label for="rl-type">Bentuk soal</label>
                 <select id="rl-type" name="type">
-                    <option value="pilihan">Pilihan ganda</option>
-                    <option value="isian"<?php selected($isShort); ?>>Isian singkat</option>
+                    <?php foreach (QuestionType::choices() as $choice) : ?>
+                        <option value="<?php echo esc_attr($choice->input()); ?>"<?php selected($choice === $type); ?>><?php echo esc_html($choice->label()); ?></option>
+                    <?php endforeach; ?>
                 </select></p>
             <div class="rl-baris rl-untuk-isian">
                 <?php
@@ -203,7 +207,12 @@ final class QuestionsPage
                 ?>
             </div>
             <div class="rl-untuk-pilihan">
-            <p>Soal benar atau salah: isi skor 5 pada kunci dan 0 pada yang lain. Soal seperti TKP: isi skor 1 sampai 5 pada setiap pilihan.</p>
+            <p>Skor adalah nilai soal, dari 1 sampai 5, dan pilihan yang salah diisi 0.</p>
+            <ul class="ul-disc">
+                <li>Pilihan ganda: skor hanya pada satu kunci. Soal seperti TKP: isi skor 1 sampai 5 pada setiap pilihan.</li>
+                <li>Pilihan ganda kompleks: isi skor yang sama pada semua jawaban benar.</li>
+                <li>Benar atau salah: tulis satu pernyataan di setiap pilihan, lalu isi skor yang sama pada semua pernyataan yang benar. Sedikitnya satu pernyataan harus benar.</li>
+            </ul>
             <?php for ($index = 0; $index < QuestionValidator::MAX_OPTIONS; ++$index) : ?>
                 <?php $letter = chr(65 + $index); ?>
                 <fieldset class="rl-pilihan">
@@ -284,14 +293,15 @@ final class QuestionsPage
     }
 
     /** Tombolnya dihidupkan oleh assets/admin-soal.js. */
-    private static function image(string $name, int $id, string $label): void
+    private static function image(string $name, int $id, string $label, bool $isAudio = false): void
     {
         printf(
-            '<div class="rl-gambar" data-rl-gambar><input type="hidden" name="%s" value="%s"><span data-pratinjau>%s</span>'
-            . '<button type="button" class="button" data-pilih>%s</button> <button type="button" class="button-link-delete" data-hapus%s>Hapus gambar</button></div>',
+            '<div class="rl-gambar" data-rl-gambar="%s"><input type="hidden" name="%s" value="%s"><span data-pratinjau>%s</span>'
+            . '<button type="button" class="button" data-pilih>%s</button> <button type="button" class="button-link-delete" data-hapus%s>Hapus</button></div>',
+            $isAudio ? 'audio' : 'image',
             esc_attr($name),
             esc_attr((string) $id),
-            QuestionImages::tag($id, $label),
+            $isAudio ? QuestionAudio::tag($id, '') : QuestionImages::tag($id, $label),
             esc_html($label),
             $id > 0 ? '' : ' hidden',
         );

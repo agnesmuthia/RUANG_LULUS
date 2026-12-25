@@ -17,6 +17,7 @@ RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-bayar.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-toko.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-belajar.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-pencapaian.php
+RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-bentuk.php
 ```
 
 Yang diuji: pendaftaran, persetujuan wali, penghapusan akun, pembatas percobaan masuk, hak akses paket, statistik, dan sumber resmi. `uji-ujian.php` menguji impor, alur editorial, penilaian, batas akun gratis, dan pemisahan paket.
@@ -31,6 +32,7 @@ ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=..
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-ujian.mjs
 ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=... node tests/uji-pojok.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-osn.mjs
+ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-bentuk.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-seo.mjs
 ALAMAT=http://ruang-lulus.local node tests/uji-panduan.mjs
 ALAMAT=http://ruang-lulus.local node tests/uji-menu.mjs
@@ -59,6 +61,8 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-toko.mjs
 `uji-belajar` (versi 0.11.0) menguji soal tersimpan, perkembangan, jalur belajar, laporan, dan batas setiap paketnya. Versi browsernya membutuhkan Paket 1 dan materi CPNS yang sudah terbit, satu akun Pro, dan satu akun gratis yang belum pernah berlatih.
 
 `uji-pencapaian` (versi 0.12.0) menguji XP, lencana, tantangan, avatar, dan papan peringkat, termasuk bahwa nama asli tidak ikut terkirim ke papan.
+
+`uji-bentuk` (versi 0.13.0) menguji pilihan ganda kompleks, benar/salah per pernyataan, rekaman, dan nilai minus. Versi browsernya membutuhkan perintah `zip` dan hanya bisa dijalankan sekali di situs yang sama.
 
 `uji-toko` (versi 0.10.0) menguji e-book, unduhan yang ditolak sebelum lunas, voucher, dan diskon member.
 

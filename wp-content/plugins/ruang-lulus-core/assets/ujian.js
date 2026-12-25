@@ -1,5 +1,6 @@
 // Lembar ujian. Server tetap menjadi acuan waktu, kuota, dan nilai; file ini hanya mengurus tampilan.
 
+import { bacaJawaban, isiJawaban, lengkap, terjawab } from 'rl-jawaban';
 import { tampilkanPembahasan } from 'rl-pembahasan';
 
 const form = document.querySelector('[data-rl-ujian]');
@@ -34,9 +35,7 @@ const mulai = ({ sesi, api, nonce, sisa, latihan }) => {
     return data;
   };
 
-  const terpilih = (kotak) => kotak.querySelector('input[type="radio"]:checked');
-  const tertulis = (kotak) => kotak.querySelector('.rl-ujian-isian input')?.value.trim() ?? '';
-  const terisi = (kotak) => (latihan ? 'terkunci' in kotak.dataset : terpilih(kotak) !== null || tertulis(kotak) !== '');
+  const terisi = (kotak) => (latihan ? 'terkunci' in kotak.dataset : terjawab(kotak));
   const ragu = (kotak) => kotak.querySelector('.rl-ujian-ragu input')?.checked ?? false;
 
   const perbaruiNomor = (kotak) => {
@@ -86,7 +85,7 @@ const mulai = ({ sesi, api, nonce, sisa, latihan }) => {
 
   const kumpulkan = latihan
     ? pasangLatihan({ soal, kirim, umumkan, perbaruiNomor })
-    : pasangSimulasi({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, terpilih, tertulis, ragu });
+    : pasangSimulasi({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, ragu });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -119,7 +118,7 @@ const mulai = ({ sesi, api, nonce, sisa, latihan }) => {
 };
 
 /** Menyimpan setiap perubahan ke server. Selama internet putus, jawaban dititipkan di perangkat ini. */
-const pasangSimulasi = ({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, terpilih, tertulis, ragu }) => {
+const pasangSimulasi = ({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, ragu }) => {
   const kunci = `rl-ujian-${sesi}`;
   const waktu = form.querySelector('[data-waktu]');
   let antrean = {};
@@ -183,7 +182,7 @@ const pasangSimulasi = ({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, terpi
   };
 
   const catat = (kotak) => {
-    antrean[kotak.dataset.soal] = { opsi: Number(terpilih(kotak)?.value ?? 0) || null, ragu: ragu(kotak), isian: tertulis(kotak) };
+    antrean[kotak.dataset.soal] = { ...bacaJawaban(kotak), ragu: ragu(kotak) };
     titip();
     perbaruiNomor(kotak);
     clearTimeout(jeda);
@@ -200,10 +199,7 @@ const pasangSimulasi = ({ sesi, sisa, soal, kirim, umumkan, perbaruiNomor, terpi
     const titipan = antrean[kotak.dataset.soal];
 
     if (titipan) {
-      const pilihan = kotak.querySelector(`input[type="radio"][value="${Number(titipan.opsi)}"]`);
-      const isian = kotak.querySelector('.rl-ujian-isian input');
-      if (pilihan) pilihan.checked = true;
-      if (isian) isian.value = titipan.isian ?? '';
+      isiJawaban(kotak, titipan);
       kotak.querySelector('.rl-ujian-ragu input').checked = titipan.ragu;
     }
     // Isian dicatat sejak diketik, supaya tidak hilang bila halaman tertutup sebelum pindah kolom.
@@ -256,7 +252,7 @@ const pasangLatihan = ({ soal, kirim, umumkan, perbaruiNomor }) => {
     if (tersimpan) bukaPembahasan(kotak, JSON.parse(tersimpan.dataset.hasil));
 
     const isian = kotak.querySelector('.rl-ujian-isian input');
-    kotak.addEventListener('input', () => { tombol.disabled = isian?.value.trim() === ''; });
+    kotak.addEventListener('input', () => { tombol.disabled = !lengkap(kotak); });
     // Enter memeriksa jawaban, bukan mengumpulkan seluruh latihan.
     isian?.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
@@ -267,11 +263,7 @@ const pasangLatihan = ({ soal, kirim, umumkan, perbaruiNomor }) => {
       tombol.disabled = true;
 
       try {
-        const hasil = await kirim('periksa', {
-          soal: Number(kotak.dataset.soal),
-          opsi: Number(kotak.querySelector('input:checked')?.value ?? 0),
-          isian: isian?.value ?? '',
-        });
+        const hasil = await kirim('periksa', { soal: Number(kotak.dataset.soal), ...bacaJawaban(kotak) });
         umumkan(hasil.kuota === 0 ? 'Kuota latihan gratis hari ini sudah habis. Kamu masih bisa membaca pembahasan soal yang sudah dijawab.' : '');
         bukaPembahasan(kotak, hasil);
       } catch (galat) {

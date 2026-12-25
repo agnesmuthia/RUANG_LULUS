@@ -15,9 +15,9 @@ use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Learning\Bookmarks;
 use RuangLulus\Core\Questions\Material;
+use RuangLulus\Core\Questions\QuestionAudio;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
-use RuangLulus\Core\Questions\ShortAnswer;
 
 defined('ABSPATH') || exit;
 
@@ -49,6 +49,9 @@ $saved = Bookmarks::ids((int) $attempt->user_id);
     <div class="rl-ujian-isi">
         <div class="rl-ujian-lembar">
             <?php View::alert(); ?>
+            <?php if (($attempt->snapshot['penalty'] ?? 0) > 0) : ?>
+                <p class="rl-petunjuk-soal"><?php echo esc_html("Jawaban salah mengurangi nilai {$attempt->snapshot['penalty']}. Soal yang dikosongkan bernilai 0."); ?></p>
+            <?php endif; ?>
             <noscript><p class="rl-pesan"><?php echo $isPractice ? 'Latihan membutuhkan JavaScript. Nyalakan dulu di browsermu.' : 'JavaScript mati, jadi jawaban baru tersimpan saat kamu menekan Kumpulkan. Perhatikan waktunya.'; ?></p></noscript>
             <?php foreach ($items as $index => ['answer' => $answer, 'question' => $question]) : ?>
                 <?php $id = (int) $question->id; ?>
@@ -56,7 +59,6 @@ $saved = Bookmarks::ids((int) $attempt->user_id);
                 <fieldset class="rl-ujian-soal" id="soal-<?php echo esc_attr((string) $id); ?>" tabindex="-1"
                     data-soal="<?php echo esc_attr((string) $id); ?>"
                     data-subtes-soal="<?php echo esc_attr($sections[(int) $answer->section_term_id] ?? ''); ?>">
-                    <?php $isShort = $question->type === ShortAnswer::TYPE; ?>
                     <legend>Soal <?php echo esc_html((string) ($index + 1)); ?> <span>dari <?php echo esc_html((string) count($items)); ?></span></legend>
                     <p class="rl-materi-soal"><?php echo Material::html($question, (int) $answer->section_term_id, $sections[(int) $answer->section_term_id] ?? ''); ?></p>
                     <?php if ($question->origin !== '') : ?>
@@ -64,25 +66,8 @@ $saved = Bookmarks::ids((int) $attempt->user_id);
                     <?php endif; ?>
                     <div class="rl-ujian-tanya"><?php echo wp_kses_post(QuestionHtml::display($question->body)); ?></div>
                     <?php echo QuestionImages::tag($question->image_id, 'Gambar untuk soal ' . ($index + 1), 'rl-ujian-gambar'); ?>
-                    <?php if ($isShort) : ?>
-                        <div class="rl-isian rl-ujian-isian">
-                            <label for="rl-isian-<?php echo esc_attr((string) $id); ?>">Jawabanmu</label>
-                            <input type="text" id="rl-isian-<?php echo esc_attr((string) $id); ?>" name="isian[<?php echo esc_attr((string) $id); ?>]"
-                                value="<?php echo esc_attr($answer->response); ?>" maxlength="<?php echo esc_attr((string) ShortAnswer::MAX_LENGTH); ?>"
-                                autocomplete="off" autocapitalize="off" spellcheck="false"<?php disabled($isPractice && $isAnswered); ?>>
-                        </div>
-                    <?php else : ?>
-                    <div class="rl-ujian-opsi<?php echo array_all($question->options, static fn (object $option): bool => $option->image_id !== null) ? ' is-gambar' : ''; ?>">
-                        <?php foreach ($question->options as $position => $option) : ?>
-                            <label data-opsi="<?php echo esc_attr($option->id); ?>">
-                                <input type="radio" name="jawaban[<?php echo esc_attr((string) $id); ?>]" value="<?php echo esc_attr($option->id); ?>"
-                                    <?php checked($answer->option_id, $option->id); ?><?php disabled($isPractice && $isAnswered); ?>>
-                                <b aria-hidden="true"><?php echo esc_html(chr(65 + $position)); ?></b>
-                                <span><?php echo wp_kses_post(QuestionHtml::display($option->body)); ?><?php echo QuestionImages::tag($option->image_id, 'Pilihan ' . chr(65 + $position)); ?></span>
-                            </label>
-                        <?php endforeach; ?>
-                    </div>
-                    <?php endif; ?>
+                    <?php echo QuestionAudio::tag($question->audio_id ?? null, 'Rekaman untuk soal ' . ($index + 1)); ?>
+                    <?php echo View::render('jawaban-soal', compact('question', 'answer') + ['isLocked' => $isPractice && $isAnswered]); ?>
                     <?php echo View::render('simpan-soal', ['questionId' => $id, 'isSaved' => in_array($id, $saved, true)]); ?>
                     <?php if ($isPractice) : ?>
                         <button type="button" class="rl-btn" data-periksa<?php echo $isAnswered ? ' hidden' : ' disabled'; ?>>Periksa jawaban</button>

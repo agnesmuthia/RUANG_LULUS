@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 14;
+    public const int VERSION = 15;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -67,6 +67,7 @@ level varchar(20) NOT NULL DEFAULT 'beginner',
 type varchar(20) NOT NULL DEFAULT 'single',
 body longtext NOT NULL,
 image_id bigint(20) unsigned DEFAULT NULL,
+audio_id bigint(20) unsigned DEFAULT NULL,
 explanation longtext NOT NULL,
 reference_year smallint(5) unsigned DEFAULT NULL,
 source_id bigint(20) unsigned DEFAULT NULL,
@@ -115,6 +116,7 @@ min_tier tinyint(3) unsigned NOT NULL DEFAULT 0,
 free_questions smallint(5) unsigned NOT NULL DEFAULT 0,
 shuffle_questions tinyint(1) NOT NULL DEFAULT 1,
 shuffle_options tinyint(1) NOT NULL DEFAULT 1,
+wrong_penalty tinyint(3) unsigned NOT NULL DEFAULT 0,
 reference_year smallint(5) unsigned DEFAULT NULL,
 source_id bigint(20) unsigned DEFAULT NULL,
 status varchar(20) NOT NULL DEFAULT 'draft',
