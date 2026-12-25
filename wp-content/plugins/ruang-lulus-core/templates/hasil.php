@@ -5,7 +5,9 @@
 declare(strict_types=1);
 
 use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Exams\AttemptApi;
+use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Knowledge\Recommendations;
@@ -297,7 +299,12 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
         <?php if ($isPractice) : ?>
             <button class="rl-btn" form="rl-lagi">Sepuluh soal lagi</button>
         <?php else : ?>
-            <a class="rl-btn" href="<?php echo esc_url(Pages::url('simulasi') . '#latihan'); ?>">Kuatkan lewat latihan</a>
+            <?php $job = in_array((int) $attempt->term_id, JobExams::termIds(), true) ? Catalog::find((int) $attempt->term_id) : null; ?>
+            <?php if ($job !== null) : ?>
+                <a class="rl-btn" href="<?php echo esc_url("{$job->url}#materi"); ?>">Kembali ke materi</a>
+            <?php else : ?>
+                <a class="rl-btn" href="<?php echo esc_url(Pages::url('simulasi') . '#latihan'); ?>">Kuatkan lewat latihan</a>
+            <?php endif; ?>
         <?php endif; ?>
         <a class="rl-btn garis" href="<?php echo esc_url(Pages::url('dasbor')); ?>">Ke dasbor</a>
     </p>

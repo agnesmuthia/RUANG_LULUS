@@ -7,6 +7,7 @@ declare(strict_types=1);
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Ads\AdSettings;
 use RuangLulus\Core\Exams\ExamRepository;
+use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Knowledge\JobLessons;
@@ -39,6 +40,7 @@ $lessonsOpen = (bool) Settings::get('lessons_open');
 $memberFields = LessonAccess::memberFieldIds();
 $memberField = Catalog::find($memberFields[0] ?? 0);
 $hasMemberLessons = $memberField !== null && Lessons::exist($memberField);
+$jobSubjects = array_column(JobExams::subjects(), 'name');
 $showsExplanations = (bool) Settings::get('free_full_explanations');
 
 // Tiap baris: manfaat, dan apakah sudah bisa dipakai sekarang.
@@ -57,6 +59,7 @@ $plans = [
         ...($lessonsOpen ? [] : [['Semua materi ujian itu sampai selesai', $hasLessons]]),
         ...($memberFields === [] ? [] : [['Materi SKB guru bila memilih CPNS: ' . JobLessons::teacherSummary(), $hasMemberLessons]]),
         ['Latihan tanpa batas harian di semua tingkat kesulitan', true],
+        ...($jobSubjects === [] ? [] : [['Paket soal SKB guru: ' . ExamRepository::join($jobSubjects), true]]),
         ['Simulasi bisa diulang tanpa batas mingguan', true],
         ['Pembahasan lengkap dan analisis materi terlemah', true],
         ...(AdSettings::isOn() ? [['Bebas iklan', true]] : []),

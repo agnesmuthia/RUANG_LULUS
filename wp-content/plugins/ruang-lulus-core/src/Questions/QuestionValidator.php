@@ -94,7 +94,7 @@ final class QuestionValidator
     /** Penanda paket, misalnya cpns-01. */
     public static function packet(string $value): string
     {
-        return substr(sanitize_title($value), 0, 40);
+        return substr(sanitize_title($value), 0, 64);
     }
 
     /**

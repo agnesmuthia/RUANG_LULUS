@@ -24,6 +24,13 @@ Yang tertimpa hanya perubahan yang dibuat langsung di file tema atau plugin, mis
 
 Semuanya dibuat sebagai draf. Pengunjung melihat paket member yang masih draf sebagai **Segera hadir**. Setiap simulasi hanya memakai soal yang bertanda paketnya, dan soal paket member tidak muncul di latihan gratis. Tingkat setiap paket bisa diubah di **RUANG LULUS > Simulasi > Ubah**.
 
+### Paket soal SKB guru
+
+- Setiap mata pelajaran punya satu draf, misalnya **Simulasi SKB Guru Fisika Paket 1** dengan penanda `skb-guru-fisika-01`: 100 soal, 90 menit, tanpa ambang batas, untuk Premium CPNS dan Pro.
+- Jumlah soal bisa diubah di **RUANG LULUS > Simulasi > Ubah**, misalnya 80 untuk jabatan yang dominan hitungan.
+- Pengunjung baru melihat paketnya setelah terbit. Tempatnya di halaman mata pelajaran itu, di bawah materi, terpisah dari 55 paket SKD.
+- Soal SKB tidak pernah dipakai untuk latihan singkat atau simulasi singkat, juga untuk member.
+
 ## Simulasi singkat di halaman ujian
 
 Halaman CPNS langsung menampilkan 45 soal: 15 TWK, 15 TIU, dan 15 TKP dalam satu rangkaian selama 40 menit. Pengunjung tidak perlu masuk. Waktu berjalan sejak soal pertama dijawab, dan jawaban terkumpul sendiri saat waktunya habis. Hasilnya berisi poin, jumlah benar dan salah, serta pembahasan setiap soal.

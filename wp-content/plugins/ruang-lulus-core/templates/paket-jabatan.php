@@ -1,0 +1,59 @@
+<?php
+
+/**
+ * Paket soal SKB satu mata pelajaran, di bawah materinya.
+ *
+ * @var array{category: RuangLulus\Core\Catalog\Category, exams: list<object>, running: list<object>, userId: int} $data
+ */
+
+declare(strict_types=1);
+
+use RuangLulus\Core\Access\MembershipAccess;
+use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Exams\ExamStatus;
+use RuangLulus\Core\Front\ExamForms;
+use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Payments\Checkout;
+use RuangLulus\Core\Payments\PaymentSettings;
+
+defined('ABSPATH') || exit;
+
+['category' => $category, 'exams' => $exams, 'running' => $running, 'userId' => $userId] = $data;
+$loginUrl = add_query_arg('lanjut', "kategori-{$category->id}", Pages::url('masuk'));
+$runningIds = array_column($running, 'id', 'exam_id');
+$isMember = MembershipAccess::can($userId, $category->id, Tier::Premium);
+?>
+<div class="rl-simulasi rl-paket-jabatan">
+    <?php View::alert(); ?>
+    <?php foreach ($running as $attempt) : ?>
+        <div class="rl-lanjut">
+            <p><strong><?php echo esc_html($attempt->title); ?></strong> belum selesai<?php echo $attempt->deadline_at !== null ? '. Waktunya tetap berjalan.' : '.'; ?></p>
+            <a class="rl-btn" href="<?php echo esc_url(ExamForms::url('ujian', (int) $attempt->id)); ?>">Lanjutkan</a>
+        </div>
+    <?php endforeach; ?>
+    <?php if (array_any($exams, static fn (object $exam): bool => $exam->status === ExamStatus::Draft->value)) : ?>
+        <p class="rl-pesan">Paket bertanda Draf hanya terlihat oleh tim. Terbitkan dari wp-admin, RUANG LULUS, Simulasi.</p>
+    <?php endif; ?>
+    <section class="rl-paket is-premium" aria-labelledby="rl-paket-skb">
+        <header>
+            <h2 id="rl-paket-skb"><?php echo esc_html("Paket soal SKB {$category->name}"); ?></h2>
+            <p>Kasus pedagogik dan materi mata pelajaran dalam satu simulasi berwaktu, lengkap dengan pembahasan.</p>
+            <p>Terbuka untuk Premium CPNS dan Pro.</p>
+        </header>
+        <?php if (! $isMember) : ?>
+            <p class="rl-paket-tutup">
+                <?php if (PaymentSettings::isOpen()) : ?>
+                    <a class="rl-btn t" href="<?php echo esc_url(Checkout::url(Tier::Premium)); ?>">Pilih Premium</a>
+                <?php else : ?>
+                    Pembelian belum dibuka.
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
+        <ul>
+            <?php foreach ($exams as $exam) : ?>
+                <?php echo View::render('paket', compact('exam', 'userId', 'loginUrl') + ['isRunning' => isset($runningIds[$exam->id])]); ?>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+</div>

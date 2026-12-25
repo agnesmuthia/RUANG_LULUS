@@ -114,6 +114,11 @@ final class AttemptService
     {
         return self::locked($userId, static function () use ($userId, $termId, $level): int {
             $category = Catalog::find($termId) ?? throw new ExamError('Materi ini tidak ditemukan.');
+
+            if (in_array($termId, JobExams::termIds(), true)) {
+                throw new ExamError('Soal SKB dikerjakan lewat paket simulasi di halaman mata pelajarannya.');
+            }
+
             $running = AttemptRepository::runningId($userId, null, $termId);
 
             if ($running > 0) {
@@ -495,6 +500,9 @@ final class AttemptService
 
         $marks = static fn (array $items, string $type): string => implode(',', array_fill(0, count($items), $type));
         $terms = QuestionRepository::termTree($termId);
+        $jobs = JobExams::termIds();
+        // Soal SKB hanya keluar lewat paket SKB, walaupun kategorinya berada di bawah CPNS.
+        $terms = in_array($termId, $jobs, true) ? $terms : array_values(array_diff($terms, $jobs));
         $order = $inOrder ? 'q.id' : "COALESCE(s.seen, 0), q.packet <> '', RAND()";
         $exclude = $exclude ?: [0];
         $reserved = $reserved ?: ['-'];

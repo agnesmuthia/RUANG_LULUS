@@ -12,12 +12,14 @@ use RuangLulus\Core\Account\AccountForms;
 use RuangLulus\Core\Account\ActivationToken;
 use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Account\Registration;
+use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Exams\AttemptRepository;
 use RuangLulus\Core\Exams\AttemptService;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Exams\FreePlan;
+use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Exams\QuickTry;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Learning\PracticeCatalog;
@@ -60,7 +62,15 @@ final class Shortcodes
     public static function exams(int $termId = 0): string
     {
         $userId = get_current_user_id();
+        $jobs = JobExams::termIds();
+
+        if (in_array($termId, $jobs, true)) {
+            return self::jobExams($termId, $userId);
+        }
+
         $exams = ExamRepository::open($termId > 0 ? QuestionRepository::termTree($termId) : [], withDrafts: true);
+        // Paket SKB punya tempat sendiri di halaman mata pelajarannya.
+        $exams = array_values(array_filter($exams, static fn (object $exam): bool => ! in_array((int) $exam->term_id, $jobs, true)));
 
         if (! Capability::ManageQuestions->allowed()) {
             // Pengunjung melihat paket terbit. Paket member yang masih draf ikut tampil sebagai "Segera hadir" bila ujiannya sudah dibuka.
@@ -84,6 +94,28 @@ final class Shortcodes
             'userId' => $userId,
             'termId' => $termId,
             'quickTry' => $termId > 0 ? self::quickTry($termId) : '',
+            'jobSubjects' => array_values(array_filter(JobExams::subjects(), static fn (Category $subject): bool
+                => $termId === 0 || in_array($termId, array_column(Catalog::ancestorsOf($subject), 'id'), true))),
+        ]);
+    }
+
+    private static function jobExams(int $termId, int $userId): string
+    {
+        $category = Catalog::find($termId);
+        $exams = $category === null ? [] : JobExams::of($category, Capability::ManageQuestions->allowed());
+
+        if ($exams === []) {
+            return '';
+        }
+
+        AttemptService::finishOverdue($userId);
+        $ids = array_column($exams, 'id');
+
+        return View::render('paket-jabatan', [
+            'category' => $category,
+            'exams' => $exams,
+            'running' => $userId > 0 ? array_values(array_filter(AttemptRepository::running($userId), static fn (object $attempt): bool => in_array($attempt->exam_id, $ids, true))) : [],
+            'userId' => $userId,
         ]);
     }
 

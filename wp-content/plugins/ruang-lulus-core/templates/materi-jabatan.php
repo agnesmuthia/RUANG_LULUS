@@ -3,7 +3,7 @@
 /**
  * Materi SKB satu jabatan: pilihan bagian dan mata pelajaran, lalu isi bagian yang dipilih.
  *
- * @var array{category: RuangLulus\Core\Catalog\Category, job: RuangLulus\Core\Catalog\Category, total: int, choices: list<array{category: RuangLulus\Core\Catalog\Category, count: int}>, selectedId: int, lessons: list<WP_Post>, groups: list<array{title: string, lessons: list<WP_Post>}>, topics: list<RuangLulus\Core\Catalog\Category>} $data
+ * @var array{category: RuangLulus\Core\Catalog\Category, job: RuangLulus\Core\Catalog\Category, total: int, choices: list<array{category: RuangLulus\Core\Catalog\Category, count: int, packages: int}>, selectedId: int, lessons: list<WP_Post>, groups: list<array{title: string, lessons: list<WP_Post>}>, topics: list<RuangLulus\Core\Catalog\Category>} $data
  */
 
 declare(strict_types=1);
@@ -16,8 +16,8 @@ defined('ABSPATH') || exit;
 
 ['category' => $category, 'job' => $job, 'total' => $total, 'choices' => $choices, 'selectedId' => $selectedId] = $data;
 $jobs = Catalog::childrenOf($job->parentId);
-$ready = array_filter($choices, static fn (array $choice): bool => $choice['count'] > 0);
-$coming = array_filter($choices, static fn (array $choice): bool => $choice['count'] === 0);
+$ready = array_filter($choices, static fn (array $choice): bool => $choice['count'] + $choice['packages'] > 0);
+$coming = array_filter($choices, static fn (array $choice): bool => $choice['count'] + $choice['packages'] === 0);
 $general = $choices[0]['category']->id ?? 0;
 ?>
 <div class="rl-jabatan">
@@ -31,8 +31,11 @@ $general = $choices[0]['category']->id ?? 0;
     <nav aria-label="Materi SKB <?php echo esc_attr($job->name); ?>">
         <ul>
             <li><a href="<?php echo esc_url("{$job->url}#materi"); ?>"<?php echo $selectedId === $job->id ? ' aria-current="page"' : ''; ?>><strong>Pengantar</strong><span>Mulai dari sini</span></a></li>
-            <?php foreach ($ready as ['category' => $item, 'count' => $count]) : ?>
-                <li><a href="<?php echo esc_url("{$item->url}#materi"); ?>"<?php echo $selectedId === $item->id ? ' aria-current="page"' : ''; ?>><strong><?php echo esc_html($item->name); ?></strong><span><?php echo esc_html("{$count} materi" . ($item->id === $general ? ' untuk semua ' . mb_strtolower($job->name) : '')); ?></span></a></li>
+            <?php foreach ($ready as ['category' => $item, 'count' => $count, 'packages' => $packages]) : ?>
+                <li><a href="<?php echo esc_url("{$item->url}#materi"); ?>"<?php echo $selectedId === $item->id ? ' aria-current="page"' : ''; ?>><strong><?php echo esc_html($item->name); ?></strong><span><?php echo esc_html(implode(', ', array_filter([
+                    $count > 0 ? "{$count} materi" . ($item->id === $general ? ' untuk semua ' . mb_strtolower($job->name) : '') : '',
+                    $packages > 0 ? "{$packages} paket soal" : '',
+                ]))); ?></span></a></li>
             <?php endforeach; ?>
         </ul>
         <?php if ($coming !== []) : ?>

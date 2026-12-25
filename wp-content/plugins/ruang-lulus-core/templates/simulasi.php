@@ -3,7 +3,7 @@
 /**
  * Paket simulasi dan latihan singkat. Dipakai halaman Simulasi dan setiap halaman ujian.
  *
- * @var array{exams: list<object>, practice: list<array<string, mixed>>, running: list<object>, userId: int, termId: int, quickTry: string} $data
+ * @var array{exams: list<object>, practice: list<array<string, mixed>>, running: list<object>, userId: int, termId: int, quickTry: string, jobSubjects: list<RuangLulus\Core\Catalog\Category>} $data
  */
 
 declare(strict_types=1);
@@ -168,6 +168,18 @@ $groups = array_filter([
             <?php endforeach; ?>
         </section>
     <?php endforeach; ?>
+
+    <?php if ($data['jobSubjects'] !== []) : ?>
+        <section class="rl-cepat" id="paket-skb">
+            <h2>Paket soal SKB guru</h2>
+            <p class="rl-lead">Pilih mata pelajaranmu. Terbuka untuk Premium CPNS dan Pro.</p>
+            <ul>
+                <?php foreach ($data['jobSubjects'] as $subject) : ?>
+                    <li><a class="rl-btn garis" href="<?php echo esc_url("{$subject->url}#paket"); ?>"><?php echo esc_html($subject->name); ?></a></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
 
     <?php // Latihan per subtes tidak ditawarkan di halaman yang sudah punya simulasi utuh. ?>
     <?php if ($practice !== [] && $quickTry === '') : ?>

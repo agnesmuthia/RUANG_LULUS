@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Exams;
 
 use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Catalog\CategoryTaxonomy;
+use WP_Term;
 
 /** Menyiapkan draf simulasi. Admin tetap harus mencocokkan angkanya dan menerbitkannya sendiri. */
 final class ExamSeeder
 {
     /** Isinya nomor kumpulan terakhir yang sudah dibuat, jadi paket baru bisa ditambah tanpa mengulang yang lama. */
     private const string OPTION = 'rl_seeded_exams';
+
+    /** KepmenPANRB 674/2026: 100 soal dalam 90 menit. Jabatan yang dominan hitungan memakai 80 soal, dan bisa diubah per simulasi di wp-admin. */
+    private const int JOB_QUESTIONS = 100;
 
     public static function run(): void
     {
@@ -21,6 +26,7 @@ final class ExamSeeder
             2 => self::olympiad(...),
             3 => static fn (array $terms): bool => self::civilService($terms, 7, 30),
             4 => self::extendTo55(...),
+            5 => self::teachers(...),
         ];
 
         foreach ($steps as $number => $create) {
@@ -77,6 +83,45 @@ final class ExamSeeder
         }
 
         ExamRepository::lowerTier(array_map(static fn (int $number): string => sprintf('cpns-%02d', $number), range(11, 30)), Tier::Pro, Tier::Premium);
+
+        return true;
+    }
+
+    /**
+     * Satu draf untuk setiap mata pelajaran SKB guru, dengan penanda paket seperti skb-guru-fisika-01.
+     *
+     * @param array<string, int> $terms
+     */
+    private static function teachers(array $terms): bool
+    {
+        $root = 'asn/cpns/skb/guru/';
+
+        if (! isset($terms["{$root}pedagogik"])) {
+            return false;
+        }
+
+        foreach ($terms as $key => $termId) {
+            $subject = str_starts_with($key, $root) ? substr($key, strlen($root)) : '';
+            $term = get_term($termId, CategoryTaxonomy::NAME);
+
+            // Pedagogik menyatu di setiap paket mata pelajaran, jadi tidak punya paket sendiri.
+            if ($subject === '' || $subject === 'pedagogik' || str_contains($subject, '/') || ! $term instanceof WP_Term) {
+                continue;
+            }
+
+            $name = wp_specialchars_decode($term->name);
+            ExamRepository::save([
+                'term_id' => $termId,
+                'slug' => "simulasi-skb-guru-{$subject}-2026-paket-1",
+                'title' => "Simulasi SKB Guru {$name} Paket 1",
+                'description' => 'Pedagogik dan materi mata pelajaran dalam satu sesi. Jumlah soal dan waktunya mengikuti KepmenPANRB Nomor 674 Tahun 2026. Soalnya latihan buatan Ruang Lulus.',
+                'duration_minutes' => 90,
+                'reference_year' => 2026,
+                'packet' => "skb-guru-{$subject}-01",
+                'min_tier' => Tier::Premium->value,
+                'status' => ExamStatus::Draft->value,
+            ], [['term_id' => $termId, 'question_count' => self::JOB_QUESTIONS, 'passing_score' => null]]);
+        }
 
         return true;
     }

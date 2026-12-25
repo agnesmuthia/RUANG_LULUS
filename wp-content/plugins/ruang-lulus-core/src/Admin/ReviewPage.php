@@ -8,6 +8,7 @@ use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\ExamStatus;
+use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Questions\Level;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionImages;
@@ -128,12 +129,15 @@ final class ReviewPage
     private static function bundles(): array
     {
         $grouped = [];
+        $jobs = JobExams::termIds();
 
         foreach (QuestionRepository::waitingPackets() as ['packet' => $packet, 'term_id' => $termId]) {
-            $exam = Catalog::examOf((int) $termId);
+            // Paket SKB dipisah dari SKD, supaya keduanya tidak terbit bersamaan tanpa sengaja.
+            $isJob = in_array((int) $termId, $jobs, true);
+            $exam = $isJob ? Catalog::find($jobs[0]) : Catalog::examOf((int) $termId);
 
             if ($exam !== null) {
-                $grouped[$exam->id] ??= ['value' => "ujian:{$exam->id}", 'name' => $exam->name, 'packets' => []];
+                $grouped[$exam->id] ??= ['value' => "ujian:{$exam->id}", 'name' => $isJob ? 'SKB CPNS' : $exam->name, 'packets' => []];
                 $grouped[$exam->id]['packets'][$packet] = $packet;
             }
         }

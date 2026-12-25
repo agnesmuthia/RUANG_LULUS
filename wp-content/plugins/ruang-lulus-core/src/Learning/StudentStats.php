@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Learning;
 
 use RuangLulus\Core\Database\Table;
+use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Support\Time;
 
 /** Angka untuk dasbor siswa, dihitung langsung dari jawaban yang tersimpan. */
@@ -74,12 +75,16 @@ final class StudentStats
     {
         global $wpdb;
 
+        // Sarannya berupa latihan singkat, dan soal SKB tidak punya latihan singkat.
+        $jobs = JobExams::termIds() ?: [0];
+        $marks = implode(',', array_fill(0, count($jobs), '%d'));
+
         return $wpdb->get_row($wpdb->prepare(
             "SELECT q.term_id, COUNT(*) AS total, ROUND(SUM(a.score) / SUM(m.best) * 100) AS percent
              FROM %i a INNER JOIN %i t ON t.id = a.attempt_id INNER JOIN %i q ON q.id = a.question_id
              INNER JOIN (SELECT question_id, MAX(weight) AS best FROM %i GROUP BY question_id) m ON m.question_id = q.id
              WHERE t.user_id = %d AND t.status = 'submitted' AND t.is_preview = 0 AND a.answered_at IS NOT NULL
-               AND t.submitted_at > %s AND q.status = 'published'
+               AND t.submitted_at > %s AND q.status = 'published' AND q.term_id NOT IN ({$marks})
              GROUP BY q.term_id HAVING total >= 3 AND percent < 80 ORDER BY percent, total DESC LIMIT 1",
             Table::AttemptAnswers->name(),
             Table::Attempts->name(),
@@ -87,6 +92,7 @@ final class StudentStats
             Table::QuestionOptions->name(),
             $userId,
             Time::now('-30 days'),
+            ...$jobs,
         ));
     }
 

@@ -9,6 +9,7 @@ use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Exams\ExamRepository;
+use RuangLulus\Core\Exams\JobExams;
 
 /** Daftar latihan yang benar-benar punya soal terbit, dikelompokkan per subtes. */
 final class PracticeCatalog
@@ -28,11 +29,12 @@ final class PracticeCatalog
         ));
         $groups = [];
         $reserved = [];
+        $jobs = JobExams::termIds();
 
         foreach ($rows as $row) {
             $category = Catalog::find((int) $row->term_id);
 
-            if ($category === null) {
+            if ($category === null || in_array($category->id, $jobs, true)) {
                 continue;
             }
 

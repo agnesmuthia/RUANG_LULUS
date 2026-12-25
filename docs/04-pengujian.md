@@ -11,6 +11,7 @@ RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-inti.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-ujian.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-pojok.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-osn.php
+RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-skb.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-seo.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-bayar.php
 ```

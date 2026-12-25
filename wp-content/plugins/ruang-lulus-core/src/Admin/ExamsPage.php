@@ -208,7 +208,7 @@ final class ExamsPage
                 <p><label for="rl-free">Soal pertama yang gratis</label>
                     <input id="rl-free" name="free_questions" type="number" min="0" max="1800" value="<?php echo esc_attr($value('free_questions', '0')); ?>"></p>
                 <p><label for="rl-packet">Paket soal (boleh kosong)</label>
-                    <input id="rl-packet" name="packet" type="text" maxlength="40" list="rl-packets" placeholder="cpns-01" value="<?php echo esc_attr($value('packet')); ?>"></p>
+                    <input id="rl-packet" name="packet" type="text" maxlength="64" list="rl-packets" placeholder="cpns-01" value="<?php echo esc_attr($value('packet')); ?>"></p>
                 <datalist id="rl-packets">
                     <?php foreach (QuestionRepository::packets() as $packet) : ?>
                         <option value="<?php echo esc_attr($packet); ?>"></option>

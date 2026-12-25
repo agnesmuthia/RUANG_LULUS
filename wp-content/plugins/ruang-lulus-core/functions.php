@@ -4,6 +4,7 @@
 
 declare(strict_types=1);
 
+use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Ads\AdSlot;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
@@ -11,6 +12,7 @@ use RuangLulus\Core\Catalog\CategorySeo;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Catalog\Olympiad;
 use RuangLulus\Core\Exams\ExamRepository;
+use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\Shortcodes;
 use RuangLulus\Core\Front\View;
@@ -165,7 +167,9 @@ function rl_lessons_html(Category $category): string
 /** Benar bila ujian ini sudah punya simulasi, termasuk yang masih draf. */
 function rl_has_exams(Category $category): bool
 {
-    return ExamRepository::open(QuestionRepository::termTree($category->id), withDrafts: true) !== [];
+    return JobLessons::includes($category)
+        ? JobExams::of($category, Capability::ManageQuestions->allowed()) !== []
+        : ExamRepository::open(QuestionRepository::termTree($category->id), withDrafts: true) !== [];
 }
 
 /** Judul besar halaman kategori. Halaman CPNS menyebut yang bisa dikerjakan di sana. */

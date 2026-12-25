@@ -7,6 +7,7 @@ namespace RuangLulus\Core\Knowledge;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
+use RuangLulus\Core\Exams\JobExams;
 use WP_Post;
 
 /** Materi SKB disusun per jabatan. Jabatan Guru berisi pengantar, pedagogik untuk semua guru, dan satu bagian untuk setiap mata pelajaran. */
@@ -61,6 +62,13 @@ final class JobLessons
         }
     }
 
+    public static function rootId(): int
+    {
+        $id = self::termId(self::ROOT);
+
+        return Catalog::find($id) === null ? 0 : $id;
+    }
+
     public static function includes(Category $category): bool
     {
         $root = self::termId(self::ROOT);
@@ -71,7 +79,7 @@ final class JobLessons
     /**
      * Isi halaman SKB, satu jabatan, atau satu bagiannya.
      *
-     * @return array{category: Category, job: Category, total: int, choices: list<array{category: Category, count: int}>, selectedId: int, lessons: list<WP_Post>, groups: list<array{title: string, lessons: list<WP_Post>}>, topics: list<Category>}|null Null bila di luar SKB atau SKB belum punya materi.
+     * @return array{category: Category, job: Category, total: int, choices: list<array{category: Category, count: int, packages: int}>, selectedId: int, lessons: list<WP_Post>, groups: list<array{title: string, lessons: list<WP_Post>}>, topics: list<Category>}|null Null bila di luar SKB atau SKB belum punya materi.
      */
     public static function page(Category $category): ?array
     {
@@ -120,7 +128,7 @@ final class JobLessons
             'job' => $job,
             'total' => $total,
             'choices' => array_map(
-                static fn (Category $item): array => ['category' => $item, 'count' => count(Lessons::under($item)['lessons'])],
+                static fn (Category $item): array => ['category' => $item, 'count' => count(Lessons::under($item)['lessons']), 'packages' => count(JobExams::of($item))],
                 Catalog::childrenOf($job->id),
             ),
             'selectedId' => $choice->id ?? $job->id,
