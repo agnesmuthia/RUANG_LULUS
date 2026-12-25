@@ -189,6 +189,18 @@ SourceRepository::save(['term_id' => $cpns->id, 'name' => 'Uji', 'url' => 'https
 $check('mengganti alamat membatalkan pemeriksaan', ! $isPublic());
 SourceRepository::delete($sourceId);
 
+$check('angka memakai titik walau bahasa WordPress Inggris', number_format_i18n(4400) === '4.400' && number_format_i18n(12.5, 1) === '12,5');
+WP_CLI::log('Pintu bawaan WordPress');
+$status = static fn (string $route): int => rest_do_request(new WP_REST_Request('GET', $route))->get_status();
+wp_set_current_user(0);
+$check('pengunjung tidak bisa membaca daftar pengguna dan media', $status('/wp/v2/users') === 401 && $status('/wp/v2/users/1') === 401 && $status('/wp/v2/media') === 401);
+$check('materi tetap bisa dibaca', $status('/wp/v2/rl_ilmu') === 200);
+wp_set_current_user($user->ID);
+$check('siswa juga tidak bisa', $status('/wp/v2/users') === 403 && $status('/wp/v2/media') === 403);
+wp_set_current_user((int) get_users(['role' => 'administrator', 'fields' => 'ID', 'number' => 1])[0]);
+$check('admin tetap bisa', $status('/wp/v2/users') === 200 && $status('/wp/v2/media') === 200);
+wp_set_current_user(0);
+
 Registration::delete($user->ID);
 Registration::delete($minor->ID);
 $left = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE attempt_id = %d', Table::AttemptAnswers->name(), $attemptId));

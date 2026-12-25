@@ -23,6 +23,7 @@ final class OverviewPage
     private const array ACTION_LABELS = [
         'guardian_approved' => 'Wali menyetujui akun',
         'guardian_rejected' => 'Wali menolak, akun dihapus',
+        'categories_opened' => 'Kategori yang soalnya terbit dibuka',
         'setup_applied' => 'Pengaturan dasar diterapkan',
         'source_saved' => 'Sumber resmi disimpan',
         'source_checked' => 'Sumber resmi diperiksa',
@@ -59,6 +60,9 @@ final class OverviewPage
             <?php if (($_GET['pesan'] ?? '') === 'diterapkan') : ?>
                 <div class="notice notice-success"><p>Pengaturan dasar sudah diterapkan.</p></div>
             <?php endif; ?>
+            <?php if (($_GET['pesan'] ?? '') === 'dibuka') : ?>
+                <div class="notice notice-success"><p>Kategori yang soalnya sudah terbit sekarang bertanda "Sudah dibuka".</p></div>
+            <?php endif; ?>
             <div class="rl-admin-grid">
                 <?php
                 Capability::ManageSettings->allowed() && self::checklist();
@@ -91,6 +95,13 @@ final class OverviewPage
                     </li>
                 <?php endforeach; ?>
             </ul>
+            <?php if (SetupChecklist::closedCategories() !== []) : ?>
+                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                    <input type="hidden" name="action" value="rl_open_categories">
+                    <?php wp_nonce_field('rl_open_categories'); ?>
+                    <button class="button button-primary">Buka semua kategori yang soalnya sudah terbit</button>
+                </form>
+            <?php endif; ?>
             <?php if ($pending !== []) : ?>
                 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                     <p>Pengaturan WordPress yang disarankan dan belum aktif:</p>

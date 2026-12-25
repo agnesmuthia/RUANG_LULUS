@@ -6,6 +6,7 @@ namespace RuangLulus\Core\Admin;
 
 use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Account\Registration;
+use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CategoryStatus;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Front\Pages;
@@ -55,6 +56,12 @@ final class SetupChecklist
                 'url' => admin_url('site-health.php'),
             ],
             [
+                'label' => 'Editor file di wp-admin ditutup',
+                'done' => defined('DISALLOW_FILE_EDIT') && DISALLOW_FILE_EDIT,
+                'help' => "Tambahkan define('DISALLOW_FILE_EDIT', true); ke wp-config.php di hosting, supaya kode tidak bisa diubah lewat wp-admin.",
+                'url' => admin_url('site-health.php'),
+            ],
+            [
                 'label' => 'Google boleh mengindeks situs',
                 'done' => (bool) get_option('blog_public'),
                 'help' => 'Aktifkan saat situs siap diluncurkan.',
@@ -73,9 +80,9 @@ final class SetupChecklist
     /**
      * Kategori yang soalnya sudah terbit tetapi statusnya belum "Sudah dibuka" tidak muncul di Google.
      *
-     * @return list<array{label: string, done: bool, help: string, url: string}>
+     * @return array<int, string> Nama kategori menurut ID-nya.
      */
-    private static function unopenedCategories(): array
+    public static function closedCategories(): array
     {
         $closed = [];
 
@@ -87,10 +94,18 @@ final class SetupChecklist
             }
         }
 
+        return $closed;
+    }
+
+    /** @return list<array{label: string, done: bool, help: string, url: string}> */
+    private static function unopenedCategories(): array
+    {
+        $closed = self::closedCategories();
+
         return $closed === [] ? [] : [[
             'label' => 'Kategori yang soalnya terbit sudah dibuka',
             'done' => false,
-            'help' => 'Ubah statusnya menjadi "Sudah dibuka" supaya halamannya masuk Google: ' . implode(', ', $closed) . '.',
+            'help' => 'Tandanya masih "Disiapkan" dan halamannya belum masuk Google: ' . implode(', ', $closed) . '.',
             'url' => admin_url('edit-tags.php?taxonomy=' . CategoryTaxonomy::NAME),
         ]];
     }
@@ -107,6 +122,20 @@ final class SetupChecklist
         }
 
         return $pending;
+    }
+
+    public static function openCategories(): void
+    {
+        Menu::authorize(Capability::ManageSettings, 'rl_open_categories');
+
+        foreach (array_keys(self::closedCategories()) as $id) {
+            update_term_meta($id, CategoryTaxonomy::META_STATUS, CategoryStatus::Open->value);
+        }
+
+        Catalog::forget();
+        AuditLog::record('categories_opened');
+        wp_safe_redirect(Menu::url(query: ['pesan' => 'dibuka']));
+        exit;
     }
 
     public static function apply(): void

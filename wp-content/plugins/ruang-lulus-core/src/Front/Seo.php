@@ -178,6 +178,7 @@ final class Seo
             $category !== null => self::categoryTitle($category),
             is_post_type_archive(EbookType::NAME) => 'E-book Persiapan Ujian CPNS, TKA, UTBK, dan LPDP',
             is_singular() => self::postTitle(get_queried_object()),
+            is_404() => 'Halaman tidak ditemukan',
             default => $parts['title'] ?? '',
         };
 

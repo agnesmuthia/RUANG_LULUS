@@ -120,7 +120,7 @@
   .is-terkunci .rl-paket-kartu .rl-paket-nama { display: none; }
   .rl .is-terkunci .rl-paket-kartu b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .rl .is-terkunci { position: relative; }
-  .rl-paket-isi { white-space: nowrap; }
+  .rl-paket-isi { font-size: 13px; }
   /* Angka pentingnya sudah tertulis, jadi soalnya lebih cepat terlihat. */
   .rl .rl-lead:has(+ .rl-fakta) { display: none; }
   .rl :is(.rl-contoh, .rl-panduan) :is(th, td) { padding: 8px 10px; font-size: 15px; }

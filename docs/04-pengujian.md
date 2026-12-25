@@ -71,3 +71,5 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-toko.mjs
 Belum diuji: pembayaran dengan rekening sungguhan, hosting asli, IndexNow dan AdSense sungguhan, pengiriman email sungguhan, dan plugin tambahan seperti Rank Math.
 
 `uji-asisten` (versi 0.14.0) menguji hak akses, batas biaya, jatah harian, dan data yang dikirim, memakai penyedia tiruan tanpa internet dan tanpa biaya. Untuk versi browsernya, salin `tests/penyedia-ai-tiruan.php` ke `wp-content/mu-plugins/` di situs uji.
+
+Versi 0.15.0: semua uji aturan inti juga lulus di MariaDB 10.11, dan situs hasil `bin/kemas-situs.sh` berjalan di sana.

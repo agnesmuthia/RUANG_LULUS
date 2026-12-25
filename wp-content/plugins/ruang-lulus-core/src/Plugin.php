@@ -52,6 +52,8 @@ use RuangLulus\Core\Rewards\Experience;
 use RuangLulus\Core\Sources\SourceSeeder;
 use RuangLulus\Core\Store\Download;
 use RuangLulus\Core\Store\EbookType;
+use RuangLulus\Core\Support\Hardening;
+use RuangLulus\Core\Support\Numbers;
 
 /** Titik masuk plugin: menyalakan setiap modul dan menyiapkan data awal. */
 final class Plugin
@@ -65,6 +67,8 @@ final class Plugin
         CategorySeo::register();
         CatalogApi::register();
         LoginGuard::register();
+        Hardening::register();
+        Numbers::register();
         AdminAccess::register();
         AccountForms::register();
         AccountCleanup::register();

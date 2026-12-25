@@ -33,6 +33,7 @@ final class Menu
         add_filter('option_page_capability_rl_settings', static fn (): string => Capability::ManageSettings->value);
 
         add_action('admin_post_rl_apply_setup', SetupChecklist::apply(...));
+        add_action('admin_post_rl_open_categories', SetupChecklist::openCategories(...));
         add_action('admin_post_rl_source', SourcesPage::handle(...));
         add_action('admin_post_rl_resend', MembersPage::resend(...));
         add_action('admin_post_rl_grant', MembersPage::grant(...));
