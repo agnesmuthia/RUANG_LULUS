@@ -62,10 +62,14 @@ final class MessagesPage
         $kind = MessageKind::tryFrom($message->kind) ?? MessageKind::Other;
         $exam = Catalog::find((int) $message->term_id)->name ?? '';
         $isDone = $message->done_at !== null;
+        $code = Capability::ManageQuestions->allowed() ? ContactForm::reportedCode($message->message) : '';
         ?>
         <tr>
             <td>
                 <?php echo nl2br(esc_html($message->message)); ?>
+                <?php if ($code !== '') : ?>
+                    <br><a href="<?php echo esc_url(Menu::url('rl-soal', ['s' => $code])); ?>">Buka soal ini</a>
+                <?php endif; ?>
                 <br><small>
                     <?php if ($message->reply_email !== '') : ?>
                         Balas ke <a href="<?php echo esc_url('mailto:' . $message->reply_email . '?subject=' . rawurlencode('Balasan dari Ruang Lulus: ' . $kind->label())); ?>"><?php echo esc_html($message->reply_email); ?></a>

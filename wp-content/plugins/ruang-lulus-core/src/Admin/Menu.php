@@ -43,6 +43,7 @@ final class Menu
         add_action('admin_post_rl_plans', PlansPage::save(...));
         add_action('admin_post_rl_message', MessagesPage::handle(...));
         add_action('admin_post_rl_exam_save', ExamsPage::save(...));
+        add_action('admin_post_rl_exam_publish', ExamsPage::publish(...));
     }
 
     public static function url(string $page = self::SLUG, array $query = []): string

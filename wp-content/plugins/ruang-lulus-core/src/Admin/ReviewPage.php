@@ -81,8 +81,8 @@ final class ReviewPage
         $reasons = array_values(array_unique(array_filter($reasons)));
         $total = count(QuestionRepository::ids(['status' => QuestionStatus::Published->value, 'packet' => $packet]));
         AuditLog::record('packet_published', 'question', 0, "{$packet}, {$total} soal terbit");
-        Notice::flash("Paket {$packet}: {$total} soal terbit. Langkah berikutnya: ubah status paketnya menjadi Terbit di menu Simulasi.", $reasons !== [], $reasons);
-        wp_safe_redirect(Menu::url('rl-tinjau'));
+        Notice::flash("Paket {$packet}: {$total} soal terbit." . ($reasons === [] ? ' Bila paketnya masih Draf, tekan Terbitkan di barisnya.' : ''), $reasons !== [], $reasons);
+        wp_safe_redirect(Menu::url($reasons === [] ? 'rl-simulasi' : 'rl-tinjau'));
         exit;
     }
 

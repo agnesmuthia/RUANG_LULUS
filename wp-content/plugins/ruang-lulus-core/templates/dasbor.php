@@ -19,13 +19,14 @@ defined('ABSPATH') || exit;
 [
     'user' => $user, 'tier' => $tier, 'targets' => $targets, 'goal' => $goal, 'today' => $today,
     'totals' => $totals, 'attempts' => $attempts, 'tryouts' => $tryouts, 'announcement' => $announcement,
-    'examScores' => $examScores, 'running' => $running, 'weakest' => $weakest,
+    'examScores' => $examScores, 'running' => $running, 'weakest' => $weakest, 'access' => $access, 'ended' => $ended,
 ] = $data;
 
 $progress = min(100, (int) round($today / $goal * 100));
 $open = array_filter($targets, static fn ($target): bool => $target->status === CategoryStatus::Open);
 $scores = array_reverse(array_filter($examScores, static fn (object $attempt): bool => $attempt->percent !== null));
 $trend = count($scores) > 1 ? (int) end($scores)->percent - (int) reset($scores)->percent : 0;
+$accessName = static fn (object $row): string => (int) $row->term_id === 0 ? 'semua ujian' : Catalog::find((int) $row->term_id)->name ?? 'satu ujian';
 ?>
 <div class="rl-dasbor">
     <header class="rl-dasbor-sapa">
@@ -199,11 +200,25 @@ $trend = count($scores) > 1 ? (int) end($scores)->percent - (int) reset($scores)
             <p>Lencana pertamamu terbuka setelah fitur pencapaian diluncurkan. Semua latihan yang kamu kerjakan sebelumnya tetap dihitung.</p>
         </section>
 
-        <?php if ($tier === Tier::Free) : ?>
-            <section class="rl-kotak rl-lebar-penuh rl-kotak-paket">
+        <section class="rl-kotak rl-lebar-penuh rl-kotak-paket" id="paketmu">
+            <?php if ($access !== []) : ?>
+                <h2>Paketmu</h2>
+                <ul class="rl-aktivitas">
+                    <?php foreach ($access as $row) : ?>
+                        <?php $days = (int) ceil((strtotime("{$row->ends_at} UTC") - time()) / DAY_IN_SECONDS); ?>
+                        <li>
+                            <strong><?php echo esc_html(Tier::from((int) $row->tier)->label() . ' untuk ' . $accessName($row)); ?></strong>
+                            <span><?php echo esc_html('Aktif sampai ' . Time::show($row->ends_at, 'j F Y') . ($days <= 7 ? ", tinggal {$days} hari" : '')); ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else : ?>
                 <h2>Kamu memakai paket gratis</h2>
-                <p>Paket Premium dan Pro sedang disiapkan. Kamu tidak perlu membayar apa pun saat ini.</p>
-            </section>
-        <?php endif; ?>
+                <?php if ($ended !== null) : ?>
+                    <p><?php echo esc_html(Tier::from((int) $ended->tier)->label() . ' untuk ' . $accessName($ended) . ' berakhir pada ' . Time::show($ended->ends_at, 'j F Y') . '. Riwayat dan nilaimu tetap tersimpan.'); ?></p>
+                <?php endif; ?>
+                <p>Pembelian Premium dan Pro belum dibuka. Kamu tidak perlu membayar apa pun saat ini.</p>
+            <?php endif; ?>
+        </section>
     </div>
 </div>

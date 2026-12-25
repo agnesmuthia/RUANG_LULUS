@@ -135,6 +135,7 @@ body { margin: 0; background: var(--rl-putih); }
 .rl-kotak-utama { background: var(--rl-ungu-muda); border-color: transparent; }
 .rl-kotak-paket { background: var(--rl-navy); border-color: transparent; color: #fff; }
 .rl .rl-kotak-paket p { color: #d5d4f5; }
+.rl .rl-kotak-paket .rl-aktivitas span { color: #d5d4f5; }
 .rl-tautan { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .rl-cincin { --tebal: 14px; position: relative; display: grid; place-items: center; width: 132px; aspect-ratio: 1; margin: 16px 0 4px; border-radius: 50%; background: conic-gradient(var(--rl-kuning) calc(var(--p) * 1%), #fff 0); }
 .rl-cincin::before { content: ""; position: absolute; inset: var(--tebal); border-radius: 50%; background: var(--rl-ungu-muda); }

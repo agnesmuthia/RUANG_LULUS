@@ -4,7 +4,7 @@ Belajar Terarah, Persiapan Lebih Terukur.
 
 Platform latihan ujian (CPNS, TKA, UTBK, beasiswa, dan lainnya) di atas WordPress self-hosted.
 
-Status: **Phase 2, CPNS**. Bank soal, latihan, simulasi, dan akses Premium sudah berfungsi. Pembayaran belum ada.
+Status: **Phase 2, CPNS, selesai di sisi kode**. Bank soal, simulasi, pembahasan, serta akses Gratis, Premium, dan Pro sudah berfungsi. Isi paketnya diterbitkan bertahap setelah ditinjau. Pembayaran dibuat di Phase 3.
 
 | Folder | Isi |
 |---|---|

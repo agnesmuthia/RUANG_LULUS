@@ -101,6 +101,20 @@ final class ExamRepository
     }
 
     /**
+     * Hanya paket dari tingkat terdekat berikutnya: akun gratis ditawari Premium, member Premium ditawari Pro.
+     *
+     * @param list<int> $sectionTerms
+     * @return list<object>
+     */
+    public static function nextLockedFor(int $termId, Tier $tier, array $sectionTerms): array
+    {
+        $locked = self::lockedFor($termId, $tier, $sectionTerms);
+        $next = min(array_map(intval(...), array_column($locked, 'min_tier')) ?: [0]);
+
+        return array_values(array_filter($locked, static fn (object $exam): bool => (int) $exam->min_tier === $next));
+    }
+
+    /**
      * Paket yang seluruh atau separuh isinya hanya untuk tingkat lebih tinggi. Soalnya tidak boleh muncul di latihan tingkat ini.
      *
      * @return list<string>
@@ -142,6 +156,13 @@ final class ExamRepository
         }
 
         return $id;
+    }
+
+    public static function setStatus(int $id, ExamStatus $status): void
+    {
+        global $wpdb;
+
+        $wpdb->update(Table::Exams->name(), ['status' => $status->value, 'updated_at' => Time::now()], ['id' => $id]);
     }
 
     /**

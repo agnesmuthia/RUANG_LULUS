@@ -6,6 +6,7 @@ namespace RuangLulus\Core\Exams;
 
 use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Catalog\CatalogApi;
+use RuangLulus\Core\Contact\ContactForm;
 use RuangLulus\Core\Questions\QuestionHtml;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Questions\ShortAnswer;
@@ -55,7 +56,7 @@ final class AttemptApi
      * Pembahasan satu soal. Hanya dipanggil setelah jawabannya terkunci.
      *
      * @param object $answer Baris jawaban siswa.
-     * @return array{skor: array<int, int>, terbaik: int, dijawab: int|null, benar: bool, berbobot: bool, isian: string, kunci: string, pembahasan: string, tautan: string, sumber: string}
+     * @return array{skor: array<int, int>, terbaik: int, dijawab: int|null, benar: bool, berbobot: bool, isian: string, kunci: string, pembahasan: string, tautan: string, sumber: string, lapor: string}
      */
     public static function feedback(object $question, object $answer): array
     {
@@ -75,6 +76,7 @@ final class AttemptApi
             'pembahasan' => QuestionHtml::display($question->explanation),
             'sumber' => $question->source_name,
             'tautan' => $question->source_url,
+            'lapor' => ContactForm::reportUrl($question->code),
         ];
     }
 

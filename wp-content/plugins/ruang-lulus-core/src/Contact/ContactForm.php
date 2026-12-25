@@ -7,6 +7,7 @@ namespace RuangLulus\Core\Contact;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Front\FormState;
 use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Support\RateLimiter;
 use RuangLulus\Core\Support\Settings;
 
@@ -15,6 +16,8 @@ final class ContactForm
 {
     public const int MIN_LENGTH = 10;
     public const int MAX_LENGTH = 1000;
+
+    private const string REPORT = '/^Soal ([A-Za-z0-9._-]{1,60}):/';
 
     /** Satu sekolah sering memakai satu alamat IP, jadi batasnya tidak terlalu ketat. */
     private const int PER_HOUR = 10;
@@ -30,6 +33,24 @@ final class ContactForm
     public static function recipient(): string
     {
         return Settings::get('request_email') ?: (string) get_option('admin_email');
+    }
+
+    /** Tautan "Laporkan soal ini". Kode soalnya sudah terisi, jadi siswa tinggal menulis bagian yang keliru. */
+    public static function reportUrl(string $code): string
+    {
+        return add_query_arg(['perihal' => MessageKind::Correction->value, 'soal' => rawurlencode($code)], Pages::url('kontak'));
+    }
+
+    /** Awal pesan untuk kode soal dari alamat halaman, atau teks kosong bila kodenya tidak dikenal. */
+    public static function reportOpening(string $code): string
+    {
+        return QuestionRepository::idByCode($code) > 0 ? "Soal {$code}: " : '';
+    }
+
+    /** Kode soal yang ditulis di awal laporan. */
+    public static function reportedCode(string $message): string
+    {
+        return preg_match(self::REPORT, $message, $match) === 1 ? $match[1] : '';
     }
 
     private static function handle(): void
@@ -52,12 +73,14 @@ final class ContactForm
         $kind = MessageKind::tryFrom(self::raw('kind'));
         $category = Catalog::find(absint(self::raw('exam')));
         $length = mb_strlen($message);
+        // Kode soal terisi otomatis, jadi tidak ikut dihitung sebagai penjelasan.
+        $written = mb_strlen(trim((string) preg_replace(self::REPORT, '', $message)));
         // Alamat halaman di situs ini boleh ditulis, misalnya untuk menunjukkan letak kesalahan.
         $outside = (string) preg_replace('~https?://(www\.)?' . preg_quote((string) wp_parse_url(home_url(), PHP_URL_HOST), '~') . '(?=[:/\s]|$)~i', '', $message);
         $errors = array_filter([
             'kind' => $kind === null ? 'Pilih salah satu perihal.' : '',
             'message' => match (true) {
-                $length < self::MIN_LENGTH => 'Tulis sedikit lebih jelas, minimal ' . self::MIN_LENGTH . ' huruf.',
+                $written < self::MIN_LENGTH => 'Tulis sedikit lebih jelas, minimal ' . self::MIN_LENGTH . ' huruf.',
                 $length > self::MAX_LENGTH => 'Paling panjang ' . self::MAX_LENGTH . " huruf. Sekarang {$length}.",
                 preg_match('~https?://|www\.~i', $outside) === 1 => 'Tulis tanpa tautan ke situs lain. Jelaskan dengan kata-katamu sendiri.',
                 default => '',

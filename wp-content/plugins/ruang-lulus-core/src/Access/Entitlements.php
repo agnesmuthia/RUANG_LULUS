@@ -50,6 +50,41 @@ final class Entitlements
         }
     }
 
+    /**
+     * Akses yang sedang berlaku, satu baris per kategori: tingkat tertinggi dengan masa aktif terpanjang.
+     *
+     * @return list<object>
+     */
+    public static function activeFor(int $userId): array
+    {
+        global $wpdb;
+
+        $rows = $wpdb->get_results($wpdb->prepare(
+            'SELECT * FROM %i WHERE user_id = %d AND revoked_at IS NULL AND starts_at <= %s AND ends_at > %s ORDER BY tier DESC, ends_at DESC',
+            Table::Entitlements->name(),
+            $userId,
+            Time::now(),
+            Time::now(),
+        ));
+
+        // array_column menyimpan baris terakhir untuk kunci yang sama, jadi urutannya dibalik dulu.
+        return array_reverse(array_values(array_column(array_reverse($rows), null, 'term_id')));
+    }
+
+    /** Akses terakhir yang habis masanya dalam 30 hari ini, untuk mengingatkan siswa. */
+    public static function lastEndedFor(int $userId): ?object
+    {
+        global $wpdb;
+
+        return $wpdb->get_row($wpdb->prepare(
+            'SELECT * FROM %i WHERE user_id = %d AND revoked_at IS NULL AND ends_at BETWEEN %s AND %s ORDER BY ends_at DESC LIMIT 1',
+            Table::Entitlements->name(),
+            $userId,
+            Time::now('-30 days'),
+            Time::now(),
+        ));
+    }
+
     /** @return list<object> */
     public static function forUser(int $userId): array
     {

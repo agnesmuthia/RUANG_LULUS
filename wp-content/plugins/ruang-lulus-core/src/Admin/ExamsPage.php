@@ -87,8 +87,29 @@ final class ExamsPage
         self::go(['tampil' => 'ubah', 'id' => $id]);
     }
 
+    /** Tombol "Terbitkan" di daftar, untuk draf yang semua soalnya sudah terbit. */
+    public static function publish(): void
+    {
+        $id = absint($_POST['id'] ?? 0);
+        Menu::authorize(Capability::VerifyContent, "rl_exam_publish_{$id}");
+
+        $exam = ExamRepository::find($id);
+        $shortages = $exam === null ? [] : ExamRepository::shortages($exam, [QuestionStatus::Published]);
+
+        if ($exam === null || $exam->sections === [] || $shortages !== []) {
+            Notice::flash('Simulasi belum bisa diterbitkan, karena soal terbitnya belum cukup.', true, $shortages);
+            self::go([]);
+        }
+
+        ExamRepository::setStatus($id, ExamStatus::Published);
+        AuditLog::record('exam_saved', 'exam', $id, ExamStatus::Published->value);
+        Notice::flash("{$exam->title} sudah terbit dan bisa dikerjakan siswa.");
+        self::go([]);
+    }
+
     private static function list(): void
     {
+        $packets = QuestionRepository::packets();
         $exams = ExamRepository::all();
         $canEdit = Capability::VerifyContent->allowed();
         ?>
@@ -113,7 +134,9 @@ final class ExamsPage
                         <td><?php echo esc_html((int) $exam->min_tier === Tier::Free->value ? ((int) $exam->free_questions > 0 ? "{$exam->free_questions} soal pertama gratis, sisanya member" : 'Semua siswa') : (Tier::from((int) $exam->min_tier) === Tier::Pro ? 'Hanya Pro' : 'Premium dan Pro')); ?></td>
                         <td><?php echo esc_html(ExamStatus::from($exam->status)->label()); ?></td>
                         <td>
-                            <?php if ($shortages === []) : ?>
+                            <?php if ($exam->packet !== '' && ! in_array($exam->packet, $packets, true)) : ?>
+                                Soalnya belum diimpor
+                            <?php elseif ($shortages === []) : ?>
                                 Cukup
                             <?php else : ?>
                                 <?php echo implode('<br>', array_map(esc_html(...), $shortages)); ?>
@@ -127,7 +150,15 @@ final class ExamsPage
                                 <?php if ($canEdit) : ?>
                                     <a class="button" href="<?php echo esc_url(Menu::url('rl-simulasi', ['tampil' => 'ubah', 'id' => $exam->id])); ?>">Ubah</a>
                                 <?php endif; ?>
+                                <?php if ($canEdit && $shortages === [] && $exam->status === ExamStatus::Draft->value) : ?>
+                                    <button class="button button-primary" form="rl-terbit-<?php echo esc_attr($exam->id); ?>">Terbitkan</button>
+                                <?php endif; ?>
                                 <button class="button"><?php echo $exam->status === ExamStatus::Published->value ? 'Kerjakan' : 'Coba draf'; ?></button>
+                            </form>
+                            <form id="rl-terbit-<?php echo esc_attr($exam->id); ?>" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                                <input type="hidden" name="action" value="rl_exam_publish">
+                                <input type="hidden" name="id" value="<?php echo esc_attr($exam->id); ?>">
+                                <?php wp_nonce_field("rl_exam_publish_{$exam->id}", '_wpnonce', false); ?>
                             </form>
                         </td>
                     </tr>

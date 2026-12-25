@@ -216,6 +216,22 @@ $check('paket Premium ditolak untuk akun gratis', $rejects(static fn () => Attem
 $check('paket Premium hanya berisi soalnya sendiri', array_column(array_column(AttemptRepository::items(AttemptService::startExam($user, $paidExam)), 'question'), 'code') === ['UJI-A-2']);
 $check('kekurangan dihitung per paket', count(ExamRepository::shortages((object) ['packet' => 'uji-premium', 'sections' => [(object) ['term_id' => $single, 'question_count' => 2]]], [QuestionStatus::Published])) === 1);
 $check('paket terkunci ditawarkan hanya kepada akun gratis', count(ExamRepository::lockedFor($parent, Tier::Free, [$single])) === 1 && ExamRepository::lockedFor($parent, Tier::Premium, [$single]) === []);
+$proExam = ExamRepository::save([...$exam, 'slug' => 'uji-pro', 'status' => 'published', 'packet' => 'uji-pro', 'min_tier' => Tier::Pro->value],
+    [['term_id' => $single, 'question_count' => 1, 'passing_score' => null]]);
+$offers = array_map(static fn (Tier $tier): array => array_column(ExamRepository::nextLockedFor($parent, $tier, [$single]), 'packet'), Tier::cases());
+$check('tawaran mengikuti tingkat berikutnya', $offers === [['uji-premium'], ['uji-pro'], []]);
+$check('paket Pro ditolak untuk Premium', $rejects(static fn () => AttemptService::startExam($user, $proExam)));
+$wpdb->update(Table::Exams->name(), ['status' => 'archived'], ['id' => $proExam]);
+Entitlements::grant($user, Tier::Premium, $parent, 60, 'uji');
+Entitlements::grant($user, Tier::Pro, 0, 5, 'uji');
+$access = Entitlements::activeFor($user);
+$check('masa aktif diringkas per ujian', array_map(static fn (object $row): array => [(int) $row->tier, (int) $row->term_id], $access) === [[2, 0], [1, $parent]]
+    && strtotime($access[1]->ends_at) - strtotime($access[1]->starts_at) === 60 * DAY_IN_SECONDS);
+Entitlements::revoke((int) $access[0]->id, $user);
+$wpdb->insert(Table::Entitlements->name(), ['user_id' => $other, 'tier' => 1, 'term_id' => $parent, 'origin' => 'uji',
+    'starts_at' => Time::now('-40 days'), 'ends_at' => Time::now('-10 days'), 'created_at' => Time::now('-40 days')]);
+$check('akses yang habis tidak aktif, tetapi diingatkan', Entitlements::activeFor($other) === [] && (int) Entitlements::lastEndedFor($other)->term_id === $parent
+    && Entitlements::lastEndedFor($user) === null);
 $check('soal Premium tidak dihitung di latihan gratis', array_sum(array_column(PracticeCatalog::groups($parent, $other), 'total')) === 16
     && array_sum(array_column(PracticeCatalog::groups($parent, $user), 'total')) === 17);
 AttemptService::finish($practice);

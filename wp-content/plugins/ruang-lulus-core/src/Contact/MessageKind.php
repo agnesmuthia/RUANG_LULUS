@@ -8,6 +8,7 @@ namespace RuangLulus\Core\Contact;
 enum MessageKind: string
 {
     case Question = 'soal';
+    case Correction = 'koreksi';
     case Complaint = 'keluhan';
     case Other = 'lainnya';
 
@@ -15,6 +16,7 @@ enum MessageKind: string
     {
         return match ($this) {
             self::Question => 'Permintaan contoh soal',
+            self::Correction => 'Laporan soal keliru',
             self::Complaint => 'Keluhan',
             self::Other => 'Pertanyaan atau saran',
         };
@@ -25,6 +27,7 @@ enum MessageKind: string
     {
         return match ($this) {
             self::Question => 'Minta contoh soal',
+            self::Correction => 'Melaporkan soal keliru',
             self::Complaint => 'Menyampaikan keluhan',
             self::Other => 'Bertanya atau memberi saran',
         };

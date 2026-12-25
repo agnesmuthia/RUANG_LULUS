@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Front;
 
 use RuangLulus\Core\Access\Capability;
+use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Account\AccountForms;
@@ -162,7 +163,7 @@ final class Shortcodes
             'items' => AttemptRepository::items((int) $attempt->id),
             'scores' => AttemptRepository::sectionScores((int) $attempt->id),
             // Latihan sudah menampilkan pembahasan sejak awal, jadi tidak dikunci lagi di sini.
-            'locked' => $attempt->exam_id === null || $attempt->is_preview ? [] : ExamRepository::lockedFor((int) $attempt->term_id, $tier, array_column($attempt->snapshot['sections'], 'term_id')),
+            'locked' => $attempt->exam_id === null || $attempt->is_preview ? [] : ExamRepository::nextLockedFor((int) $attempt->term_id, $tier, array_column($attempt->snapshot['sections'], 'term_id')),
             'isFull' => $attempt->exam_id === null || FreePlan::showsExplanations($tier),
         ]);
     }
@@ -188,6 +189,8 @@ final class Shortcodes
             'weakest' => StudentStats::weakestTopic($user->ID),
             'tryouts' => StudentStats::upcomingTryouts(),
             'announcement' => Settings::get('announcement'),
+            'access' => $access = Entitlements::activeFor($user->ID),
+            'ended' => $access === [] ? Entitlements::lastEndedFor($user->ID) : null,
         ]);
     }
 

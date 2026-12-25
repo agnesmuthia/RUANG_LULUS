@@ -26,6 +26,7 @@ endif;
 
 // Untuk siswa yang sudah masuk, emailnya diisikan. Alamat itu tetap bisa diganti atau dikosongkan.
 $account = FormState::hasErrors() ? '' : wp_get_current_user()->user_email;
+$message = FormState::hasErrors() ? FormState::old('message') : ContactForm::reportOpening(sanitize_text_field(wp_unslash($_GET['soal'] ?? '')));
 $privacy = get_privacy_policy_url();
 $error = FormState::error('message');
 $chosen = MessageKind::tryFrom(FormState::hasErrors() ? FormState::old('kind') : sanitize_key(wp_unslash($_GET['perihal'] ?? '')));
@@ -74,8 +75,8 @@ $chosen = MessageKind::tryFrom(FormState::hasErrors() ? FormState::old('kind') :
         <textarea name="message" id="rl-message" rows="6" required
             minlength="<?php echo esc_attr((string) ContactForm::MIN_LENGTH); ?>" maxlength="<?php echo esc_attr((string) ContactForm::MAX_LENGTH); ?>"
             aria-describedby="rl-message-petunjuk<?php echo $error !== '' ? ' rl-message-salah' : ''; ?>"
-            <?php echo $error !== '' ? 'aria-invalid="true"' : ''; ?>><?php echo esc_textarea(FormState::old('message')); ?></textarea>
-        <small id="rl-message-petunjuk">Untuk keluhan, sebutkan halamannya dan apa yang terjadi. Untuk contoh soal, jelaskan tipenya. Jangan menulis kata sandi, nomor HP, atau nama sekolah.</small>
+            <?php echo $error !== '' ? 'aria-invalid="true"' : ''; ?>><?php echo esc_textarea($message); ?></textarea>
+        <small id="rl-message-petunjuk">Untuk soal keliru, tulis bagian yang salah dan alasannya. Untuk keluhan, sebutkan halamannya dan apa yang terjadi. Untuk contoh soal, jelaskan tipenya. Jangan menulis kata sandi, nomor HP, atau nama sekolah.</small>
         <?php if ($error !== '') : ?>
             <p class="rl-salah" id="rl-message-salah"><?php echo esc_html($error); ?></p>
         <?php endif; ?>

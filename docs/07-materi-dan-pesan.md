@@ -49,7 +49,7 @@ Soal boleh berupa isian singkat (`tipe` berisi `isian`, jawabannya di `kunci_isi
 
 ## Pesan ke pengembang
 
-Pengunjung dan siswa memakai halaman **Hubungi kami** (`/kontak/`). Mereka memilih perihalnya: minta contoh soal, menyampaikan keluhan, atau bertanya dan memberi saran. Tautannya ada di kaki situs, menu HP, halaman Simulasi, dan dasbor siswa.
+Pengunjung dan siswa memakai halaman **Hubungi kami** (`/kontak/`). Mereka memilih perihalnya: minta contoh soal, melaporkan soal keliru, menyampaikan keluhan, atau bertanya dan memberi saran. Tautannya ada di kaki situs, menu HP, halaman Simulasi, dan dasbor siswa.
 
 Pesan disimpan di **RUANG LULUS > Pesan Masuk**, lalu dikirim ke email pengelola. Judul emailnya dimulai dengan perihal, misalnya "Keluhan: CPNS". Bila email gagal terkirim, pesannya tetap ada di daftar itu. Klik alamat email pengirim untuk membalas, lalu **Tandai selesai**.
 

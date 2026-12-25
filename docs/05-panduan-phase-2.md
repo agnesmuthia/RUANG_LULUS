@@ -47,7 +47,7 @@ Untuk menyusun menu sendiri, buat menu di **Appearance > Menus** dan pilih lokas
 4. **RUANG LULUS > Tinjau Soal**. Kerjakan soalnya, cocokkan kunci dan pembahasannya, buka sumbernya, lalu klik **Benar, verifikasi**. Bila ada yang keliru, klik **Ubah isi**.
    Bila satu paket sudah selesai ditinjau di luar situs, pakai kotak **Terbitkan satu paket sekaligus** di bawah halaman itu, lalu lanjut ke langkah 6.
 5. **RUANG LULUS > Bank Soal**, centang soal terverifikasi, pilih **Terbitkan yang terverifikasi**, klik **Apply**. Satu halaman berisi 25 soal.
-6. **RUANG LULUS > Simulasi > Ubah** pada Paket 1, ganti status menjadi **Terbit**, lalu simpan. Bila soal terbitnya belum 110, sistem menolak dan menyebutkan kekurangannya.
+6. **RUANG LULUS > Simulasi**, tekan **Terbitkan** di baris paketnya. Tombol itu baru muncul setelah semua soalnya terbit. Bila belum, kolom **Kesiapan soal terbit** menyebutkan kekurangannya.
 7. **RUANG LULUS > Kategori Ujian**, ubah CPNS, TWK, TIU, TKP, dan materinya menjadi **Sudah dibuka**.
 
 Soal terbit yang isinya diubah kembali ke antrean tinjauan. Selama ada soal yang belum terbit ulang, simulasi paket itu belum bisa dimulai. Riwayat dan sesi yang sudah berjalan tetap memakai soal dan kunci yang lama. Memindahkan soal ke paket lain tidak.
@@ -70,6 +70,23 @@ CSV UTF-8, atau ZIP berisi satu CSV dan gambarnya. Contoh kosong bisa diunduh di
 | Pembahasan simulasi | Lengkap | Lengkap |
 
 Angkanya diatur di **RUANG LULUS > Pengaturan**. Batas ini tidak berlaku untuk akun tim. Akses Premium diberikan admin lewat **RUANG LULUS > Siswa > Atur akses**. Pembelian oleh siswa baru ada di Phase 3.
+
+Siswa melihat paket dan tanggal berakhirnya di dasbor. Setelah masanya habis, paket member tertutup lagi, sedangkan riwayat dan nilainya tetap tersimpan.
+
+## Laporan soal keliru
+
+Di bawah setiap pembahasan ada tautan **Laporkan soal ini**. Kode soalnya sudah terisi, siswa tinggal menulis bagian yang keliru. Laporannya masuk ke **RUANG LULUS > Pesan Masuk** dengan tautan **Buka soal ini**.
+
+## Status Phase 2
+
+| Bagian | Status |
+|---|---|
+| Bank soal TWK, TIU, TKP, pembahasan, dan empat level | Selesai |
+| Simulasi CAT, penilaian, ambang nilai, riwayat | Selesai |
+| Akses Gratis, Premium, dan Pro | Selesai, diberikan admin sampai pembayaran dibuka di Phase 3 |
+| Isi Paket 1 | Siap, diterbitkan pengelola |
+| Isi Paket 2 sampai 6 | Sudah ditulis, menunggu tinjauan |
+| Isi Paket 7 sampai 30 | Belum ditulis lengkap |
 
 ## Supaya mudah ditemukan di Google
 

@@ -4,6 +4,7 @@
 
 declare(strict_types=1);
 
+use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Exams\AttemptApi;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
@@ -179,19 +180,23 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
 
         arsort($gaps);
         $weakest = array_key_first($gaps);
+        $isFreeOffer = (int) $locked[0]->min_tier === Tier::Premium->value;
+        $nextTier = $isFreeOffer ? 'Premium' : 'Pro';
         ?>
         <section class="rl-tawaran">
-            <h2><?php echo esc_html(count($locked) . ' paket lagi dengan soal yang berbeda'); ?></h2>
+            <h2><?php echo esc_html(count($locked) . " paket {$nextTier} dengan soal yang berbeda"); ?></h2>
             <p>
                 <?php echo esc_html($gaps[$weakest] > 0 ? "{$weakest} masih kurang {$number($gaps[$weakest])} dari ambang. " : 'Semua subtesmu sudah mencapai ambang. '); ?>
-                Paket Premium membantumu mengukur ulang dengan <?php echo esc_html($number(array_sum(array_column($locked, 'question_total')))); ?> soal yang belum ada di paket ini.
+                Paket <?php echo esc_html($nextTier); ?> membantumu mengukur ulang dengan <?php echo esc_html($number(array_sum(array_column($locked, 'question_total')))); ?> soal yang belum ada di paket ini.
             </p>
             <ul>
                 <li>Format, waktu, dan ambang nilainya sama dengan simulasi ini</li>
                 <li>Setiap soal punya pembahasan dan mencantumkan sumbernya</li>
-                <li>Bisa diulang tanpa batas mingguan, dan perkembangan nilaimu tampil di dasbor</li>
+                <?php if ($isFreeOffer) : ?>
+                    <li>Bisa diulang tanpa batas mingguan, dan perkembangan nilaimu tampil di dasbor</li>
+                <?php endif; ?>
             </ul>
-            <p><small>Pembelian Premium belum dibuka. Sementara itu, latihan gratis tetap bisa kamu pakai setiap hari. Kami tidak menjanjikan kelulusan, karena hasil akhirnya bergantung pada persiapanmu dan persaingan formasi.</small></p>
+            <p><small>Pembelian <?php echo esc_html($nextTier); ?> belum dibuka. <?php echo $isFreeOffer ? 'Sementara itu, latihan gratis tetap bisa kamu pakai setiap hari. ' : ''; ?>Kami tidak menjanjikan kelulusan, karena hasil akhirnya bergantung pada persiapanmu dan persaingan formasi.</small></p>
         </section>
     <?php endif; ?>
 
@@ -271,6 +276,7 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                             </p>
                         <?php endif; ?>
                     <?php endif; ?>
+                    <p class="rl-bahas-lapor"><a href="<?php echo esc_url($feedback['lapor']); ?>" target="_blank" rel="noopener">Laporkan soal ini</a></p>
                 </div>
             </details>
         <?php endforeach; ?>

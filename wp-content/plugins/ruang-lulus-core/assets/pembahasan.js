@@ -20,6 +20,10 @@ export const tampilkanPembahasan = (kotak, hasil) => {
     wadahBahas.append(sumber);
   }
 
+  const lapor = elemen('p', '', 'rl-bahas-lapor');
+  lapor.append(Object.assign(elemen('a', 'Laporkan soal ini'), { href: hasil.lapor, target: '_blank', rel: 'noopener' }));
+  wadahBahas.append(lapor);
+
   const isian = kotak.querySelector('.rl-ujian-isian input');
   if (isian) {
     isian.value = hasil.isian;
