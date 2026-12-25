@@ -124,7 +124,7 @@ return [
                     'Pemahaman Bacaan dan Menulis',
                     'Pengetahuan Kuantitatif',
                 ],
-                'Literasi Bahasa Indonesia',
+                'Literasi Ilmu Pengetahuan',
                 'Literasi Bahasa Inggris',
                 'Penalaran Matematika',
             ],

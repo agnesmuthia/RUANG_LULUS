@@ -36,6 +36,7 @@ final class ImportPage
                 <li>tipe diisi <code>pilihan</code> (boleh kosong), <code>kompleks</code> untuk jawaban benar lebih dari satu, <code>benar_salah</code> untuk pernyataan benar atau salah, atau <code>isian</code>.</li>
                 <li>Untuk <code>kompleks</code> dan <code>benar_salah</code>, isi skor yang sama pada semua pilihan yang benar dan 0 pada yang salah. Nilainya didapat bila semuanya tepat.</li>
                 <li>audio berisi nama file MP3, M4A, atau OGG di dalam ZIP, paling besar 10 MB. Beberapa soal boleh memakai rekaman yang sama.</li>
+                <li>ZIP boleh memuat <code>simulasi.csv</code> berisi susunan paketnya. Simulasinya langsung dibuat sebagai draf.</li>
                 <li>Bila ada satu baris yang salah, tidak ada soal yang masuk. Perbaiki lalu impor ulang.</li>
             </ul>
         </div>
@@ -61,7 +62,7 @@ final class ImportPage
 
             $result['errors'] !== []
                 ? Notice::flash('Belum ada soal yang masuk. Perbaiki bagian berikut lalu impor ulang.', true, $result['errors'])
-                : Notice::flash("Impor selesai: {$result['created']} soal baru, {$result['updated']} diperbarui, {$result['skipped']} dilewati.");
+                : Notice::flash("Impor selesai: {$result['created']} soal baru, {$result['updated']} diperbarui, {$result['skipped']} dilewati." . ($result['exams'] > 0 ? " {$result['exams']} draf simulasi disiapkan." : ''));
         }
 
         wp_safe_redirect(Menu::url('rl-impor'));

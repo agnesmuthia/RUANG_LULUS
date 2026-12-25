@@ -14,9 +14,10 @@ final class ZipReader
 
     /**
      * @param list<string> $extensions File dengan akhiran lain diabaikan.
-     * @return array{string, array<string, string>} Isi satu-satunya CSV, lalu nama file => isi untuk file lainnya.
+     * @param string $extraCsv Nama satu CSV tambahan yang boleh ikut. Isinya masuk ke daftar file.
+     * @return array{string, array<string, string>} Isi CSV utama, lalu nama file => isi untuk file lainnya.
      */
-    public static function csvWithFiles(string $file, array $extensions): array
+    public static function csvWithFiles(string $file, array $extensions, string $extraCsv = ''): array
     {
         require_once ABSPATH . 'wp-admin/includes/class-pclzip.php';
 
@@ -50,7 +51,9 @@ final class ZipReader
 
         foreach (is_array($contents) ? $contents : [] as $entry) {
             $name = basename($entry['filename']);
-            str_ends_with(strtolower($name), '.csv') ? $csv[] = $entry['content'] : $files[$name] = $entry['content'];
+            $isExtra = $extraCsv !== '' && strtolower($name) === $extraCsv;
+            $name = $isExtra ? $extraCsv : $name;
+            str_ends_with(strtolower($name), '.csv') && ! $isExtra ? $csv[] = $entry['content'] : $files[$name] = $entry['content'];
         }
 
         if (count($csv) !== 1) {

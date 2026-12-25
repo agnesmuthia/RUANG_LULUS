@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace RuangLulus\Core\Catalog;
 
+use RuangLulus\Core\Questions\QuestionRepository;
+
 /** Mengisi kategori awal. Kategori yang sudah pernah dibuat tidak ditimpa dan tidak dibuat ulang setelah dihapus admin. */
 final class CatalogSeeder
 {
@@ -27,6 +29,11 @@ final class CatalogSeeder
         'asn/cpns/twk' => 'Latihan soal Tes Wawasan Kebangsaan: Pancasila, UUD 1945, NKRI, nasionalisme, integritas, bela negara, dan Bahasa Indonesia, dengan sumber di setiap pembahasan.',
         'asn/cpns/tiu' => 'Latihan soal Tes Intelegensia Umum: verbal, numerik, figural, dan penalaran logis, dengan langkah pengerjaan yang bisa kamu ikuti satu per satu.',
         'asn/cpns/tkp' => 'Latihan soal Tes Karakteristik Pribadi tentang situasi kerja dan pelayanan publik. Setiap pilihan punya skor, dan pembahasannya menjelaskan alasannya.',
+    ];
+
+    /** Subtes yang diganti penyelenggara: kunci lama => nama baru. UTBK 2027 mengganti Literasi Bahasa Indonesia. */
+    private const array RENAMED = [
+        'kampus/utbk-snbt/literasi-bahasa-indonesia' => 'Literasi Ilmu Pengetahuan',
     ];
 
     /** Isinya selalu diberi akhiran nama induk dan tidak dihitung, supaya alamat kategori lama tidak ikut berubah. */
@@ -53,6 +60,8 @@ final class CatalogSeeder
             $seeder->countSlugs($room['children']);
         }
 
+        $seeder->rename();
+
         foreach ($rooms as $slug => $room) {
             $id = $seeder->create($slug, 0, $slug, $room['name'], ++$order, $room['description']);
             $seeder->createChildren($room['children'], $slug, $id);
@@ -61,6 +70,24 @@ final class CatalogSeeder
         $seeder->describe();
         update_option(self::OPTION, $seeder->seeded, false);
         Catalog::forget();
+    }
+
+    /** Kategori yang sudah berisi soal atau namanya sudah diubah admin tidak disentuh, dan yang baru dibuat di sebelahnya. */
+    private function rename(): void
+    {
+        foreach (self::RENAMED as $key => $name) {
+            $term = get_term($this->seeded[$key] ?? 0, CategoryTaxonomy::NAME);
+
+            if (! $term instanceof \WP_Term || $term->count > 0 || sanitize_title($term->name) !== basename($key) || QuestionRepository::ids(['term_id' => $term->term_id]) !== []) {
+                continue;
+            }
+
+            $newKey = dirname($key) . '/' . sanitize_title($name);
+            wp_update_term($term->term_id, CategoryTaxonomy::NAME, ['name' => $name, 'slug' => sanitize_title($name)]);
+            update_term_meta($term->term_id, CategoryTaxonomy::META_KEY, $newKey);
+            $this->seeded[$newKey] = $term->term_id;
+            unset($this->seeded[$key]);
+        }
     }
 
     /** Hanya mengisi keterangan yang masih kosong. Tulisan admin tidak pernah diganti. */

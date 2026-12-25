@@ -21,6 +21,10 @@ Yang tertimpa hanya perubahan yang dibuat langsung di file tema atau plugin, mis
 | Simulasi SKD CPNS Paket 1 | Semua siswa | `cpns-01` |
 | Simulasi SKD CPNS Paket 2 sampai 30 | Premium dan Pro | `cpns-02` sampai `cpns-30` |
 | Simulasi SKD CPNS Paket 31 sampai 55 | Pro | `cpns-31` sampai `cpns-55` |
+| PPPK Umum Paket 1; 2 sampai 8; 9 sampai 14 | Semua; Premium; Pro | `pppk-01` sampai `pppk-14` |
+| PPPK Guru Paket 1 sampai 4; 5 sampai 8 | Premium; Pro | `pppk-guru-01` sampai `pppk-guru-08` |
+| PPPK Pengadministrasi Perkantoran Paket 1 sampai 3; 4 sampai 7 | Premium; Pro | `pppk-adm-01` sampai `pppk-adm-07` |
+| PPPK Penata Layanan Operasional Paket 1 sampai 3; 4 sampai 6 | Premium; Pro | `pppk-plo-01` sampai `pppk-plo-06` |
 
 Semuanya dibuat sebagai draf. Pengunjung melihat paket member yang masih draf sebagai **Segera hadir**. Setiap simulasi hanya memakai soal yang bertanda paketnya, dan soal paket member tidak muncul di latihan gratis. Tingkat setiap paket bisa diubah di **RUANG LULUS > Simulasi > Ubah**.
 

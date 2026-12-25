@@ -276,6 +276,9 @@ $check('nomor paket diringkas dengan benar', ExamRepository::packageRange($title
 $packages = $wpdb->get_results($wpdb->prepare("SELECT packet, min_tier FROM %i WHERE packet LIKE 'cpns-__' ORDER BY packet", Table::Exams->name()), OBJECT_K);
 $check('55 paket CPNS: 1 gratis, Premium sampai 30, Pro sampai 55', array_count_values(array_column($packages, 'min_tier')) === ['0' => 1, '1' => 29, '2' => 25]
     && $packages['cpns-30']->min_tier === '1' && $packages['cpns-31']->min_tier === '2');
+$contract = array_filter(ExamRepository::all(), static fn (object $exam): bool => str_starts_with($exam->packet, 'pppk-'));
+$check('35 paket PPPK: 1 gratis, Premium sampai 18, Pro sampai 35', array_count_values(array_column($contract, 'min_tier')) == [0 => 1, 1 => 17, 2 => 17]);
+$check('tidak ada nama paket PPPK yang kembar', count(array_unique(array_column($contract, 'title'))) === 35 && in_array('Simulasi PPPK Umum Paket 1', array_column($contract, 'title'), true));
 $check('40 menit untuk 45 dari 110 soal', QuickTry::minutes((object) ['duration_minutes' => 100, 'sections' => [(object) ['question_count' => 110]]], 45) === 40);
 wp_set_current_user(0);
 $check('paket member tidak pernah menjadi simulasi singkat', QuickTry::examFor($parent) === null);

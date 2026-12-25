@@ -25,24 +25,24 @@ use RuangLulus\Core\Support\Settings;
 defined('ABSPATH') || exit;
 
 $packets = array_column(ExamRepository::open(), null, 'packet');
-/** @return list<array{string, bool}> Jumlah paket CPNS, yang sudah terbuka, dan yang masih ditulis. */
-$civil = static function (Tier $tier): array {
-    ['total' => $total, 'ready' => $ready, 'coming' => $coming] = ExamRepository::civilPackets($tier);
+/** @return list<array{string, bool}> Jumlah paket setiap ujian, dan yang sudah terbuka. */
+$amounts = static function (Tier $tier): array {
+    $lines = [];
 
-    return match (true) {
-        $total === 0 => [],
-        $ready === '' => [["{$total} paket CPNS", false]],
-        $coming === '' => [["{$total} paket CPNS: {$ready}", true]],
-        default => [["{$total} paket CPNS, sekarang terbuka {$ready}", true], [$coming, false]],
-    };
+    foreach (ExamRepository::packetsByExam($tier) as $name => ['total' => $total, 'opened' => $opened, 'ready' => $ready, 'coming' => $coming]) {
+        // Paket OSN dijelaskan di baris sendiri karena separuhnya gratis.
+        $lines = str_starts_with($name, 'OSN') ? $lines : [...$lines, ...match (true) {
+            $tier === Tier::Free && $total === 1 && $opened === 1 => [["1 paket {$name} lengkap", true]],
+            $opened === 0 => [["{$total} paket {$name}", false]],
+            $opened === $total => [["{$total} paket {$name}" . ($ready === '' ? '' : ": {$ready}"), true]],
+            $ready === '' => [["{$total} paket {$name}, sekarang terbuka {$opened}", true]],
+            default => [["{$total} paket {$name}, sekarang terbuka {$ready}", true], ["{$name} {$coming}", false]],
+        }];
+    }
+
+    return $lines;
 };
 $hasOlympiad = array_any($packets, static fn (object $exam): bool => (int) $exam->free_questions > 0);
-/** @return list<array{string, bool}> Paket PPPK disebut setelah ada yang terbit. */
-$contract = static function (Tier $tier) use ($packets): array {
-    $count = count(array_filter($packets, static fn (object $exam): bool => str_starts_with($exam->packet, 'pppk-') && (int) $exam->min_tier <= $tier->value));
-
-    return $count === 0 ? [] : [["{$count} paket PPPK", true]];
-};
 // Tryout Pro disebut tersedia hanya bila jadwalnya memang ada.
 $hasProTryout = array_any($packets, static fn (object $exam): bool => (int) $exam->min_tier === Tier::Pro->value && $exam->starts_at !== null);
 $hasLessons = Lessons::exist();
@@ -58,8 +58,7 @@ $showsExplanations = (bool) Settings::get('free_full_explanations');
 // Tiap baris: manfaat, dan apakah sudah bisa dipakai sekarang.
 $plans = [
     [Tier::Free, 'Gratis', 'Untuk mencoba dan mengukur kemampuan awal.', [
-        ['1 paket CPNS lengkap', isset($packets['cpns-01'])],
-        ...$contract(Tier::Free),
+        ...$amounts(Tier::Free),
         ['Separuh pertama paket OSN', $hasOlympiad],
         [$lessonsOpen ? ($memberFields === [] ? 'Semua materi, terbuka penuh' : 'Semua materi terbuka penuh, kecuali SKB CPNS') : 'Bagian awal setiap materi', $hasLessons],
         ['Latihan ' . Settings::get('free_daily_questions') . ' soal per hari', true],
@@ -68,8 +67,7 @@ $plans = [
         [$showsExplanations ? 'Kunci dan pembahasan' : 'Kunci dan skor', true],
     ]],
     [Tier::Premium, 'Premium', 'Untuk fokus pada satu ujian yang kamu pilih.', [
-        ...$civil(Tier::Premium),
-        ...$contract(Tier::Premium),
+        ...$amounts(Tier::Premium),
         ['Paket OSN utuh sampai soal terakhir', $hasOlympiad],
         ...($lessonsOpen ? [] : [['Semua materi ujian itu sampai selesai', $hasLessons]]),
         ...($memberFields === [] ? [] : [['Materi SKB guru bila memilih CPNS: ' . JobLessons::teacherSummary(), $hasMemberLessons]]),
@@ -84,7 +82,7 @@ $plans = [
     ]],
     [Tier::Pro, 'Pro', 'Untuk kamu yang menyiapkan lebih dari satu ujian.', [
         ['Semua manfaat Premium', true],
-        ...$civil(Tier::Pro),
+        ...$amounts(Tier::Pro),
         ...$ebookBenefit(Tier::Pro),
         ['Berlaku untuk semua ujian, dari CPNS sampai OSN', true],
         ['Jalur belajar pribadi dari tes awal sampai evaluasi', true],

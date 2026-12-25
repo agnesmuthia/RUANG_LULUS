@@ -31,6 +31,28 @@ Isi kolom `audio` dengan nama file, lalu masukkan filenya ke ZIP bersama CSV. MP
 
 Pakai hanya rekaman buatan sendiri atau yang izinnya jelas.
 
+## Susunan paket di dalam ZIP
+
+Sejak versi 0.16.0, ZIP soal boleh memuat **`simulasi.csv`**. Isinya susunan paket, jadi jumlah paket Premium dan Pro bisa berbeda untuk tiap ujian tanpa mengubah kode. Simulasinya dibuat sebagai draf saat soal diimpor.
+
+| Kolom | Isi | Wajib |
+|---|---|---|
+| `paket` | Penanda yang sama dengan kolom `paket` pada soal, misalnya `tka-smp-mat-01` | Ya |
+| `judul` | Diawali `Simulasi`, lalu jenis dan nomor: `Simulasi TKA SMP Matematika Paket 1` | Ya |
+| `kategori` | Alamat ujian, misalnya `sekolah/tka-smp` | Ya |
+| `tingkat` | `gratis`, `premium`, atau `pro` | Ya |
+| `menit` | 1 sampai 600 | Ya |
+| `bagian` | Alamat dan jumlah soal, dipisah `\|`: `asn/cpns/twk=30@65 \| asn/cpns/tiu=35@80`. Angka setelah `@` adalah ambang nilai dan boleh tidak ditulis | Ya |
+| `tahun_acuan`, `keterangan` | Tahun aturan dan penjelasan untuk member | Tidak |
+| `acak_soal` | `tidak` bila urutannya harus tetap, misalnya beberapa soal memakai satu bacaan | Tidak |
+| `soal_gratis` | Jumlah soal awal yang gratis, hanya untuk tingkat gratis | Tidak |
+| `pengurang` | Pengurang nilai untuk jawaban salah, 0 sampai 5 | Tidak |
+
+- Paket yang soalnya belum ditulis boleh ikut didaftarkan. Di situs tertulis "Segera hadir" setelah ada paket lain di ujian itu yang terbit.
+- Paket dengan nama sama sebelum kata "Paket" dianggap satu jenis dan tampil di bawah satu judul.
+- Simulasi yang sudah ada dilewati. Dengan centang **Perbarui**, draf diganti. Simulasi terbit tidak pernah diubah oleh impor.
+- Satu baris yang salah menolak seluruh file, termasuk soalnya.
+
 ## Pengujian
 
     wp eval-file tests/uji-bentuk.php

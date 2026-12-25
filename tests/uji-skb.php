@@ -101,7 +101,7 @@ $check('menu CPNS menghitung paket SKB yang terbuka sesuai langganan', ! str_con
     && str_contains($notes($premium)['SKB'], 'terbuka') && str_contains($notes($pro)['SKB'], 'terbuka') && ! str_contains($notes($other)['SKB'], 'terbuka'));
 $check('tidak tercampur paket SKD di halaman CPNS dan Simulasi', ! str_contains(Shortcodes::exams($civil), 'Uji SKB Guru') && ! str_contains(Shortcodes::exams(), 'Uji SKB Guru'));
 $check('halaman Simulasi menautkan mata pelajarannya', str_contains(Shortcodes::exams(), Catalog::find($physics)->url . '#paket'));
-$check('jumlah paket SKD tidak berubah', ExamRepository::civilPackets(Tier::Pro)['total'] === 55 && ExamRepository::civilPackets(Tier::Premium)['total'] === 30);
+$check('jumlah paket SKD tidak berubah', ExamRepository::packetsByExam(Tier::Pro)['CPNS']['total'] === 55 && ExamRepository::packetsByExam(Tier::Premium)['CPNS']['total'] === 30);
 $check('akun gratis dan Premium ujian lain ditolak server', $fails(static fn () => AttemptService::startExam($free, $examId)) && $fails(static fn () => AttemptService::startExam($other, $examId)));
 
 $attempt = AttemptRepository::findOwned(AttemptService::startExam($premium, $examId), $premium);

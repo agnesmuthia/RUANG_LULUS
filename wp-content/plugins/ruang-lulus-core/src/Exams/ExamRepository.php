@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RuangLulus\Core\Exams;
 
 use RuangLulus\Core\Access\Tier;
+use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Questions\QuestionStatus;
@@ -79,22 +80,55 @@ final class ExamRepository
         };
     }
 
-    /**
-     * Paket CPNS yang terbuka untuk satu tingkat, termasuk paket dari tingkat di bawahnya.
-     *
-     * @return array{total: int, ready: string, coming: string} Contoh: 30, "Paket 1 sampai 10", "Paket 11 sampai 30".
-     */
-    public static function civilPackets(Tier $tier): array
+    /** Jenis paket di dalam satu ujian. Contoh: "Simulasi PPPK Guru Paket 2" menjadi "PPPK Guru". */
+    public static function series(object $exam): string
     {
-        $exams = array_filter(self::open(withDrafts: true), static fn (object $exam): bool
-            => str_starts_with($exam->packet, 'cpns-') && (int) $exam->min_tier <= $tier->value);
-        $isReady = static fn (object $exam): bool => $exam->status === ExamStatus::Published->value;
+        return (string) preg_replace(['/^Simulasi\s+/u', '/\s*Paket \d+$/u'], '', $exam->title);
+    }
 
-        return [
-            'total' => count($exams),
-            'ready' => self::packageRange(array_filter($exams, $isReady)),
-            'coming' => self::packageRange(array_filter($exams, static fn (object $exam): bool => ! $isReady($exam))),
-        ];
+    /**
+     * Paket yang didapat satu tingkat pada setiap ujian, termasuk paket dari tingkat di bawahnya. Paket SKB tidak dihitung.
+     * CPNS selalu pertama. Ujian lain baru disebut setelah ada paketnya yang terbit.
+     *
+     * @return array<string, array{total: int, opened: int, ready: string, coming: string}> Contoh kunci: "CPNS".
+     */
+    public static function packetsByExam(Tier $tier): array
+    {
+        $groups = [];
+        $jobs = JobExams::termIds();
+
+        foreach (self::open(withDrafts: true) as $exam) {
+            $category = Catalog::examOf((int) $exam->term_id);
+
+            if ($category !== null && $exam->packet !== '' && (int) $exam->min_tier <= $tier->value && ! in_array((int) $exam->term_id, $jobs, true)) {
+                $groups[$category->name][] = $exam;
+            }
+        }
+
+        $isReady = static fn (object $exam): bool => $exam->status === ExamStatus::Published->value;
+        $summaries = array_map(static function (array $exams) use ($isReady): array {
+            $ready = array_filter($exams, $isReady);
+            // Nomor paket hanya jelas bila ujiannya punya satu jenis paket.
+            $isSingle = count(array_unique(array_map(self::series(...), $exams))) === 1;
+
+            return [
+                'total' => count($exams),
+                'opened' => count($ready),
+                'ready' => $isSingle ? self::packageRange($ready) : '',
+                'coming' => $isSingle ? self::packageRange(array_filter($exams, static fn (object $exam): bool => ! $isReady($exam))) : '',
+            ];
+        }, $groups);
+        $summaries = array_filter($summaries, static fn (array $summary, string $name): bool => $name === 'CPNS' || $summary['opened'] > 0, ARRAY_FILTER_USE_BOTH);
+
+        return array_intersect_key(['CPNS' => []], $summaries) === [] ? $summaries : ['CPNS' => $summaries['CPNS']] + $summaries;
+    }
+
+    /** Hanya bila judulnya belum diubah pengelola. */
+    public static function rename(string $packet, string $from, string $to): void
+    {
+        global $wpdb;
+
+        $wpdb->update(Table::Exams->name(), ['title' => $to, 'updated_at' => Time::now()], ['packet' => $packet, 'title' => $from]);
     }
 
     /** @param list<string> $packets Hanya paket yang tingkatnya masih $from yang diubah. */

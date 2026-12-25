@@ -44,6 +44,17 @@ $count = static fn (Tier $tier): int => count(array_filter($exams, static fn (ob
 // Halaman Simulasi memuat beberapa ujian sekaligus, jadi jumlah dan nomor paketnya disebut bersama nama ujiannya.
 $examOf = static fn (object $exam): string => Catalog::examOf((int) $exam->term_id)->name ?? '';
 $isMixed = $termId === 0 || count(array_unique(array_map($examOf, $exams))) > 1;
+/** @return array<string, list<object>> Paket per jenis, misalnya PPPK Umum dan PPPK Guru. Tanpa nama bila jenisnya hanya satu. */
+$isVaried = count(array_unique(array_map(ExamRepository::series(...), $exams))) > 1;
+$bySeries = static function (array $items) use ($isVaried): array {
+    $grouped = [];
+
+    foreach ($items as $exam) {
+        $grouped[$isVaried ? ExamRepository::series($exam) : ''][] = $exam;
+    }
+
+    return $grouped;
+};
 /** @return array<string, list<object>> Paket per nama ujian, atau satu kelompok tanpa nama bila ujiannya hanya satu. */
 $byExam = static function (array $items) use ($examOf, $isMixed): array {
     $grouped = [];
@@ -153,17 +164,22 @@ $groups = array_filter([
                     <p class="rl-paket-tutup">Pembelian belum dibuka. Sambil menunggu, kerjakan paket gratisnya dulu.</p>
                 <?php endif; ?>
             <?php endif; ?>
-            <?php if ($packages !== []) : ?>
+            <?php foreach ($bySeries($packages) as $name => $items) : ?>
+                <?php if ($name !== '') : ?>
+                    <h3 class="rl-paket-jenis"><?php echo esc_html($name); ?></h3>
+                <?php endif; ?>
                 <ul>
-                    <?php foreach ($packages as $exam) : ?>
+                    <?php foreach ($items as $exam) : ?>
                         <?php echo View::render('paket', compact('exam', 'userId', 'loginUrl') + ['isRunning' => isset($runningIds[$exam->id])]); ?>
                     <?php endforeach; ?>
                 </ul>
-            <?php endif; ?>
+            <?php endforeach; ?>
             <?php foreach ($byExam($coming) as $name => $items) : ?>
+                <?php $kinds = $bySeries($items); ?>
+                <?php $ranges = array_map(static fn (string $kind, array $list): string => trim("{$kind} " . (ExamRepository::packageRange($list) ?: count($list) . ' paket')), array_keys($kinds), $kinds); ?>
                 <div class="rl-paket-nanti">
-                    <h3><?php echo esc_html(trim("{$name} " . (ExamRepository::packageRange($items) ?: count($items) . ' paket')) . ' segera hadir'); ?></h3>
-                    <p>Soalnya sedang ditulis dan diperiksa, lalu dibuka satu per satu.</p>
+                    <h3><?php echo esc_html((count($kinds) === 1 ? $ranges[0] : trim(count($items) . " paket {$name}")) . ' segera hadir'); ?></h3>
+                    <p><?php echo esc_html((count($kinds) === 1 ? '' : implode('; ', $ranges) . '. ') . 'Soalnya sedang ditulis dan diperiksa, lalu dibuka satu per satu.'); ?></p>
                 </div>
             <?php endforeach; ?>
         </section>

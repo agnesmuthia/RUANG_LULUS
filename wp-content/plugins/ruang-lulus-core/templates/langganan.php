@@ -60,10 +60,11 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
                 <section>
                     <h2>Paket <?php echo esc_html($tier->label()); ?></h2>
                     <p><?php echo $tier->coversAllExams() ? 'Berlaku untuk semua ujian di Ruang Lulus.' : 'Berlaku untuk satu ujian yang kamu pilih.'; ?></p>
-                    <?php ['total' => $total, 'ready' => $open, 'coming' => $coming] = ExamRepository::civilPackets($tier); ?>
-                    <?php if ($open !== '') : ?>
-                        <p><?php echo esc_html("Untuk CPNS: {$total} paket. Sekarang terbuka {$open}" . ($coming === '' ? '.' : ". {$coming} masih ditulis dan dibuka bertahap.")); ?></p>
-                    <?php endif; ?>
+                    <?php foreach (array_filter(ExamRepository::packetsByExam($tier), static fn (array $summary): bool => $summary['opened'] > 0) as $name => $summary) : ?>
+                        <p><?php echo esc_html("Untuk {$name}: {$summary['total']} paket. " . ($summary['opened'] === $summary['total']
+                            ? 'Semuanya sudah terbuka.'
+                            : 'Sekarang terbuka ' . ($summary['ready'] ?: "{$summary['opened']} paket") . ', sisanya masih ditulis dan dibuka bertahap.')); ?></p>
+                    <?php endforeach; ?>
                     <?php if (! $tier->coversAllExams()) : ?>
                         <div class="rl-isian">
                             <label for="rl-ujian">Ujian</label>

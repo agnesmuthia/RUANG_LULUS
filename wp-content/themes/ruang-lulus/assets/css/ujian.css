@@ -24,6 +24,8 @@
 .rl .rl-pilih p { margin-top: 10px; font-size: 17px; }
 .rl .rl-paket header p { margin-top: 12px; font-size: 17px; font-weight: 600; }
 .rl .rl-paket > ul { display: grid; gap: 12px; margin-top: 24px; }
+.rl .rl-paket-jenis { margin-top: 32px; font-size: 24px; }
+.rl .rl-paket-jenis + ul { margin-top: 12px; }
 .rl-paket li, .rl-paket form { display: grid; min-width: 0; }
 .rl-paket-kartu { display: grid; align-content: start; gap: 4px; width: 100%; padding: 22px; border: 0; border-radius: var(--rl-r-kartu); background: #fff; color: var(--rl-navy); font: 500 15px/1.5 var(--rl-isi); text-align: left; text-decoration: none; }
 :is(button, a).rl-paket-kartu { cursor: pointer; transition: transform .2s, box-shadow .2s; }

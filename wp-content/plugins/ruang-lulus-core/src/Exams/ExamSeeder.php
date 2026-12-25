@@ -28,6 +28,7 @@ final class ExamSeeder
             4 => self::extendTo55(...),
             5 => self::teachers(...),
             6 => self::contractService(...),
+            7 => self::extendContractTo35(...),
         ];
 
         foreach ($steps as $number => $create) {
@@ -162,6 +163,60 @@ final class ExamSeeder
                 'min_tier' => $tier->value,
                 'status' => ExamStatus::Draft->value,
             ], $sections);
+        }
+
+        return true;
+    }
+
+    /**
+     * PPPK dibagi menurut jabatan: 18 paket sampai Premium dan 35 paket sampai Pro.
+     *
+     * @param array<string, int> $terms
+     */
+    private static function extendContractTo35(array $terms): bool
+    {
+        $root = 'asn/pppk';
+        $keys = ["{$root}/kompetensi-teknis", "{$root}/kompetensi-manajerial", "{$root}/kompetensi-sosial-kultural", "{$root}/wawancara"];
+
+        if (array_diff([$root, ...$keys], array_keys($terms)) !== []) {
+            return false;
+        }
+
+        $sections = static fn (array $counts): array => array_map(
+            static fn (string $key, int $count): array => ['term_id' => $terms[$key], 'question_count' => $count, 'passing_score' => null],
+            array_keys($counts),
+            $counts,
+        );
+        $shared = $sections([$keys[1] => 25, $keys[2] => 20, $keys[3] => 10]);
+        $technical = $sections([$keys[0] => 90]);
+        $general = 'Manajerial, sosial kultural, dan wawancara dalam satu sesi, untuk semua jabatan. Jumlah soalnya mengikuti format resmi terakhir yang kami temukan (2024). Waktunya susunan Ruang Lulus.';
+        $skill = static fn (string $job): string => "Kompetensi teknis {$job}. Jumlah soalnya mengikuti format resmi terakhir yang kami temukan (2024). Waktunya susunan Ruang Lulus.";
+
+        // Awalan kode, nama, keterangan, menit, bagian, nomor pertama, nomor terakhir Premium, nomor terakhir Pro.
+        foreach ([
+            ['pppk', 'Umum', $general, 50, $shared, 3, 8, 14],
+            ['pppk-guru', 'Guru', $skill('Guru Ahli Pertama'), 80, $technical, 2, 4, 8],
+            ['pppk-adm', 'Pengadministrasi Perkantoran', $skill('Pengadministrasi Perkantoran'), 80, $technical, 1, 3, 7],
+            ['pppk-plo', 'Penata Layanan Operasional', $skill('Penata Layanan Operasional'), 80, $technical, 1, 3, 6],
+        ] as [$prefix, $name, $description, $minutes, $parts, $first, $premium, $pro]) {
+            foreach (range($first, $pro) as $number) {
+                ExamRepository::save([
+                    'term_id' => $terms[$root],
+                    'slug' => "simulasi-{$prefix}-paket-{$number}",
+                    'title' => "Simulasi PPPK {$name} Paket {$number}",
+                    'description' => $description,
+                    'duration_minutes' => $minutes,
+                    'reference_year' => 2024,
+                    'packet' => sprintf('%s-%02d', $prefix, $number),
+                    'min_tier' => ($number <= $premium ? Tier::Premium : Tier::Pro)->value,
+                    'status' => ExamStatus::Draft->value,
+                ], $parts);
+            }
+        }
+
+        // Dua paket pertama dinamai sebelum ada jenis lain.
+        foreach ([1, 2] as $number) {
+            ExamRepository::rename(sprintf('pppk-%02d', $number), "Simulasi PPPK Paket {$number}", "Simulasi PPPK Umum Paket {$number}");
         }
 
         return true;

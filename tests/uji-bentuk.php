@@ -137,4 +137,34 @@ $import([$row(3, 'kompleks', ['skor_b' => 4])]);
 $old = QuestionRepository::findManyAt([(int) $q(3)->id], AttemptRepository::findOwned($attemptId, $user)->started_at)[(int) $q(3)->id];
 $check('hasil lama memakai kunci lama', AttemptApi::feedback($old, $answers()[$q(3)->id])['benar'] === false && (int) $q(3)->options[1]->weight === 4);
 
+WP_CLI::log('Susunan simulasi di dalam ZIP');
+$plan = static fn (string ...$lines): array => ['simulasi.csv' => implode("\n", ['paket,judul,kategori,tingkat,menit,bagian,soal_gratis,acak_soal', ...$lines])];
+$planned = static fn (): array => array_column(array_filter(ExamRepository::all(), static fn (object $exam): bool => str_starts_with($exam->packet, 'uji-rencana-')), null, 'packet');
+$bad = $import([$row(90, 'pilihan')], $plan(
+    'uji-rencana-01,Tanpa nomor,osn/osn-sma,premium,60,osn/osn-sma/informatika=1,,',
+    'uji-rencana-02,Simulasi Uji Paket 2,osn/tidak-ada,emas,0,osn/osn-sma/informatika,,',
+));
+$check('susunan yang salah menolak seluruh file', count($bad['errors']) === 5 && $bad['created'] === 0 && QuestionRepository::idByCode('UJI-BTK-90') === 0 && $planned() === []);
+$good = $import([$row(90, 'pilihan')], $plan(
+    'uji-rencana-01,Simulasi Uji Paket 1,osn/osn-sma,gratis,60,osn/osn-sma/informatika=4,2,tidak',
+    'uji-rencana-02,Simulasi Uji Paket 2,osn/osn-sma,pro,90,osn/osn-sma/informatika=20@65 | osn/osn-sma/matematika=10,,',
+));
+$exams = $planned();
+$check('draf simulasi dibuat dari ZIP', $good['errors'] === [] && $good['exams'] === 2 && count($exams) === 2 && array_unique(array_values(array_column($exams, 'status'))) === ['draft']);
+$check('tingkat, waktu, urutan, bagian, dan ambangnya tepat', (int) $exams['uji-rencana-01']->free_questions === 2 && (int) $exams['uji-rencana-01']->shuffle_questions === 0
+    && (int) $exams['uji-rencana-02']->shuffle_questions === 1 && (int) $exams['uji-rencana-02']->min_tier === 2
+    && (int) $exams['uji-rencana-02']->question_total === 30 && (int) $exams['uji-rencana-02']->sections[0]->passing_score === 65 && $exams['uji-rencana-02']->sections[1]->passing_score === null);
+$wpdb->update(Table::Exams->name(), ['status' => 'published'], ['id' => $exams['uji-rencana-01']->id]);
+$again = $import([$row(90, 'pilihan')], $plan(
+    'uji-rencana-01,Simulasi Lain Paket 1,osn/osn-sma,pro,10,osn/osn-sma/informatika=4,,',
+    'uji-rencana-02,Simulasi Uji Paket 2,osn/osn-sma,premium,95,osn/osn-sma/informatika=20,,',
+));
+$check('simulasi terbit tidak disentuh, draf diperbarui', $again['exams'] === 1 && $planned()['uji-rencana-01']->title === 'Simulasi Uji Paket 1'
+    && (int) $planned()['uji-rencana-02']->duration_minutes === 95 && count($planned()['uji-rencana-02']->sections) === 1);
+
+foreach ($exams as $exam) {
+    $wpdb->delete(Table::Exams->name(), ['id' => $exam->id]);
+    $wpdb->delete(Table::ExamSections->name(), ['exam_id' => $exam->id]);
+}
+
 $failures > 0 ? WP_CLI::error("{$failures} pemeriksaan gagal.") : WP_CLI::success('Semua bentuk soal lulus.');

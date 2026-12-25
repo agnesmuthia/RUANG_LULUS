@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RuangLulus\Core\Questions;
 
+use RuangLulus\Core\Exams\ExamCsv;
 use RuangLulus\Core\Support\AuditLog;
 use RuangLulus\Core\Support\ZipReader;
 use RuntimeException;
@@ -25,15 +26,15 @@ final class QuestionImporter
     }
 
     /**
-     * @param string $file Lokasi file CSV, atau ZIP berisi satu CSV beserta gambar dan rekamannya.
-     * @return array{created: int, updated: int, skipped: int, errors: list<string>}
+     * @param string $file Lokasi file CSV, atau ZIP berisi satu CSV beserta gambar, rekaman, dan simulasi.csv.
+     * @return array{created: int, updated: int, skipped: int, exams: int, errors: list<string>}
      */
     public static function run(string $file, bool $isZip, bool $updateExisting): array
     {
-        $result = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []];
+        $result = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'exams' => 0, 'errors' => []];
 
         try {
-            [$csv, $files] = $isZip ? ZipReader::csvWithFiles($file, [...QuestionImages::EXTENSIONS, ...QuestionAudio::EXTENSIONS]) : [(string) file_get_contents($file), []];
+            [$csv, $files] = $isZip ? ZipReader::csvWithFiles($file, [...QuestionImages::EXTENSIONS, ...QuestionAudio::EXTENSIONS], ExamCsv::FILE) : [(string) file_get_contents($file), []];
             $rows = QuestionCsv::parse($csv);
 
             if ($rows === []) {
@@ -52,7 +53,7 @@ final class QuestionImporter
 
     /**
      * @param array<int, array<string, string>> $rows
-     * @return array{created: int, updated: int, skipped: int, errors: list<string>}
+     * @return array{created: int, updated: int, skipped: int, exams?: int, errors: list<string>}
      */
     private function import(array $rows, bool $updateExisting): array
     {
@@ -82,6 +83,8 @@ final class QuestionImporter
             }
         }
 
+        ['exams' => $exams, 'errors' => $examErrors] = isset($this->files[ExamCsv::FILE]) ? ExamCsv::read($this->files[ExamCsv::FILE]) : ['exams' => [], 'errors' => []];
+        $this->errors = [...$this->errors, ...$examErrors];
         $counts = ['created' => 0, 'updated' => 0, 'skipped' => 0];
 
         if ($this->errors !== []) {
@@ -109,6 +112,12 @@ final class QuestionImporter
                 if ($wpdb->last_error !== '') {
                     throw new RuntimeException("Database menolak soal {$row['kode']}.");
                 }
+            }
+
+            $counts['exams'] = ExamCsv::save($exams, $updateExisting);
+
+            if ($wpdb->last_error !== '') {
+                throw new RuntimeException('Database menolak susunan simulasi.');
             }
         } catch (RuntimeException $error) {
             $wpdb->query('ROLLBACK');
