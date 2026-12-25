@@ -142,12 +142,25 @@ function rl_lessons_url(Category $category): string
     return add_query_arg(array_filter(['ujian' => $path[1]->slug ?? '', 'bidang' => $path[2]->slug ?? '']), Pages::url('materi'));
 }
 
-/** Semua materi satu bidang, misalnya TWK, atau teks kosong bila belum ada yang terbit. */
+/** Materi untuk halaman ujian atau bidang, lengkap dengan pilihan bidangnya. Teks kosong bila belum ada yang terbit. */
 function rl_lessons_html(Category $category): string
 {
-    $data = Lessons::under($category);
+    $section = Lessons::section($category);
 
-    return $data['lessons'] === [] ? '' : View::render('materi-isi', $data);
+    if ($section === null) {
+        return '';
+    }
+
+    ['exam' => $exam, 'fields' => $fields, 'active' => $active] = $section;
+    $tabs = count($fields) > 1 ? View::render('bidang-materi', ['exam' => $exam, 'fields' => $fields, 'currentId' => $active['category']->id]) : '';
+    $position = array_search($active['category']->id, array_column($fields, 'id'), true);
+    $next = $position === false ? null : $fields[$position + 1] ?? null;
+
+    return $tabs . View::render('materi-isi', $active) . ($next === null ? '' : sprintf(
+        '<p class="rl-materi-lanjut"><a class="rl-btn" href="%s">Lanjut ke materi %s</a></p>',
+        esc_url("{$next->url}#materi"),
+        esc_html($next->name),
+    ));
 }
 
 /** Benar bila ujian ini sudah punya simulasi, termasuk yang masih draf. */
@@ -162,7 +175,7 @@ function rl_category_heading(Category $category): string
     $year = CivilGuide::facts()['year'];
 
     return match (true) {
-        $category->id === CivilGuide::exam()?->id && CivilGuide::trialExam() !== null => "Simulasi CAT CPNS {$year}",
+        $category->id === CivilGuide::exam()?->id && CivilGuide::trialExam() !== null => (Lessons::exist($category) ? 'Materi dan simulasi' : 'Simulasi') . " CAT CPNS {$year}",
         CivilGuide::isField($category) && Lessons::exist($category) => "Materi {$category->name} CPNS {$year}",
         default => $category->name,
     };

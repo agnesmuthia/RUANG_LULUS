@@ -9,13 +9,16 @@ use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CategoryStatus;
+use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Payments\Checkout;
 use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Payments\OrderStatus;
 use RuangLulus\Core\Payments\PaymentSettings;
+use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Support\Time;
 
 defined('ABSPATH') || exit;
@@ -27,7 +30,8 @@ defined('ABSPATH') || exit;
 ] = $data;
 
 $progress = min(100, (int) round($today / $goal * 100));
-$open = array_filter($targets, static fn ($target): bool => $target->status === CategoryStatus::Open);
+$open = array_filter($targets, static fn ($target): bool 
+    => $target->status === CategoryStatus::Open || ExamRepository::open(QuestionRepository::termTree($target->id)) !== []);
 $scores = array_reverse(array_filter($examScores, static fn (object $attempt): bool => $attempt->percent !== null));
 $trend = count($scores) > 1 ? (int) end($scores)->percent - (int) reset($scores)->percent : 0;
 $accessName = static fn (object $row): string => (int) $row->term_id === 0 ? 'semua ujian' : Catalog::find((int) $row->term_id)->name ?? 'satu ujian';
@@ -155,7 +159,7 @@ $accessName = static fn (object $row): string => (int) $row->term_id === 0 ? 'se
                             <a href="<?php echo esc_url($target->url); ?>">
                                 <strong><?php echo esc_html($target->name); ?></strong>
                                 <span><?php echo esc_html(Catalog::find($target->parentId)?->name ?? ''); ?></span>
-                                <em><?php echo esc_html($target->status->label()); ?></em>
+                                <em><?php echo esc_html(Lessons::exist($target) ? 'Mulai belajar' : $target->status->label()); ?></em>
                             </a>
                         </li>
                     <?php endforeach; ?>

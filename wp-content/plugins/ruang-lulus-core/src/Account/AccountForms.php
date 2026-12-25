@@ -6,10 +6,13 @@ namespace RuangLulus\Core\Account;
 
 use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Catalog\Catalog;
+use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\FormState;
 use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Payments\Checkout;
 use RuangLulus\Core\Payments\CheckoutForms;
+use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Support\RateLimiter;
 use WP_User;
 
@@ -142,7 +145,7 @@ final class AccountForms
         $category = preg_match('/^kategori-(\d+)$/', $next, $match) === 1 ? Catalog::find((int) $match[1]) : null;
 
         if ($category !== null) {
-            wp_safe_redirect($category->url);
+            wp_safe_redirect("{$category->url}#paket");
             exit;
         }
 
@@ -239,6 +242,14 @@ final class AccountForms
     {
         if (is_user_logged_in()) {
             self::storeTargets(get_current_user_id());
+            $targets = Profile::targets(get_current_user_id());
+
+            // Satu ujian yang sudah berisi langsung dibuka. Bila memilih beberapa, dasbor menampilkan semuanya.
+            if (count($targets) === 1 && (Lessons::exist($targets[0]) || ExamRepository::open(QuestionRepository::termTree($targets[0]->id)) !== [])) {
+                wp_safe_redirect($targets[0]->url);
+                exit;
+            }
+
             self::go('dasbor');
         }
     }

@@ -4,6 +4,8 @@
 
 Alamatnya `/materi/`. Pengunjung memilih ujian (CPNS, PPPK, OSN, TNI/Polri, TKA, LPDP, IELTS), lalu bidangnya, misalnya TWK. Semua materi bidang itu langsung tampil di satu halaman. Isi yang sama tampil di halaman bidangnya, misalnya `/ruang/asn/cpns/twk/`.
 
+Halaman ujian seperti `/ruang/asn/cpns/` juga dimulai dengan materi: pengantar dan pilihan TWK, TIU, TKP. Simulasi gratis dan paket soal ada di bawahnya. Pengantar adalah materi yang hanya dicentang pada ujiannya, bukan pada bidangnya.
+
 Pojok Ilmu sudah menjadi bagian ini. Alamat lama `/pojok-ilmu/` diarahkan ke `/materi/`. Rubrik Sejarah dan Fakta Unik dihapus. Tulisan yang sudah terbit di dua rubrik itu berubah menjadi draf di **Materi > Semua materi**, tidak terhapus.
 
 ## Memasukkan materi dari file

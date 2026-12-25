@@ -105,9 +105,9 @@ function rl_theme_header_menu(): array
 
     return [
         $page('Beranda', home_url('/'), is_front_page()),
+        $page('Materi', rl_knowledge_url(), rl_is_knowledge()),
         ...$menu,
         $page('Simulasi', rl_url('simulasi'), rl_is_page('simulasi')),
-        $page('Materi', rl_knowledge_url(), rl_is_knowledge()),
     ];
 }
 

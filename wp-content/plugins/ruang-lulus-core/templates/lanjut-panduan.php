@@ -15,6 +15,6 @@ $exam = CivilGuide::exam();
     <h2 id="rl-lanjut-panduan">Lanjutkan belajar</h2>
     <?php echo View::render('tautan-panduan'); ?>
     <?php if ($exam !== null) : ?>
-        <a class="rl-btn" href="<?php echo esc_url($exam->url); ?>">Simulasi dan paket soal CPNS</a>
+        <a class="rl-btn" href="<?php echo esc_url("{$exam->url}#paket"); ?>">Simulasi dan paket soal CPNS</a>
     <?php endif; ?>
 </aside>

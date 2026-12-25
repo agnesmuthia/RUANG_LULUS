@@ -68,6 +68,35 @@ final class Lessons
         return $groups;
     }
 
+    /**
+     * Bagian materi yang tampil di halaman sebuah ujian atau bidang, beserta pilihan bidang lainnya.
+     * Halaman ujian memuat pengantarnya, atau bidang pertama bila belum ada pengantar.
+     *
+     * @return array{exam: Category, fields: list<Category>, active: array{category: Category, lessons: list<WP_Post>, topics: list<Category>}}|null
+     */
+    public static function section(Category $category): ?array
+    {
+        $exam = self::examOf($category->id);
+
+        if ($exam === null) {
+            return null;
+        }
+
+        $groups = array_values(array_filter(self::outline($exam), static fn (array $group): bool => $group['lessons'] !== []));
+        $active = array_find($groups, static fn (array $group): bool => $group['category']->id === $category->id);
+
+        if ($active === null && $category->id === $exam->id && ! Olympiad::includes($exam)) {
+            $active = $groups[0] ?? null;
+        }
+
+        // Submateri seperti Pancasila berada di bawah bidang, jadi tidak ada di daftar pilihan.
+        if ($active === null && $category->id !== $exam->id) {
+            $active = ['category' => $category, ...self::under($category)];
+        }
+
+        return ($active['lessons'] ?? []) === [] ? null : ['exam' => $exam, 'fields' => array_column($groups, 'category'), 'active' => $active];
+    }
+
     /** @return array{lessons: list<WP_Post>, topics: list<Category>} Semua materi di bawah satu bidang atau submateri. */
     public static function under(Category $category): array
     {

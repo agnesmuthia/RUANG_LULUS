@@ -54,7 +54,7 @@ $average = number_format($sections['tkp']['threshold'] / $sections['tkp']['quest
         <li>Pelajari materinya dari <a href="<?php echo esc_url(Pages::url('kisi-kisi-skd-cpns')); ?>">kisi-kisi resmi</a>, lalu ulangi simulasi dengan soal yang berbeda.</li>
     </ol>
     <?php if ($exam !== null) : ?>
-        <p class="rl-panduan-aksi"><a class="rl-btn" href="<?php echo esc_url($exam->url); ?>">Mulai simulasi CPNS gratis</a></p>
+        <p class="rl-panduan-aksi"><a class="rl-btn" href="<?php echo esc_url("{$exam->url}#paket"); ?>">Mulai simulasi CPNS gratis</a></p>
     <?php endif; ?>
     <?php echo AdSlot::html($exam); ?>
 </div>

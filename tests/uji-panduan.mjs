@@ -64,13 +64,17 @@ for (const [width, height] of [[1280, 900], [360, 740]]) {
   lulus(`kalkulator nilai umum dan kebutuhan khusus pada ${width}px`);
 
   await page.goto(`${ALAMAT}/ruang/asn/cpns/`);
-  assert.equal(await page.locator('h1').innerText(), 'Simulasi CAT CPNS 2026');
+  assert.equal(await page.locator('h1').innerText(), 'Materi dan simulasi CAT CPNS 2026');
   assert.equal(await page.locator('.rl-bekal .rl-tautan-panduan a').count(), 8);
-  const urutan = await page.evaluate(() => ['#coba', '#pilih-paket', '.rl-bekal', '.rl-tanya'].map((s) => document.querySelector(s).getBoundingClientRect().top));
+  const urutan = await page.evaluate(() => ['#materi', '#coba', '#pilih-paket', '.rl-bekal', '.rl-tanya'].map((s) => document.querySelector(s).getBoundingClientRect().top));
   assert.deepEqual(urutan, [...urutan].sort((a, b) => a - b));
-  await page.goto(`${ALAMAT}/ruang/asn/cpns/twk/`);
+  assert.deepEqual(await page.locator('#materi .rl-bidang a').allInnerTexts(), ['Pengantar', 'TWK', 'TIU', 'TKP']);
+  assert.deepEqual((await page.locator('.rl-nav > ul > li').allTextContents()).slice(0, 3).map((teks) => teks.trim()), ['Beranda', 'Materi', 'CPNS']);
+  await page.getByRole('link', { name: 'Lanjut ke materi TWK' }).click();
+  await page.waitForURL('**/cpns/twk/#materi');
+  assert.equal(await page.locator('.rl-bidang a[aria-current]').innerText(), 'TWK');
   assert.ok(await page.evaluate(() => document.querySelector('#materi').getBoundingClientRect().top < document.querySelector('#paket').getBoundingClientRect().top));
-  lulus(`simulasi dan paket tetap di atas panduan, materi tampil lebih dulu di TWK pada ${width}px`);
+  lulus(`materi paling atas, lalu simulasi, paket, dan panduan pada ${width}px`);
   await page.close();
 }
 

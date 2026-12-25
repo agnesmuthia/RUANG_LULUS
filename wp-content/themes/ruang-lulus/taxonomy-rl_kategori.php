@@ -15,8 +15,8 @@ $sources = rl_category_sources($category);
 $practice = rl_practice_html($category);
 $isOlympiad = rl_is_olympiad($category);
 $hasExams = rl_has_exams($category);
-// Bidang seperti TWK langsung menampilkan isinya, tanpa kartu untuk tiap topik.
-$lessons = count($ancestors) > 1 ? rl_lessons_html($category) : '';
+// Materi selalu lebih dulu: pengantar di halaman ujian, seluruh isi di halaman bidang seperti TWK.
+$lessons = $ancestors === [] ? '' : rl_lessons_html($category);
 $examples = array_filter(rl_guide_links(), static fn (string $name): bool => $lessons !== '' && $name === "Contoh soal {$category->name}", ARRAY_FILTER_USE_KEY);
 $highlights = rl_exam_highlights($category);
 // Halaman ujian langsung menampilkan paketnya. Kartu hanya untuk memilih ujian, dan untuk memilih tingkat atau bidang OSN.
@@ -55,17 +55,12 @@ get_header();
             <?php endif; ?>
             <?php if ($ancestors !== [] && ($hasExams || $isOlympiad)) : ?>
                 <nav class="rl-pilah" aria-label="Isi ruang ini">
-                    <?php if (str_contains($practice, 'id="coba"')) : ?>
-                        <a href="#coba" aria-current="true">Coba simulasi gratis</a>
-                        <a href="#pilih-paket">Paket soal</a>
-                        <a href="<?php echo esc_url(rl_lessons_url($category)); ?>">Materi</a>
-                    <?php elseif ($lessons !== '') : ?>
-                        <a href="#materi" aria-current="true">Materi</a>
-                        <a href="#paket">Paket soal</a>
-                    <?php else : ?>
-                        <a href="#paket" aria-current="true">Paket soal</a>
-                        <a href="<?php echo esc_url(rl_lessons_url($category)); ?>">Materi</a>
+                    <?php $hasTrial = str_contains($practice, 'id="coba"'); ?>
+                    <a href="<?php echo esc_url($lessons !== '' ? '#materi' : rl_lessons_url($category)); ?>"<?php echo $lessons !== '' ? ' aria-current="true"' : ''; ?>>Materi</a>
+                    <?php if ($hasTrial) : ?>
+                        <a href="#coba">Coba simulasi gratis</a>
                     <?php endif; ?>
+                    <a href="#<?php echo $hasTrial ? 'pilih-paket' : 'paket'; ?>">Paket soal</a>
                 </nav>
             <?php endif; ?>
         </div>
@@ -75,7 +70,7 @@ get_header();
 
 <section class="rl-band rl-band-rapat">
     <div class="rl-w">
-        <?php // Di halaman bidang seperti TWK, materinya lebih dulu, lalu contoh soal dan paketnya. ?>
+        <?php // Materinya lebih dulu, lalu contoh soal, simulasi gratis, dan paketnya. ?>
         <?php if ($lessons !== '') : ?>
             <div id="materi">
                 <?php echo $lessons; ?>

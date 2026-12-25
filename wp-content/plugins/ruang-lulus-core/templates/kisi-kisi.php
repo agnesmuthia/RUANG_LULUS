@@ -60,7 +60,7 @@ $links = CivilGuide::links();
     </ol>
     <p class="rl-panduan-aksi">
         <?php if ($exam !== null) : ?>
-            <a class="rl-btn" href="<?php echo esc_url($exam->url); ?>">Latihan dengan waktu sungguhan</a>
+            <a class="rl-btn" href="<?php echo esc_url("{$exam->url}#paket"); ?>">Latihan dengan waktu sungguhan</a>
         <?php endif; ?>
         <a class="rl-btn garis" href="<?php echo esc_url(Pages::url('passing-grade-skd-cpns')); ?>">Lihat passing grade</a>
     </p>

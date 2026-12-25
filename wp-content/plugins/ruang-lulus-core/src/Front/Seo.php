@@ -60,19 +60,19 @@ final class Seo
         };
     }
 
-    /** /materi/?ujian=cpns&bidang=twk berisi materi yang sama dengan /ruang/asn/cpns/twk/, jadi Google cukup menyimpan yang kedua. */
+    /** /materi/?ujian=cpns&bidang=twk berisi materi yang sama dengan /ruang/asn/cpns/twk/, jadi Google cukup menyimpan yang kedua. Begitu juga pengantar ujiannya. */
     private static function canonical(string $url, WP_Post $post): string
     {
         $slug = static fn (string $key): string => sanitize_title(wp_unslash($_GET[$key] ?? ''));
 
-        if ($post->ID !== Pages::id('materi') || $slug('bidang') === '') {
+        if ($post->ID !== Pages::id('materi') || $slug('ujian') === '') {
             return $url;
         }
 
         $exam = array_find(Catalog::exams(), static fn (Category $category): bool => $category->slug === $slug('ujian'));
-        $field = array_find($exam === null ? [] : Catalog::childrenOf($exam->id), static fn (Category $category): bool => $category->slug === $slug('bidang'));
+        $target = $slug('bidang') === '' ? $exam : array_find($exam === null ? [] : Catalog::childrenOf($exam->id), static fn (Category $category): bool => $category->slug === $slug('bidang'));
 
-        return $field?->status === CategoryStatus::Open && Lessons::exist($field) ? $field->url : $url;
+        return $target?->status === CategoryStatus::Open && Lessons::section($target) !== null ? $target->url : $url;
     }
 
     /** Judul hasil pencarian untuk halaman, artikel, dan materi. Materi ditambah nama ujiannya selama masih muat. */

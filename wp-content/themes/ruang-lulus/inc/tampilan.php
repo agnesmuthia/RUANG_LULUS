@@ -58,9 +58,9 @@ function rl_theme_menu(): array
     }
 
     return [
+        ['Materi', rl_knowledge_url()],
         ['Ruang ujian', rl_url('ruang')],
         ['Simulasi', rl_url('simulasi')],
-        ['Materi', rl_knowledge_url()],
         ['Cara belajar', home_url('/#cara')],
         ['E-book', home_url('/#ebook')],
         ['Hubungi kami', rl_url('kontak')],

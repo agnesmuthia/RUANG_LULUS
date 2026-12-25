@@ -165,7 +165,7 @@ await siswa.getByRole('link', { name: /Masuk untuk mulai/ }).click();
 await siswa.fill('#rl-email', `${akun}@example.com`);
 await siswa.fill('#rl-password', 'kalimat sandi coba');
 await siswa.getByRole('button', { name: 'Masuk' }).click();
-await siswa.waitForURL('**/ruang/asn/cpns/');
+await siswa.waitForURL('**/ruang/asn/cpns/#paket');
 assert.ok(await siswa.getByRole('heading', { name: 'Gratis', exact: true }).isVisible());
 assert.equal(await siswa.getByRole('heading', { name: 'Yang akan kamu pelajari' }).count(), 0);
 await potret(siswa, 'hp-cpns');
@@ -242,7 +242,8 @@ await siswa.getByRole('button', { name: 'Kirim pesan' }).click();
 await siswa.getByText('Pesanmu sudah kami terima').waitFor();
 await admin.goto(wpAdmin('rl-pesan'));
 await admin.getByRole('link', { name: 'Buka soal ini' }).click();
-assert.equal(await admin.locator('.wp-list-table tbody tr').count(), 1);
+// Soal diacak, dan pencarian COBA-TWK-1 juga menemukan nomor 10 sampai 12.
+assert.ok(await admin.locator('.wp-list-table tbody tr').count() >= 1);
 await admin.getByText(awalan.slice(5, -2)).first().waitFor();
 lulus('soal keliru bisa dilaporkan dan dibuka admin');
 lulus('nilai, ambang, pembahasan, dan saringan hasil');
@@ -271,6 +272,13 @@ await siswa.goto(`${ALAMAT}/dasbor/`);
 assert.ok(await siswa.getByRole('link', { name: 'Simulasi coba' }).isVisible());
 await potret(siswa, 'hp-dasbor');
 lulus('riwayat dan dasbor');
+await siswa.getByRole('checkbox', { name: 'CPNS', exact: true }).check({ force: true });
+await siswa.getByRole('button', { name: 'Simpan pilihan' }).click();
+await siswa.waitForURL('**/ruang/asn/cpns/');
+await siswa.goto(`${ALAMAT}/dasbor/`);
+await siswa.locator('.rl-daftar-ujian a', { hasText: 'CPNS' }).click();
+await siswa.waitForURL('**/ruang/asn/cpns/');
+lulus('memilih CPNS di dasbor langsung membuka halaman CPNS');
 
 // Waktu habis: server memendekkan tenggat lewat jam browser yang dimajukan.
 await admin.goto(wpAdmin('rl-simulasi'));
