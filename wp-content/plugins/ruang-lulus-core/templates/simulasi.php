@@ -19,6 +19,8 @@ use RuangLulus\Core\Exams\FreePlan;
 use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Payments\Checkout;
+use RuangLulus\Core\Payments\PaymentSettings;
 use RuangLulus\Core\Plans\Plan;
 use RuangLulus\Core\Plans\PlanRepository;
 use RuangLulus\Core\Questions\QuestionRepository;
@@ -51,11 +53,11 @@ $byExam = static function (array $items) use ($examOf, $isMixed): array {
 
     return $grouped;
 };
-/** @return string Contoh: "9 paket soal", atau "1 paket CPNS dan 1 paket OSN SMA". */
+/** @return string Contoh: "30 paket soal", atau "1 paket CPNS dan 1 paket OSN SMA". */
 $amount = static function (Tier $tier) use ($exams, $byExam): string {
     $included = $byExam(array_filter($exams, static fn (object $exam): bool => $tier === Tier::Free
         ? (int) $exam->min_tier === Tier::Free->value
-        : (int) $exam->min_tier > Tier::Free->value && (int) $exam->min_tier <= $tier->value));
+        : (int) $exam->min_tier <= $tier->value));
 
     return ExamRepository::join(array_map(
         static fn (string $name, array $items): string => count($items) . ' paket ' . ($name ?: 'soal'),
@@ -76,7 +78,7 @@ $groups = array_filter([
         $lessonsOpen ? 'Semua materi terbuka penuh' : '',
     ])],
     [Tier::Premium, 'Premium', 'Untuk satu ujian yang kamu pilih.', array_filter([
-        'Soal di setiap paket berbeda, juga dari paket gratis',
+        'Sudah termasuk paket gratis, dan soal di setiap paket berbeda',
         'Simulasi bisa diulang tanpa batas',
         $lessonsOpen ? '' : 'Semua materi ujian itu terbuka sampai selesai',
         'Pembahasan lengkap dan analisis materi terlemah',
@@ -143,6 +145,13 @@ $groups = array_filter([
                     <?php endforeach; ?>
                 </ul>
             </header>
+            <?php if ($tier !== Tier::Free && array_any($packages, static fn (object $exam): bool => ! MembershipAccess::tierFor($userId, (int) $exam->term_id)->covers($tier))) : ?>
+                <?php if (PaymentSettings::isOpen()) : ?>
+                    <p class="rl-paket-tutup"><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($tier)); ?>">Pilih <?php echo esc_html($tier->label()); ?></a></p>
+                <?php else : ?>
+                    <p class="rl-paket-tutup">Pembelian belum dibuka. Sambil menunggu, kerjakan paket gratisnya dulu.</p>
+                <?php endif; ?>
+            <?php endif; ?>
             <?php if ($packages !== []) : ?>
                 <ul>
                     <?php foreach ($packages as $exam) : ?>

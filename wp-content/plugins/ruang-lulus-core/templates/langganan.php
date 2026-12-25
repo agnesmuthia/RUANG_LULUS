@@ -11,6 +11,7 @@ declare(strict_types=1);
 use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Account\Registration;
+use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\FormState;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Payments\Checkout;
@@ -55,6 +56,10 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
                 <section>
                     <h2>Paket <?php echo esc_html($tier->label()); ?></h2>
                     <p><?php echo $tier->coversAllExams() ? 'Berlaku untuk semua ujian di Ruang Lulus.' : 'Berlaku untuk satu ujian yang kamu pilih.'; ?></p>
+                    <?php ['total' => $total, 'ready' => $open, 'coming' => $coming] = ExamRepository::civilPackets($tier); ?>
+                    <?php if ($open !== '') : ?>
+                        <p><?php echo esc_html("Untuk CPNS: {$total} paket. Sekarang terbuka {$open}" . ($coming === '' ? '.' : ". {$coming} masih ditulis dan dibuka bertahap.")); ?></p>
+                    <?php endif; ?>
                     <?php if (! $tier->coversAllExams()) : ?>
                         <div class="rl-isian">
                             <label for="rl-ujian">Ujian</label>
@@ -65,7 +70,7 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
                             </select>
                         </div>
                     <?php endif; ?>
-                    <fieldset class="rl-opsi">
+                    <fieldset class="rl-pilihan-bayar">
                         <legend>Durasi</legend>
                         <?php foreach ($plans as $plan) : ?>
                             <label>
@@ -88,7 +93,7 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
                     </fieldset>
                 </section>
                 <section>
-                    <fieldset class="rl-opsi">
+                    <fieldset class="rl-pilihan-bayar">
                         <legend>Cara bayar</legend>
                         <?php foreach ($methods as $index => $method) : ?>
                             <label>

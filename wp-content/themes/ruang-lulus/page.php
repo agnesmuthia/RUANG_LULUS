@@ -6,10 +6,11 @@ get_header();
 the_post();
 
 // Dasbor dan hasil punya kepala halaman sendiri di dalam isinya.
-$isApp = rl_is_private_page() || rl_is_page('simulasi') || rl_is_page('materi');
+$guideExam = rl_guide_exam();
+$isApp = $guideExam !== null || rl_is_private_page() || rl_is_page('simulasi') || rl_is_page('materi');
 
 if (! rl_is_page('dasbor') && ! rl_is_page('hasil')) {
-    rl_theme_page_header(get_the_title(), rl_is_page('simulasi') ? get_the_excerpt() : '');
+    rl_theme_page_header(get_the_title(), rl_is_page('simulasi') ? get_the_excerpt() : '', $guideExam === null ? [] : [...rl_category_ancestors($guideExam), $guideExam]);
 }
 ?>
 <div class="rl-band rl-band-rapat">

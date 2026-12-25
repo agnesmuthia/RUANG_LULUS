@@ -18,15 +18,17 @@ use RuangLulus\Core\Support\Settings;
 defined('ABSPATH') || exit;
 
 $packets = array_column(ExamRepository::open(), null, 'packet');
-$civil = array_filter(ExamRepository::open(withDrafts: true), static fn (object $exam): bool => str_starts_with($exam->packet, 'cpns-'));
-/** @return array{int, string, bool} Jumlah paket CPNS satu tingkat, nomornya, dan apakah semuanya sudah terbit. */
-$civilIn = static function (Tier $tier) use ($civil, $packets): array {
-    $exams = array_values(array_filter($civil, static fn (object $exam): bool => (int) $exam->min_tier === $tier->value));
+/** @return list<array{string, bool}> Jumlah paket CPNS, yang sudah terbuka, dan yang masih ditulis. */
+$civil = static function (Tier $tier): array {
+    ['total' => $total, 'ready' => $ready, 'coming' => $coming] = ExamRepository::civilPackets($tier);
 
-    return [count($exams), ExamRepository::packageRange($exams), $exams !== [] && array_all($exams, static fn (object $exam): bool => isset($packets[$exam->packet]))];
+    return match (true) {
+        $total === 0 => [],
+        $ready === '' => [["{$total} paket CPNS", false]],
+        $coming === '' => [["{$total} paket CPNS: {$ready}", true]],
+        default => [["{$total} paket CPNS, sekarang terbuka {$ready}", true], [$coming, false]],
+    };
 };
-[$premiumTotal, $premiumNumbers, $premiumReady] = $civilIn(Tier::Premium);
-[$proOnly, $proNumbers, $proReady] = $civilIn(Tier::Pro);
 $hasOlympiad = array_any($packets, static fn (object $exam): bool => (int) $exam->free_questions > 0);
 $hasLessons = Lessons::exist();
 $lessonsOpen = (bool) Settings::get('lessons_open');
@@ -43,7 +45,7 @@ $plans = [
         [$showsExplanations ? 'Kunci dan pembahasan' : 'Kunci dan skor', true],
     ]],
     [Tier::Premium, 'Premium', 'Untuk fokus pada satu ujian yang kamu pilih.', [
-        ["{$premiumTotal} paket CPNS: {$premiumNumbers}", $premiumReady],
+        ...$civil(Tier::Premium),
         ['Paket OSN utuh sampai soal terakhir', $hasOlympiad],
         ...($lessonsOpen ? [] : [['Semua materi ujian itu sampai selesai', $hasLessons]]),
         ['Latihan tanpa batas harian di semua tingkat kesulitan', true],
@@ -53,7 +55,7 @@ $plans = [
     ]],
     [Tier::Pro, 'Pro', 'Untuk kamu yang menyiapkan lebih dari satu ujian.', [
         ['Semua manfaat Premium', true],
-        [$proOnly > 0 ? ($premiumTotal + $proOnly) . " paket CPNS: semua paket Premium ditambah {$proNumbers}" : "{$premiumTotal} paket CPNS yang sama dengan Premium", $premiumReady && ($proOnly === 0 || $proReady)],
+        ...$civil(Tier::Pro),
         ['Berlaku untuk semua ujian, dari CPNS sampai OSN', true],
         ['Jalur belajar pribadi', false],
         ['Tryout khusus Pro', false],

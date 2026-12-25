@@ -19,8 +19,8 @@ Yang tertimpa hanya perubahan yang dibuat langsung di file tema atau plugin, mis
 | Simulasi | Terbuka untuk | Penanda soal |
 |---|---|---|
 | Simulasi SKD CPNS Paket 1 | Semua siswa | `cpns-01` |
-| Simulasi SKD CPNS Paket 2 sampai 10 | Premium dan Pro | `cpns-02` sampai `cpns-10` |
-| Simulasi SKD CPNS Paket 11 sampai 30 | Pro | `cpns-11` sampai `cpns-30` |
+| Simulasi SKD CPNS Paket 2 sampai 30 | Premium dan Pro | `cpns-02` sampai `cpns-30` |
+| Simulasi SKD CPNS Paket 31 sampai 55 | Pro | `cpns-31` sampai `cpns-55` |
 
 Semuanya dibuat sebagai draf. Pengunjung melihat paket member yang masih draf sebagai **Segera hadir**. Setiap simulasi hanya memakai soal yang bertanda paketnya, dan soal paket member tidak muncul di latihan gratis. Tingkat setiap paket bisa diubah di **RUANG LULUS > Simulasi > Ubah**.
 
@@ -70,17 +70,17 @@ CSV UTF-8, atau ZIP berisi satu CSV dan gambarnya. Contoh kosong bisa diunduh di
 | Latihan | 20 soal per hari, tingkat Pemula dan Menengah | Semua tingkat, tanpa batas |
 | Pembahasan simulasi | Lengkap | Lengkap |
 
-Angkanya diatur di **RUANG LULUS > Pengaturan**. Batas ini tidak berlaku untuk akun tim. Akses Premium diberikan admin lewat **RUANG LULUS > Siswa > Atur akses**. Pembelian oleh siswa baru ada di Phase 3.
+Angkanya diatur di **RUANG LULUS > Pengaturan**. Batas ini tidak berlaku untuk akun tim. Akses Premium diberikan admin lewat **RUANG LULUS > Akun Member > Atur akses**. Pembelian: lihat `09-pembayaran.md`.
 
 Siswa melihat paket dan tanggal berakhirnya di dasbor. Setelah masanya habis, paket member tertutup lagi, sedangkan riwayat dan nilainya tetap tersimpan.
 
 ### Memantau pelanggan
 
 - **RUANG LULUS > Ringkasan**, kotak **Pelanggan paket**: jumlah siswa Premium, Pro, dan Gratis, jumlah per paket, serta yang akan habis dalam 7 hari dan yang habis dalam 30 hari terakhir.
-- **RUANG LULUS > Siswa**: kolom Membership menampilkan nama paket, tanggal berakhir, dan sisa harinya. Saringan **Premium**, **Pro**, **Akan habis**, dan **Sudah habis** ada di atas tabel.
-- Angka merah di menu **Siswa** adalah jumlah siswa yang paketnya akan habis.
+- **RUANG LULUS > Akun Member**: kolom Paket menampilkan nama paket, tanggal berakhir, dan sisa harinya. Saringan **Premium**, **Pro**, **Akan habis**, dan **Sudah habis** ada di atas tabel.
+- Angka merah di menu **Akun Member** adalah jumlah siswa yang paketnya akan habis.
 
-Tidak ada yang perlu dijalankan saat paket habis. Server memeriksa tanggal berakhir setiap kali konten dibuka, jadi akun langsung kembali menjadi Free Member. Paket yang sudah diperpanjang tidak ditandai akan habis.
+Tidak ada yang perlu dijalankan saat paket habis. Server memeriksa tanggal berakhir setiap kali konten dibuka, jadi akun langsung kembali ke Gratis. Paket yang sudah diperpanjang tidak ditandai akan habis.
 
 ## Laporan soal keliru
 
@@ -94,8 +94,8 @@ Di bawah setiap pembahasan ada tautan **Laporkan soal ini**. Kode soalnya sudah 
 | Simulasi CAT, penilaian, ambang nilai, riwayat | Selesai |
 | Akses Gratis, Premium, dan Pro | Selesai, diberikan admin sampai pembayaran dibuka di Phase 3 |
 | Isi Paket 1 | Siap, diterbitkan pengelola |
-| Isi Paket 2 sampai 6 | Sudah ditulis, menunggu tinjauan |
-| Isi Paket 7 sampai 30 | Belum ditulis lengkap |
+| Isi Paket 2 sampai 10 | Selesai, diterbitkan pengelola |
+| Isi Paket 11 sampai 55 | Belum ditulis |
 
 ## Supaya mudah ditemukan di Google
 

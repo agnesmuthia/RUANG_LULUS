@@ -41,7 +41,7 @@ final class SitePages
 
     private static function fromPost(WP_Post $post): SitePage
     {
-        $isGenerated = $post->post_type === 'page' && ($post->post_content === '' || has_shortcode($post->post_content, 'rl_materi') || has_shortcode($post->post_content, 'rl_simulasi'));
+        $isGenerated = $post->post_type === 'page' && ($post->post_content === '' || str_contains($post->post_content, '[rl_'));
 
         return new SitePage(
             name: get_the_title($post),

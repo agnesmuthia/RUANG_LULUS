@@ -23,6 +23,7 @@ use RuangLulus\Core\Growth\SiteAudit;
 use RuangLulus\Core\Growth\SitePage;
 use RuangLulus\Core\Growth\SitePages;
 use RuangLulus\Core\Growth\TopicIdeas;
+use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
 
 if (wp_get_environment_type() === 'production' && getenv('RL_UJI') !== 'ya') {
@@ -74,6 +75,13 @@ $check('kategori tertutup yang punya materi ditandai', in_array('TIU', $names('M
 $check('judul materi memuat bidang dan ujiannya', Seo::postTitle($plain) === 'Uji Lambang Negara - Materi TWK CPNS');
 $check('judul panjang memakai akhiran yang lebih pendek', Seo::postTitle($write('Nasionalisme: pengertian dan sikap sehari-hari', 'asn/cpns/twk/nasionalisme')) === 'Nasionalisme: pengertian dan sikap sehari-hari - TWK CPNS');
 $check('topik yang sudah punya materi tidak disarankan lagi', ! array_any(TopicIdeas::next(), static fn (array $idea): bool => $idea['phrase'] === 'materi Pancasila TWK CPNS'));
+
+WP_CLI::log('Panduan SKD CPNS');
+$samples = array_merge(...array_map(CivilGuide::samples(...), ['twk', 'tiu', 'tkp']));
+$check('contoh soal hanya dari paket gratis yang sudah terbit', array_all($samples, static fn (object $question): bool => $question->packet === CivilGuide::trialExam()->packet && $question->status === 'published' && (int) CivilGuide::trialExam()->min_tier === Tier::Free->value));
+$check('tanpa soal terbit, halamannya tidak masuk Google', Seo::isEmptyListing(Pages::id('contoh-soal-twk-cpns')) === (CivilGuide::samples('twk') === []));
+$check('batas umum sama dengan paket simulasi', array_all(CivilGuide::facts()['sections'], static fn (array $section, string $slug): bool => CivilGuide::trialExam() === null || array_any(CivilGuide::trialExam()->sections, static fn (object $row): bool => (int) $row->term_id === (int) $terms["asn/cpns/{$slug}"] && (int) $row->question_count === $section['questions'] && (int) $row->passing_score === $section['threshold'])));
+$check('nilai tertinggi 550', CivilGuide::maximum() === 550);
 
 DailyRun::run();
 $check('hasil tersimpan, paling banyak tiga pekerjaan', DailyRun::report()['pages'] === count(SitePages::all()) && count(DailyRun::tasks()) <= 3 && DailyRun::tasks() !== []);

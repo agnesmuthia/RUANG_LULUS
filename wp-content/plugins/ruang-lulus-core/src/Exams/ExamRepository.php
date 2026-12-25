@@ -79,6 +79,36 @@ final class ExamRepository
         };
     }
 
+    /**
+     * Paket CPNS yang terbuka untuk satu tingkat, termasuk paket dari tingkat di bawahnya.
+     *
+     * @return array{total: int, ready: string, coming: string} Contoh: 30, "Paket 1 sampai 10", "Paket 11 sampai 30".
+     */
+    public static function civilPackets(Tier $tier): array
+    {
+        $exams = array_filter(self::open(withDrafts: true), static fn (object $exam): bool
+            => str_starts_with($exam->packet, 'cpns-') && (int) $exam->min_tier <= $tier->value);
+        $isReady = static fn (object $exam): bool => $exam->status === ExamStatus::Published->value;
+
+        return [
+            'total' => count($exams),
+            'ready' => self::packageRange(array_filter($exams, $isReady)),
+            'coming' => self::packageRange(array_filter($exams, static fn (object $exam): bool => ! $isReady($exam))),
+        ];
+    }
+
+    /** @param list<string> $packets Hanya paket yang tingkatnya masih $from yang diubah. */
+    public static function lowerTier(array $packets, Tier $from, Tier $to): void
+    {
+        global $wpdb;
+
+        $marks = implode(',', array_fill(0, count($packets), '%s'));
+        $wpdb->query($wpdb->prepare(
+            "UPDATE %i SET min_tier = %d, updated_at = %s WHERE min_tier = %d AND packet IN ({$marks})",
+            [Table::Exams->name(), $to->value, Time::now(), $from->value, ...$packets],
+        ));
+    }
+
     /** @param list<int|string> $items */
     public static function join(array $items): string
     {

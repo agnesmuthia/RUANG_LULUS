@@ -18,7 +18,8 @@ Tabel dibuat otomatis saat plugin diaktifkan. Definisinya di `wp-content/plugins
 | `wp_rl_requests` | Pesan masuk: permintaan contoh soal, keluhan, dan pertanyaan | Versi 0.3.0 |
 | `wp_rl_plans` | Paket harga | Phase 3 |
 | `wp_rl_plan_scopes` | Kategori yang dibuka sebuah paket | Phase 3 |
-| `wp_rl_entitlements` | Masa akses siswa | Phase 2, diberikan admin |
+| `wp_rl_entitlements` | Masa akses member | Phase 2 |
+| `wp_rl_orders` | Pesanan langganan, jumlah bayar, dan statusnya | Versi 0.9.0 |
 
 Materi memakai jenis konten WordPress `rl_ilmu`. Harga langganan ada di tabel `plans`. Kategori ujian memakai taksonomi WordPress `rl_kategori`. Akun siswa memakai tabel pengguna WordPress. Kolom `packet` pada soal dan simulasi menghubungkan soal dengan paketnya.
 

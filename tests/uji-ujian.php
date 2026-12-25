@@ -274,8 +274,8 @@ $titled = static fn (int ...$numbers): array => array_map(static fn (int $number
 $check('nomor paket diringkas dengan benar', ExamRepository::packageRange($titled(10, 2, 3, 4, 5, 6, 7, 8, 9)) === 'Paket 2 sampai 10'
     && ExamRepository::packageRange($titled(2, 5)) === 'Paket 2 dan 5' && ExamRepository::packageRange($titled(2, 3, 5)) === 'Paket 2, 3, dan 5');
 $packages = $wpdb->get_results($wpdb->prepare("SELECT packet, min_tier FROM %i WHERE packet LIKE 'cpns-__' ORDER BY packet", Table::Exams->name()), OBJECT_K);
-$check('30 paket CPNS: 1 gratis, 9 Premium, 20 Pro', array_count_values(array_column($packages, 'min_tier')) === ['0' => 1, '1' => 9, '2' => 20]
-    && $packages['cpns-10']->min_tier === '1' && $packages['cpns-11']->min_tier === '2');
+$check('55 paket CPNS: 1 gratis, Premium sampai 30, Pro sampai 55', array_count_values(array_column($packages, 'min_tier')) === ['0' => 1, '1' => 29, '2' => 25]
+    && $packages['cpns-30']->min_tier === '1' && $packages['cpns-31']->min_tier === '2');
 $check('40 menit untuk 45 dari 110 soal', QuickTry::minutes((object) ['duration_minutes' => 100, 'sections' => [(object) ['question_count' => 110]]], 45) === 40);
 wp_set_current_user(0);
 $check('paket member tidak pernah menjadi simulasi singkat', QuickTry::examFor($parent) === null);

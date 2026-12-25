@@ -12,6 +12,7 @@ RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-ujian.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-pojok.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-osn.php
 RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-seo.php
+RL_UJI=ya wp eval-file /lokasi/repo/tests/uji-bayar.php
 ```
 
 Yang diuji: pendaftaran, persetujuan wali, penghapusan akun, pembatas percobaan masuk, hak akses paket, statistik, dan sumber resmi. `uji-ujian.php` menguji impor, alur editorial, penilaian, batas akun gratis, dan pemisahan paket.
@@ -27,9 +28,11 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-ujian.mjs
 ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=... node tests/uji-pojok.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-osn.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-seo.mjs
+ALAMAT=http://ruang-lulus.local node tests/uji-panduan.mjs
+ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-bayar.mjs
 ```
 
-`uji-seo.mjs` membutuhkan materi TWK yang sudah terbit.
+`uji-seo.mjs` membutuhkan materi TWK yang sudah terbit. `uji-panduan.mjs` membutuhkan simulasi Paket 1 serta materi TWK, TIU, dan TKP yang sudah terbit.
 
 `uji-ujian.mjs` membutuhkan bank soal yang masih kosong.
 
@@ -41,4 +44,8 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-seo.mjs
 
 `uji-seo` menguji pemeriksaan harian, kabar ke mesin pencari dengan jawaban tiruan, impor Search Console, dan siapa yang melihat iklan.
 
-Belum diuji: hosting asli, IndexNow dan AdSense sungguhan, pengiriman email sungguhan, dan plugin tambahan seperti Rank Math.
+`uji-panduan.mjs` (versi 0.8.0) menguji contoh soal, kisi-kisi, passing grade, dan kalkulator nilai SKD.
+
+`uji-bayar` (versi 0.9.0) menguji pesanan, kode unik, konfirmasi, perpanjangan, dan masa habis. Versi browsernya membutuhkan simulasi Paket 1 dan 2 yang sudah terbit. Rekening dan QRIS-nya tiruan.
+
+Belum diuji: pembayaran dengan rekening sungguhan, hosting asli, IndexNow dan AdSense sungguhan, pengiriman email sungguhan, dan plugin tambahan seperti Rank Math.

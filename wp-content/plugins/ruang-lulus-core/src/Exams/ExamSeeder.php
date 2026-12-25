@@ -16,7 +16,14 @@ final class ExamSeeder
     {
         $done = (int) get_option(self::OPTION, 0);
 
-        foreach ([1 => self::civilService(...), 2 => self::olympiad(...), 3 => static fn (array $terms): bool => self::civilService($terms, 7, 30)] as $number => $create) {
+        $steps = [
+            1 => self::civilService(...),
+            2 => self::olympiad(...),
+            3 => static fn (array $terms): bool => self::civilService($terms, 7, 30),
+            4 => self::extendTo55(...),
+        ];
+
+        foreach ($steps as $number => $create) {
             if ($number > $done && $create((array) get_option('rl_seeded_categories', []))) {
                 update_option(self::OPTION, $number, false);
             }
@@ -24,7 +31,7 @@ final class ExamSeeder
     }
 
     /**
-     * Paket 1 gratis, paket 2 sampai 10 untuk Premium, paket 11 sampai 30 khusus Pro. Setiap paket memakai soalnya sendiri.
+     * Paket 1 gratis, paket 2 sampai 30 untuk Premium, paket 31 sampai 55 khusus Pro. Setiap paket memakai soalnya sendiri.
      *
      * @param array<string, int> $terms
      */
@@ -48,7 +55,7 @@ final class ExamSeeder
                 'packet' => sprintf('cpns-%02d', $number),
                 'min_tier' => (match (true) {
                     $number === 1 => Tier::Free,
-                    $number <= 10 => Tier::Premium,
+                    $number <= 30 => Tier::Premium,
                     default => Tier::Pro,
                 })->value,
                 'status' => ExamStatus::Draft->value,
@@ -58,6 +65,18 @@ final class ExamSeeder
                 'passing_score' => $section[2],
             ], $sections));
         }
+
+        return true;
+    }
+
+    /** Sejak versi 0.9.0 Premium mencakup sampai paket 30 dan Pro sampai paket 55. @param array<string, int> $terms */
+    private static function extendTo55(array $terms): bool
+    {
+        if (! self::civilService($terms, 31, 55)) {
+            return false;
+        }
+
+        ExamRepository::lowerTier(array_map(static fn (int $number): string => sprintf('cpns-%02d', $number), range(11, 30)), Tier::Pro, Tier::Premium);
 
         return true;
     }

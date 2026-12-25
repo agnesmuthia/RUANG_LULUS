@@ -17,6 +17,8 @@ $isOlympiad = rl_is_olympiad($category);
 $hasExams = rl_has_exams($category);
 // Bidang seperti TWK langsung menampilkan isinya, tanpa kartu untuk tiap topik.
 $lessons = count($ancestors) > 1 ? rl_lessons_html($category) : '';
+$examples = array_filter(rl_guide_links(), static fn (string $name): bool => $lessons !== '' && $name === "Contoh soal {$category->name}", ARRAY_FILTER_USE_KEY);
+$highlights = rl_exam_highlights($category);
 // Halaman ujian langsung menampilkan paketnya. Kartu hanya untuk memilih ujian, dan untuk memilih tingkat atau bidang OSN.
 $groups = match (true) {
     $ancestors === [] => [[$isOlympiad ? 'Pilih jenjang' : 'Pilih ujian', $children]],
@@ -38,20 +40,32 @@ get_header();
                     <a href="<?php echo esc_url($ancestor->url); ?>"><?php echo esc_html($ancestor->name); ?></a>
                 <?php endforeach; ?>
             </nav>
-            <h1><?php echo esc_html($category->name); ?></h1>
+            <h1><?php echo esc_html(rl_category_heading($category)); ?></h1>
             <?php if ($category->description !== '') : ?>
                 <p class="rl-lead"><?php echo esc_html($category->description); ?></p>
             <?php endif; ?>
-            <?php rl_theme_status($category); ?>
+            <?php if ($highlights !== []) : ?>
+                <dl class="rl-fakta">
+                    <?php foreach ($highlights as $label => $value) : ?>
+                        <div><dt><?php echo esc_html($label); ?></dt><dd><?php echo esc_html($value); ?></dd></div>
+                    <?php endforeach; ?>
+                </dl>
+            <?php elseif ($lessons === '') : ?>
+                <?php rl_theme_status($category); ?>
+            <?php endif; ?>
             <?php if ($ancestors !== [] && ($hasExams || $isOlympiad)) : ?>
                 <nav class="rl-pilah" aria-label="Isi ruang ini">
                     <?php if (str_contains($practice, 'id="coba"')) : ?>
                         <a href="#coba" aria-current="true">Coba simulasi gratis</a>
                         <a href="#pilih-paket">Paket soal</a>
+                        <a href="<?php echo esc_url(rl_lessons_url($category)); ?>">Materi</a>
+                    <?php elseif ($lessons !== '') : ?>
+                        <a href="#materi" aria-current="true">Materi</a>
+                        <a href="#paket">Paket soal</a>
                     <?php else : ?>
                         <a href="#paket" aria-current="true">Paket soal</a>
+                        <a href="<?php echo esc_url(rl_lessons_url($category)); ?>">Materi</a>
                     <?php endif; ?>
-                    <a href="<?php echo esc_url(rl_lessons_url($category)); ?>">Materi</a>
                 </nav>
             <?php endif; ?>
         </div>
@@ -61,8 +75,20 @@ get_header();
 
 <section class="rl-band rl-band-rapat">
     <div class="rl-w">
+        <?php // Di halaman bidang seperti TWK, materinya lebih dulu, lalu contoh soal dan paketnya. ?>
+        <?php if ($lessons !== '') : ?>
+            <div id="materi">
+                <?php echo $lessons; ?>
+                <?php if ($examples !== []) : ?>
+                    <p class="rl-ke-contoh"><a class="rl-btn" href="<?php echo esc_url(current($examples)); ?>"><?php echo esc_html(key($examples) . ' dan pembahasan'); ?></a></p>
+                <?php endif; ?>
+                <?php echo rl_ad_html($category); ?>
+            </div>
+        <?php endif; ?>
+
         <?php if ($ancestors !== []) : ?>
             <div id="paket"><?php echo $practice; ?></div>
+            <?php echo rl_exam_guide_html($category); ?>
         <?php endif; ?>
 
         <?php if ($ancestors !== [] && $practice === '' && $category->status !== CategoryStatus::Open) : ?>
@@ -77,12 +103,6 @@ get_header();
 
         <?php if (! $isOlympiad && $ancestors !== [] && $practice === '' && $lessons === '' && $children !== []) : ?>
             <p class="rl-akan">Yang akan dibahas: <?php echo esc_html(implode(', ', array_column($children, 'name'))); ?>.</p>
-        <?php endif; ?>
-
-        <?php if ($lessons !== '') : ?>
-            <h2 class="rl-judul-materi">Materi <?php echo esc_html($category->name); ?></h2>
-            <?php echo $lessons; ?>
-            <?php echo rl_ad_html($category); ?>
         <?php endif; ?>
 
         <?php foreach ($groups as [$heading, $items]) : ?>

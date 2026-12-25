@@ -39,7 +39,7 @@ Perbandingan Gratis, Premium, dan Pro tampil di beranda dan di halaman Materi. H
 | Premium | Rp35.000 | Rp99.000 | Satu ujian pilihan siswa |
 | Pro | Rp59.000 | Rp149.000 | Semua ujian |
 
-Tanda **Segera hadir** pada manfaat yang bergantung pada isi hilang sendiri setelah paket soal atau materinya terbit. Pembelian belum dibuka. Sampai pembayaran selesai dibuat dan diuji, akses member diberikan lewat **RUANG LULUS > Siswa > Atur akses**.
+Tanda **Segera hadir** pada manfaat yang bergantung pada isi hilang sendiri setelah paket soal atau materinya terbit. Pembelian dibuka lewat menu Pembayaran (`09-pembayaran.md`). Untuk hadiah atau uji coba, akses member diberikan lewat **RUANG LULUS > Akun Member > Atur akses**.
 
 ## Ruang OSN
 

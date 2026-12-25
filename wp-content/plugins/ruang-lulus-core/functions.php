@@ -14,6 +14,7 @@ use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\Shortcodes;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Questions\QuestionRepository;
@@ -153,6 +154,42 @@ function rl_lessons_html(Category $category): string
 function rl_has_exams(Category $category): bool
 {
     return ExamRepository::open(QuestionRepository::termTree($category->id), withDrafts: true) !== [];
+}
+
+/** Judul besar halaman kategori. Halaman CPNS menyebut yang bisa dikerjakan di sana. */
+function rl_category_heading(Category $category): string
+{
+    $year = CivilGuide::facts()['year'];
+
+    return match (true) {
+        $category->id === CivilGuide::exam()?->id && CivilGuide::trialExam() !== null => "Simulasi CAT CPNS {$year}",
+        CivilGuide::isField($category) && Lessons::exist($category) => "Materi {$category->name} CPNS {$year}",
+        default => $category->name,
+    };
+}
+
+/** @return array<string, string> Jumlah soal, waktu, passing grade, dan jadwal. Kosong untuk ujian selain CPNS. */
+function rl_exam_highlights(Category $category): array
+{
+    return $category->id === CivilGuide::exam()?->id ? CivilGuide::highlights() : [];
+}
+
+/** Kalkulator nilai, panduan, dan tanya jawab di bawah paket soal CPNS. Kosong untuk ujian lain. */
+function rl_exam_guide_html(Category $category): string
+{
+    return $category->id === CivilGuide::exam()?->id ? View::render('panduan-cpns') : '';
+}
+
+/** @return array<string, string> Halaman panduan CPNS yang sudah terbit: nama, lalu alamatnya. */
+function rl_guide_links(): array
+{
+    return CivilGuide::links();
+}
+
+/** Ujian dari halaman panduan yang sedang dibuka, atau null untuk halaman lain. */
+function rl_guide_exam(): ?Category
+{
+    return is_page() && CivilGuide::pageOf(get_queried_object_id()) !== null ? CivilGuide::exam() : null;
 }
 
 function rl_setting(string $key): mixed

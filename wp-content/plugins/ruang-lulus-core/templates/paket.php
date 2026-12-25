@@ -40,7 +40,7 @@ $minutes = $isPartial ? AttemptService::freeMinutes($exam, (int) $exam->question
     $isDraft && ! $isTeam => ['tunggu', 'Segera hadir'],
     $isScheduled => ['tunggu', 'Dibuka ' . Time::show($exam->starts_at, 'l, j F Y, H.i')],
     $isLocked && PaymentSettings::isOpen() => ['terkunci', 'Buka dengan ' . $required->label()],
-    $isLocked => ['terkunci', 'Khusus ' . ($required === Tier::Pro ? 'Pro' : 'Premium dan Pro') . '. Pembeliannya belum dibuka.'],
+    $isLocked => ['terkunci', 'Khusus ' . ($required === Tier::Pro ? 'Pro' : 'Premium dan Pro')],
     $userId === 0 => ['masuk', 'Masuk untuk mulai'],
     $isRunning => ['mulai', 'Lanjutkan'],
     $left === 0 => ['tunggu', 'Jatah simulasi gratis tujuh hari ini sudah terpakai.'],
