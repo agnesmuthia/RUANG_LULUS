@@ -30,7 +30,7 @@ Untuk membagi satu mata pelajaran menjadi beberapa bagian, buat subkategori di b
 
 ### Materi SKB jabatan lain
 
-Sejak versi 0.16.2 ada jabatan **Polisi Kehutanan Pemula** dengan kategori `asn/cpns/skb/polisi-kehutanan-pemula`. Jabatan ini tidak dibagi lagi, jadi semua materinya langsung tampil di satu halaman. Pilihan jabatan muncul di atas materi SKB.
+Sejak versi 0.16.3 ada jabatan **Polisi Kehutanan Pemula** dengan kategori `asn/cpns/skb/polisi-kehutanan-pemula`. Jabatan ini tidak dibagi lagi, jadi semua materinya langsung tampil di satu halaman. Pilihan jabatan muncul di atas materi SKB.
 
 1. **Materi > Tulis materi**, isi judul dan isinya. Teks abu-abu yang tidak diisi tidak tampil.
 2. Di panel kanan, centang **Kategori Ujian**, misalnya Pancasila. Tanpa kategori, materinya tidak muncul di halaman Materi.
