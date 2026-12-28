@@ -28,6 +28,10 @@ Di `materi.csv`, kolom `kategori` diisi jalurnya, misalnya `asn/cpns/skb/guru/ma
 
 Untuk membagi satu mata pelajaran menjadi beberapa bagian, buat subkategori di bawahnya lewat **RUANG LULUS > Kategori Ujian**. Nama subkategori menjadi judul kelompok. Semua isi di bawah SKB otomatis khusus Premium dan Pro.
 
+### Materi SKB jabatan lain
+
+Sejak versi 0.16.2 ada jabatan **Polisi Kehutanan Pemula** dengan kategori `asn/cpns/skb/polisi-kehutanan-pemula`. Jabatan ini tidak dibagi lagi, jadi semua materinya langsung tampil di satu halaman. Pilihan jabatan muncul di atas materi SKB.
+
 1. **Materi > Tulis materi**, isi judul dan isinya. Teks abu-abu yang tidak diisi tidak tampil.
 2. Di panel kanan, centang **Kategori Ujian**, misalnya Pancasila. Tanpa kategori, materinya tidak muncul di halaman Materi.
 3. Atur batas bacanya:

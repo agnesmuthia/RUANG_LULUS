@@ -28,6 +28,7 @@ $general = $choices[0]['category']->id ?? 0;
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>
+    <?php if ($choices !== []) : ?>
     <nav aria-label="Materi SKB <?php echo esc_attr($job->name); ?>">
         <ul>
             <li><a href="<?php echo esc_url("{$job->url}#materi"); ?>"<?php echo $selectedId === $job->id ? ' aria-current="page"' : ''; ?>><strong>Pengantar</strong><span>Mulai dari sini</span></a></li>
@@ -42,10 +43,15 @@ $general = $choices[0]['category']->id ?? 0;
             <p><strong>Mata pelajaran yang sedang disiapkan:</strong> <?php echo esc_html(implode(', ', array_map(static fn (array $choice): string => $choice['category']->name, $coming))); ?>.</p>
         <?php endif; ?>
     </nav>
+    <?php endif; ?>
     <?php if ($data['lessons'] === []) : ?>
         <div class="rl-siap">
-            <h2><?php echo esc_html($selectedId === $job->id ? "Pengantar SKB {$job->name}" : "Materi {$category->name}"); ?> sedang disiapkan</h2>
-            <p>Materinya disusun mengikuti materi pokok resmi dan diperiksa dulu sebelum terbit. Sementara itu, pilih bagian yang sudah tersedia di atas.</p>
+            <h2><?php echo esc_html(match (true) {
+                $choices === [] => "Materi SKB {$job->name}",
+                $selectedId === $job->id => "Pengantar SKB {$job->name}",
+                default => "Materi {$category->name}",
+            }); ?> sedang disiapkan</h2>
+            <p>Materinya disusun mengikuti materi pokok resmi dan diperiksa dulu sebelum terbit.<?php echo $choices === [] ? '' : ' Sementara itu, pilih bagian yang sudah tersedia di atas.'; ?></p>
             <a class="rl-btn" href="<?php echo esc_url(add_query_arg('perihal', 'soal', Pages::url('kontak'))); ?>">Beri tahu kami kebutuhanmu</a>
         </div>
     <?php else : ?>

@@ -187,8 +187,8 @@ $groups = array_filter([
 
     <?php if ($data['jobSubjects'] !== []) : ?>
         <section class="rl-cepat" id="paket-skb">
-            <h2>Paket soal SKB guru</h2>
-            <p class="rl-lead">Pilih mata pelajaranmu. Terbuka untuk Premium CPNS dan Pro.</p>
+            <h2>Paket soal SKB</h2>
+            <p class="rl-lead">Pilih mata pelajaran guru atau jabatanmu. Terbuka untuk Premium CPNS dan Pro.</p>
             <ul>
                 <?php foreach ($data['jobSubjects'] as $subject) : ?>
                     <li><a class="rl-btn garis" href="<?php echo esc_url("{$subject->url}#paket"); ?>"><?php echo esc_html($subject->name); ?></a></li>

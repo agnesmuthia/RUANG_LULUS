@@ -34,6 +34,7 @@ Semuanya dibuat sebagai draf. Pengunjung melihat paket member yang masih draf se
 - Jumlah soal bisa diubah di **RUANG LULUS > Simulasi > Ubah**, misalnya 80 untuk jabatan yang dominan hitungan.
 - Pengunjung baru melihat paketnya setelah terbit. Tempatnya di halaman mata pelajaran itu, di bawah materi, terpisah dari 55 paket SKD.
 - Soal SKB tidak pernah dipakai untuk latihan singkat atau simulasi singkat, juga untuk member.
+- Jabatan selain guru, misalnya Polisi Kehutanan Pemula, tidak punya draf bawaan. Drafnya dibuat oleh `simulasi.csv` di dalam ZIP soal.
 
 ### Paket soal PPPK
 

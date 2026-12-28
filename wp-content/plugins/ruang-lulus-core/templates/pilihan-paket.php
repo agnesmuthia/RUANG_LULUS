@@ -11,6 +11,7 @@ use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Catalog\Catalog;
+use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Knowledge\Lessons;
@@ -47,11 +48,14 @@ $hasOlympiad = array_any($packets, static fn (object $exam): bool => (int) $exam
 $hasProTryout = array_any($packets, static fn (object $exam): bool => (int) $exam->min_tier === Tier::Pro->value && $exam->starts_at !== null);
 $hasLessons = Lessons::exist();
 $lessonsOpen = (bool) Settings::get('lessons_open');
-// Isi SKB yang sudah ditulis baru jabatan guru, jadi disebut apa adanya.
 $memberFields = LessonAccess::memberFieldIds();
 $memberField = Catalog::find($memberFields[0] ?? 0);
 $hasMemberLessons = $memberField !== null && Lessons::exist($memberField);
-$jobSubjects = array_column(JobExams::subjects(), 'name');
+// Mata pelajaran guru dan jabatan lain disebut terpisah, dan hanya yang sudah terbit.
+$subjects = JobExams::subjects();
+$teacherSubjects = array_column(array_filter($subjects, JobLessons::isTeacher(...)), 'name');
+$otherSubjects = array_column(array_filter($subjects, static fn (Category $subject): bool => ! JobLessons::isTeacher($subject)), 'name');
+$otherLessons = array_column(JobLessons::otherJobs(), 'name');
 $ebookBenefit = static fn (Tier $tier): array => Pricing::percentFor($tier) > 0 && EbookRepository::published(1) !== [] ? [['Diskon e-book ' . Pricing::percentFor($tier) . '%', true]] : [];
 $showsExplanations = (bool) Settings::get('free_full_explanations');
 
@@ -71,8 +75,10 @@ $plans = [
         ['Paket OSN utuh sampai soal terakhir', $hasOlympiad],
         ...($lessonsOpen ? [] : [['Semua materi ujian itu sampai selesai', $hasLessons]]),
         ...($memberFields === [] ? [] : [['Materi SKB guru bila memilih CPNS: ' . JobLessons::teacherSummary(), $hasMemberLessons]]),
+        ...($memberFields === [] || $otherLessons === [] ? [] : [['Materi SKB ' . ExamRepository::join($otherLessons) . ' bila memilih CPNS', true]]),
         ['Latihan tanpa batas harian di semua tingkat kesulitan', true],
-        ...($jobSubjects === [] ? [] : [['Paket soal SKB guru: ' . ExamRepository::join($jobSubjects), true]]),
+        ...($teacherSubjects === [] ? [] : [['Paket soal SKB guru: ' . ExamRepository::join($teacherSubjects), true]]),
+        ...($otherSubjects === [] ? [] : [['Paket soal SKB ' . ExamRepository::join($otherSubjects), true]]),
         ['Simulasi bisa diulang tanpa batas mingguan', true],
         ['Pembahasan lengkap dan penguasaan setiap materi', true],
         ['Latihan ulang khusus soal yang belum tepat', true],
