@@ -219,6 +219,8 @@ final class ExamRepository
             $wpdb->insert(Table::ExamSections->name(), [...$section, 'exam_id' => $id, 'position' => $index + 1]);
         }
 
+        CategoryOpening::open($id);
+
         return $id;
     }
 
@@ -227,6 +229,7 @@ final class ExamRepository
         global $wpdb;
 
         $wpdb->update(Table::Exams->name(), ['status' => $status->value, 'updated_at' => Time::now()], ['id' => $id]);
+        CategoryOpening::open($id);
     }
 
     /**
