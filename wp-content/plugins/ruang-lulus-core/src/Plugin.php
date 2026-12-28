@@ -29,6 +29,7 @@ use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Database\Schema;
 use RuangLulus\Core\Exams\AttemptApi;
 use RuangLulus\Core\Exams\AttemptCron;
+use RuangLulus\Core\Exams\CategoryOpening;
 use RuangLulus\Core\Exams\ExamSeeder;
 use RuangLulus\Core\Exams\QuickTryApi;
 use RuangLulus\Core\Front\ExamForms;
@@ -144,6 +145,7 @@ final class Plugin
         SourceSeeder::run();
         Pages::install();
         ExamSeeder::run();
+        CategoryOpening::catchUp();
         PlanSeeder::run();
         ArticleSeeder::run();
         JobLessons::organize();
