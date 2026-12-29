@@ -69,6 +69,7 @@ function rl_theme_header_menu(): array
         'LPDP' => [rl_category('scholarship/lpdp')],
         'IELTS' => array_map(rl_category(...), ['bahasa/ielts-academic', 'bahasa/ielts-general-training']),
         'TKA' => array_map(rl_category(...), ['sekolah/tka-sd', 'sekolah/tka-smp', 'sekolah/tka-sma', 'sekolah/tka-smk']),
+        'UTBK' => [rl_category('kampus/utbk-snbt')],
     ];
     $menu = [];
     $page = static fn (string $title, string $url, bool $active): array

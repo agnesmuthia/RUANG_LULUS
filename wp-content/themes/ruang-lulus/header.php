@@ -34,7 +34,7 @@ $account = is_user_logged_in() ? ['Dasbor', rl_url('dasbor')] : ['Masuk', rl_url
                 <a class="rl-btn t" href="<?php echo esc_url($account[1]); ?>"><?php echo esc_html($account[0]); ?></a>
             <?php else : ?>
                 <a class="masuk" href="<?php echo esc_url($account[1]); ?>"><?php echo esc_html($account[0]); ?></a>
-                <a class="rl-btn t" href="<?php echo esc_url(rl_url('daftar')); ?>">Daftar<span class="rl-lebar">&nbsp;gratis</span></a>
+                <a class="rl-btn t" href="<?php echo esc_url(rl_url('daftar')); ?>">Daftar</a>
             <?php endif; ?>
             <details class="rl-menu">
                 <summary aria-label="Buka menu">
