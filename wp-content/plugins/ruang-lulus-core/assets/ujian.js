@@ -2,6 +2,7 @@
 
 import { bacaJawaban, isiJawaban, lengkap, terjawab } from 'rl-jawaban';
 import { tampilkanPembahasan } from 'rl-pembahasan';
+import { pasangRekaman } from 'rl-rekaman';
 
 const form = document.querySelector('[data-rl-ujian]');
 const wadah = document.getElementById('wp-script-module-data-rl-ujian');
@@ -16,6 +17,7 @@ const mulai = ({ sesi, api, nonce, sisa, latihan }) => {
   const panel = cari('.rl-ujian-panel');
   const bukaPanel = cari('[data-panel]');
   const dialog = cari('dialog');
+  const gantiRekaman = pasangRekaman(soal);
   let aktif = 0;
 
   const umumkan = (teks) => {
@@ -57,6 +59,7 @@ const mulai = ({ sesi, api, nonce, sisa, latihan }) => {
   const tampilkan = (urutan, fokus = true) => {
     aktif = Math.max(0, Math.min(soal.length - 1, urutan));
     soal.forEach((kotak, i) => { kotak.hidden = i !== aktif; });
+    gantiRekaman(soal[aktif]);
     nomor.forEach((tautan, id) => {
       id === soal[aktif].dataset.soal ? tautan.setAttribute('aria-current', 'true') : tautan.removeAttribute('aria-current');
     });

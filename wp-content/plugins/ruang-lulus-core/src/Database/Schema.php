@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 21;
+    public const int VERSION = 22;
 
     private const string OPTION = 'rl_schema_version';
 

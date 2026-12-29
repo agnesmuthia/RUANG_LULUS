@@ -121,6 +121,8 @@
 .rl .rl-petunjuk-soal { margin-top: 16px; font-weight: 600; color: var(--rl-ungu-tua); }
 .rl .rl-ujian-lembar > .rl-petunjuk-soal { margin: 0 0 18px; }
 .rl .rl-rekaman { max-width: 520px; margin: 18px 0 0; }
+.rl .rl-rekaman.is-bersama { margin: 0 0 20px; }
+.rl .rl-rekaman[hidden] { display: none; }
 .rl-rekaman figcaption { margin-bottom: 6px; font-size: 14px; font-weight: 600; }
 .rl-rekaman audio { display: block; width: 100%; }
 .rl-pernyataan { margin-top: 16px; border-top: 1.5px solid var(--rl-garis); }

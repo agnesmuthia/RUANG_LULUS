@@ -136,7 +136,7 @@ $added = [
     'auditor-ahli-pertama' => 'Auditor Ahli Pertama',
     'penelaah-teknis-kebijakan' => 'Penelaah Teknis Kebijakan',
 ];
-$check('delapan jabatan versi 0.17.1 terpasang dengan nama dan alamat yang benar', array_all($added, static function (string $name, string $slug) use ($terms): bool {
+$check('delapan jabatan versi 0.18.0 terpasang dengan nama dan alamat yang benar', array_all($added, static function (string $name, string $slug) use ($terms): bool {
     $job = Catalog::find((int) ($terms["asn/cpns/skb/{$slug}"] ?? 0));
 
     return $job !== null && ! JobLessons::isTeacher($job) && JobLessons::heading($job) === "Materi SKB {$name}" && (string) term_description($job->id) !== '';

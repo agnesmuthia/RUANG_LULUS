@@ -32,7 +32,7 @@ Untuk membagi satu mata pelajaran menjadi beberapa bagian, buat subkategori di b
 
 Sejak versi 0.16.3 ada jabatan **Polisi Kehutanan Pemula** dengan kategori `asn/cpns/skb/polisi-kehutanan-pemula`. Jabatan ini tidak dibagi lagi, jadi semua materinya langsung tampil di satu halaman. Pilihan jabatan muncul di atas materi SKB.
 
-Versi 0.17.1 menambah delapan jabatan dengan pola yang sama. Isi kolom `kategori` di `materi.csv`:
+Versi 0.18.0 menambah delapan jabatan dengan pola yang sama. Isi kolom `kategori` di `materi.csv`:
 
 | Jabatan | Kategori |
 | --- | --- |
