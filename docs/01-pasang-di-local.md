@@ -30,7 +30,7 @@ Pendaftaran siswa terkunci sampai kedua halaman itu terbit.
 2. Buka jendela Incognito, lalu daftar sebagai siswa di `/daftar/`.
 3. Email dari situs lokal tidak dikirim sungguhan. Di Local, buka tab **Tools > Mailpit > Open Mailpit** untuk membaca email aktivasinya.
 4. Klik tautan aktivasi, masukkan kata sandi, lalu pilih target ujian di dasbor.
-5. Daftar sekali lagi dengan tanggal lahir di bawah 18 tahun. Kolom email wali akan muncul, isi dengan email lain. Akun baru aktif setelah siswa memverifikasi email dan wali menyetujui lewat email.
+5. Daftar sekali lagi dengan tanggal lahir di bawah 18 tahun. Kolom email wali akan muncul, isi dengan email lain. Pilih juga tujuan belajarnya. Orang tua menerima email berisi manfaat akun dan tautan persetujuan. Setelah setuju, anak menerima email berisi nama pengguna dan tautan untuk masuk.
 
 ## Kalau ada masalah
 

@@ -101,6 +101,7 @@ body { margin: 0; background: var(--rl-putih); }
 .rl-sandi button:hover { text-decoration: underline; }
 .rl-sandi button:focus-visible { outline: 3px solid var(--rl-ungu); outline-offset: -3px; }
 /* Tanpa JavaScript kolom wali selalu tampil, karena usianya baru diketahui setelah formulir dikirim. */
+.rl-wali .rl-isian + .rl-isian { margin-top: 20px; }
 @media (scripting: enabled) { .rl-wali:not(.is-perlu) { display: none; } }
 .rl-isian input:disabled { background: var(--rl-ungu-muda); border-color: var(--rl-garis); color: var(--rl-redup); }
 .rl-isian [aria-invalid="true"] { border-color: #b3261e; }

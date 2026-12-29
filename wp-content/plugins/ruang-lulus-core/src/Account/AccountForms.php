@@ -15,6 +15,7 @@ use RuangLulus\Core\Payments\CheckoutForms;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Store\EbookRepository;
 use RuangLulus\Core\Support\RateLimiter;
+use RuangLulus\Core\Support\Settings;
 use WP_User;
 
 /** Menerima semua formulir akun. Aturan bisnisnya berada di Registration dan Profile. */
@@ -93,35 +94,38 @@ final class AccountForms
                 (int) self::text('birth_day'),
             ),
             'guardian_email' => sanitize_email(self::raw('guardian_email')),
+            'goal' => absint(self::raw('goal')),
             'agree' => self::raw('agree') === '1',
         ];
+        $age = Registration::age($data['birth_date']);
+        $next = ['info' => $age !== null && $age < Settings::ADULT_AGE ? 'cek-wali' : 'cek-email'];
         $errors = Registration::validate($data);
 
         // Kolom jebakan yang tidak terlihat manusia. Bot yang mengisinya diberi kesan berhasil.
         if (self::raw('website') !== '') {
-            self::go('verifikasi', ['info' => 'cek-email']);
+            self::go('verifikasi', $next);
         }
 
         if ($errors === [] && RateLimiter::hit('daftar:' . RateLimiter::clientIp(), HOUR_IN_SECONDS) > 40) {
             $errors[''] = 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi satu jam lagi.';
         }
 
-        if ($errors === [] && self::tooManyEmails($data['email'])) {
+        if ($errors === [] && (self::tooManyEmails($data['email']) || ($next['info'] === 'cek-wali' && self::tooManyEmails($data['guardian_email'])))) {
             $errors[''] = 'Kami sudah mengirim beberapa email ke alamat itu. Cek folder spam atau coba lagi satu jam lagi.';
         }
 
         if ($errors === [] && ! Registration::register($data)) {
-            $errors[''] = 'Email verifikasi belum berhasil dikirim. Coba lagi beberapa menit lagi.';
+            $errors[''] = 'Emailnya belum berhasil dikirim. Coba lagi beberapa menit lagi.';
         }
 
         if ($errors !== []) {
             unset($data['password'], $data['agree']);
-            FormState::fail($errors, $data);
+            FormState::fail($errors, ['goal' => (string) $data['goal']] + $data);
 
             return;
         }
 
-        self::go('verifikasi', ['info' => 'cek-email']);
+        self::go('verifikasi', $next);
     }
 
     private static function signIn(): void

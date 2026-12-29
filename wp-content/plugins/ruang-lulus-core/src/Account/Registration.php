@@ -6,11 +6,15 @@ namespace RuangLulus\Core\Account;
 
 use DateTimeImmutable;
 use RuangLulus\Core\Access\Roles;
+use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Support\AuditLog;
 use RuangLulus\Core\Support\Settings;
 use WP_User;
 
-/** Aturan pendaftaran: validasi, verifikasi email, dan persetujuan wali untuk pengguna di bawah 18 tahun. */
+/**
+ * Aturan pendaftaran. Dewasa: verifikasi email, lalu aktif.
+ * Di bawah 18 tahun: email persetujuan ke orang tua, lalu email "disetujui" ke anak yang tautannya mengaktifkan akun.
+ */
 final class Registration
 {
     public const int MIN_PASSWORD_LENGTH = 10;
@@ -21,6 +25,16 @@ final class Registration
         return get_privacy_policy_url() !== '' && self::termsUrl() !== '';
     }
 
+    /** Kata sandi baru dibuat lewat tautan di email, jadi email pendaftar sudah terbukti miliknya. */
+    public static function watchPasswordReset(): void
+    {
+        add_action('after_password_reset', static function (WP_User $user): void {
+            if (AccountStatus::of($user->ID) === AccountStatus::PendingEmail) {
+                self::confirmEmail($user);
+            }
+        });
+    }
+
     public static function termsUrl(): string
     {
         $page = get_page_by_path('syarat-layanan');
@@ -29,7 +43,7 @@ final class Registration
     }
 
     /**
-     * @param array{full_name: string, email: string, password: string, birth_date: string, guardian_email: string, agree: bool} $data
+     * @param array{full_name: string, email: string, password: string, birth_date: string, guardian_email: string, goal: int, agree: bool} $data
      * @return array<string, string> Pesan kesalahan per kolom. Kosong berarti valid.
      */
     public static function validate(array $data): array
@@ -39,6 +53,9 @@ final class Registration
 
         if ($nameLength < 2 || $nameLength > 60) {
             $errors['full_name'] = 'Isi nama 2 sampai 60 huruf.';
+        } elseif (preg_match("/^[\p{L}\p{M}](?:[\p{L}\p{M} '’-]|\.(?=\s|$))*$/u", $data['full_name']) !== 1) {
+            // Nama ikut tertulis di email untuk orang tua, jadi tidak boleh memuat alamat situs.
+            $errors['full_name'] = 'Tulis nama dengan huruf saja. Beri spasi setelah titik, misalnya M. Rizky.';
         }
 
         if (! is_email($data['email'])) {
@@ -66,6 +83,10 @@ final class Registration
             } elseif (strcasecmp($data['guardian_email'], $data['email']) === 0) {
                 $errors['guardian_email'] = 'Email wali harus berbeda dari emailmu.';
             }
+
+            if (! in_array($data['goal'], array_column(Catalog::exams(), 'id'), true)) {
+                $errors['goal'] = 'Pilih ujian yang ingin kamu siapkan. Pilihan ini kami tunjukkan kepada orang tuamu.';
+            }
         }
 
         if (! $data['agree']) {
@@ -78,23 +99,23 @@ final class Registration
     /**
      * Hasilnya selalu sama di mata pengunjung, sehingga orang lain tidak bisa menebak email siapa yang terdaftar.
      *
-     * @param array{full_name: string, email: string, password: string, birth_date: string, guardian_email: string, agree: bool} $data
+     * @param array{full_name: string, email: string, password: string, birth_date: string, guardian_email: string, goal: int, agree: bool} $data
      */
     public static function register(array $data): bool
     {
         $existing = get_user_by('email', $data['email']);
 
         if ($existing instanceof WP_User) {
-            $status = AccountStatus::of($existing->ID);
-
-            if ($status !== AccountStatus::PendingEmail) {
-                return $status === AccountStatus::Active ? Mailer::alreadyRegistered($existing) : self::resend($existing);
+            if (AccountStatus::of($existing->ID) === AccountStatus::Active) {
+                return Mailer::alreadyRegistered($existing);
             }
 
             // Email belum terbukti milik siapa pun, jadi pendaftaran terbaru menggantikan yang lama.
+            // Anak yang salah menulis email orang tuanya juga cukup mendaftar lagi.
             self::delete($existing->ID);
         }
 
+        $isMinor = self::age($data['birth_date']) < Settings::ADULT_AGE;
         $userId = wp_insert_user([
             // Nama pengguna acak supaya nama asli atau email tidak muncul di URL mana pun.
             'user_login' => 'siswa_' . bin2hex(random_bytes(6)),
@@ -104,7 +125,7 @@ final class Registration
             'first_name' => $data['full_name'],
             'role' => Roles::STUDENT,
             'meta_input' => [
-                AccountStatus::META => AccountStatus::PendingEmail->value,
+                AccountStatus::META => ($isMinor ? AccountStatus::PendingGuardian : AccountStatus::PendingEmail)->value,
                 'rl_birth_date' => $data['birth_date'],
                 'rl_policy_accepted' => self::policyVersion(),
             ],
@@ -114,17 +135,22 @@ final class Registration
             return false;
         }
 
-        if (self::age($data['birth_date']) < Settings::ADULT_AGE) {
-            GuardianConsents::request($userId, $data['guardian_email'], self::policyVersion());
+        $user = new WP_User($userId);
+
+        if (! $isMinor) {
+            return Mailer::verifyEmail($user);
         }
 
-        return Mailer::verifyEmail(new WP_User($userId));
+        Profile::saveTargets($userId, [$data['goal']]);
+        GuardianConsents::request($userId, $data['guardian_email'], self::policyVersion());
+
+        return Mailer::askGuardian($user, $data['guardian_email']);
     }
 
     public static function resend(WP_User $user): bool
     {
         return match (AccountStatus::of($user->ID)) {
-            AccountStatus::PendingEmail => Mailer::verifyEmail($user),
+            AccountStatus::PendingEmail => GuardianConsents::isApproved($user->ID) ? Mailer::accountApproved($user) : Mailer::verifyEmail($user),
             AccountStatus::PendingGuardian => Mailer::askGuardian(
                 $user,
                 (string) GuardianConsents::find($user->ID)?->guardian_email,
@@ -134,7 +160,7 @@ final class Registration
     }
 
     /**
-     * Dipanggil setelah siswa membuka tautan di emailnya dan mengetik kata sandinya.
+     * Dipanggil setelah siswa membuka tautan di emailnya dan mengetik kata sandinya, atau membuat kata sandi baru lewat email.
      * Kata sandi diminta supaya orang yang mendaftarkan email orang lain tidak ikut mendapat akses.
      */
     public static function confirmEmail(WP_User $user): AccountStatus
@@ -155,13 +181,14 @@ final class Registration
         return AccountStatus::Active;
     }
 
+    /** Akun menyala begitu anak membuka tautan di email "disetujui", yang sekaligus membuktikan emailnya benar. */
     public static function approveByGuardian(WP_User $user): void
     {
         ActivationToken::Guardian->revoke($user->ID);
         GuardianConsents::approve($user->ID);
-        AccountStatus::Active->saveFor($user->ID);
+        AccountStatus::PendingEmail->saveFor($user->ID);
         AuditLog::record('guardian_approved', 'user', $user->ID);
-        Mailer::accountActive($user);
+        Mailer::accountApproved($user);
     }
 
     public static function rejectByGuardian(WP_User $user): void
