@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 
 use RuangLulus\Core\Account\ActivationToken;
+use RuangLulus\Core\Account\GuardianConsents;
+use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 
@@ -13,8 +15,9 @@ defined('ABSPATH') || exit;
 
 $messages = [
     'cek-email' => ['Cek emailmu', 'Kalau alamatnya benar, email dari kami akan masuk dalam beberapa menit. Buka tautan di dalamnya untuk melanjutkan. Belum ada? Periksa folder spam.'],
+    'cek-wali' => ['Minta orang tuamu membuka emailnya', 'Kami sudah mengirim email ke orang tua atau walimu. Setelah mereka menyetujui, kamu menerima email berisi tautan untuk masuk. Belum ada? Minta mereka memeriksa folder spam. Kalau alamatnya salah tulis, cukup daftar sekali lagi.'],
     'tunggu-wali' => ['Tinggal satu langkah lagi', 'Emailmu sudah terverifikasi. Kami sudah meminta persetujuan orang tua atau walimu lewat email. Kamu akan dikabari begitu mereka menyetujui.'],
-    'wali-setuju' => ['Terima kasih, persetujuan Anda tersimpan', 'Akun anak Anda sudah aktif. Anda bisa meminta salinan atau penghapusan datanya kapan saja lewat kontak di Kebijakan Privasi.'],
+    'wali-setuju' => ['Terima kasih, persetujuan Anda tersimpan', 'Kami sudah mengirim email ke anak Anda, berisi nama pengguna dan tautan untuk masuk. Anda bisa meminta salinan atau penghapusan datanya kapan saja lewat kontak di Kebijakan Privasi.'],
     'wali-tolak' => ['Akun sudah dihapus', 'Terima kasih atas jawaban Anda. Akun dan data pendaftarannya sudah kami hapus.'],
     'akun-dihapus' => ['Akunmu sudah dihapus', 'Data belajar dan data pribadimu sudah dihapus dari RUANG LULUS. Semoga sukses dengan ujianmu.'],
 ];
@@ -30,6 +33,7 @@ $user = $data['user'];
     <form class="rl-form" method="post">
         <h2>Halo, <?php echo esc_html($user->display_name); ?></h2>
         <p>Ketik kata sandi yang kamu buat saat mendaftar untuk mengaktifkan akun.</p>
+        <p>Nama penggunamu: <strong><?php echo esc_html($user->user_email); ?></strong></p>
         <?php
         View::alert();
         View::action('verifikasi_email');
@@ -38,11 +42,24 @@ $user = $data['user'];
         <input type="hidden" name="akun" value="<?php echo esc_attr((string) $user->ID); ?>">
         <input type="hidden" name="token" value="<?php echo esc_attr($data['token']); ?>">
         <button class="rl-btn" type="submit">Aktifkan akun</button>
+        <p class="rl-form-kaki"><a href="<?php echo esc_url(wp_lostpassword_url()); ?>">Lupa kata sandi?</a></p>
     </form>
 <?php elseif ($user && $data['purpose'] === ActivationToken::Guardian) : ?>
     <form class="rl-form" method="post">
         <h2>Izinkan <?php echo esc_html($user->display_name); ?> belajar di sini?</h2>
-        <p>RUANG LULUS adalah platform latihan persiapan ujian. Data yang kami simpan:</p>
+        <p>
+            RUANG LULUS adalah tempat latihan persiapan ujian.
+            <?php if (($goals = array_column(Profile::targets($user->ID), 'name')) !== []) : ?>
+                Tujuan belajar anak Anda: <strong>persiapan <?php echo esc_html(implode(', ', $goals)); ?></strong>.
+            <?php endif; ?>
+        </p>
+        <p>Manfaat akun ini:</p>
+        <ul>
+            <?php foreach (GuardianConsents::BENEFITS as $benefit) : ?>
+                <li><?php echo esc_html($benefit); ?></li>
+            <?php endforeach; ?>
+        </ul>
+        <p>Data yang kami simpan:</p>
         <ul>
             <li>nama, email, dan tanggal lahir anak</li>
             <li>email Anda sebagai bukti persetujuan</li>

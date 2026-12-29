@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 
 use RuangLulus\Core\Account\Registration;
+use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Front\FormState;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
@@ -35,8 +36,15 @@ defined('ABSPATH') || exit;
             'guardian_email',
             'Email orang tua atau wali',
             'email',
-            'Wajib bila usiamu di bawah 18 tahun. Kami mengirim permintaan persetujuan ke alamat ini.',
+            'Wajib bila usiamu di bawah 18 tahun. Pakai email yang masih aktif, karena tautan persetujuannya kami kirim ke sana.',
         );
+        $exams = [];
+
+        foreach (Catalog::rooms() as $room) {
+            $exams[$room->name] = array_column(Catalog::childrenOf($room->id), 'name', 'id');
+        }
+
+        View::select('goal', 'Tujuan belajarmu', array_filter($exams), 'Ujian yang ingin kamu siapkan. Kami tunjukkan kepada orang tua atau walimu.');
         ?>
     </div>
     <div class="rl-jebakan" aria-hidden="true">

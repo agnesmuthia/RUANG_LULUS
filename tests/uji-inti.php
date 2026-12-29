@@ -40,12 +40,14 @@ $check = static function (string $label, bool $passed) use (&$failures): void {
 };
 $yearsAgo = static fn (int $years, string $shift = ''): string
     => current_datetime()->modify("-{$years} years {$shift}")->format('Y-m-d');
+$goal = rl_category('sekolah/tka-smp')->id;
 $form = static fn (array $changes = []): array => $changes + [
     'full_name' => 'Siswa Uji',
     'email' => 'uji-' . wp_generate_password(8, false) . '@example.com',
     'password' => 'kalimat sandi uji',
     'birth_date' => $yearsAgo(20),
     'guardian_email' => '',
+    'goal' => $goal,
     'agree' => true,
 ];
 $emails = [];
@@ -81,6 +83,10 @@ $check('17 tahun tanpa wali ditolak', isset(Registration::validate($form(['birth
 $check('tepat 18 tahun tidak perlu wali', Registration::validate($form(['birth_date' => $yearsAgo(18)])) === []);
 $same = $form(['birth_date' => $yearsAgo(15)]);
 $check('email wali sama dengan email anak ditolak', isset(Registration::validate(['guardian_email' => strtoupper($same['email'])] + $same)['guardian_email']));
+$check('anak tanpa tujuan belajar ditolak', isset(Registration::validate($form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'wali@example.com', 'goal' => 0]))['goal']));
+$check('dewasa tidak perlu tujuan belajar', Registration::validate($form(['goal' => 0])) === []);
+$named = static fn (string $name): bool => ! isset(Registration::validate($form(['full_name' => $name]))['full_name']);
+$check('nama berisi alamat situs ditolak, nama biasa diterima', ! $named('Klik promo.com') && ! $named('http://a.b') && $named("M. Rizky Nur'aini") && $named('Siti-Aisyah S.'));
 $check('tanggal mustahil ditolak', isset(Registration::validate($form(['birth_date' => '2005-02-31']))['birth_date']));
 $check('tanpa persetujuan ditolak', isset(Registration::validate($form(['agree' => false]))['agree']));
 
@@ -99,21 +105,41 @@ $check('token hanya sekali pakai', ! ActivationToken::Email->isValid($user->ID, 
 $check('login berhasil setelah aktif', wp_authenticate($adult['email'], $adult['password']) instanceof WP_User);
 
 $child = $form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'wali-uji@example.com']);
+$emails = [];
 Registration::register($child);
 $minor = get_user_by('email', $child['email']);
-$check('anak menunggu wali', Registration::confirmEmail($minor) === AccountStatus::PendingGuardian);
-$check('wali menerima email', end($emails)['to'] === 'wali-uji@example.com');
+$check('anak menunggu wali', AccountStatus::of($minor->ID) === AccountStatus::PendingGuardian);
+$check('hanya wali yang menerima email, berisi manfaat dan tujuan belajar', array_column($emails, 'to') === ['wali-uji@example.com']
+    && str_contains($emails[0]['message'], GuardianConsents::BENEFITS[0]) && str_contains($emails[0]['message'], 'persiapan TKA SMP'));
 $check('anak belum bisa login', is_wp_error(wp_authenticate($child['email'], $child['password'])));
 Registration::approveByGuardian($minor);
+$approved = end($emails);
+$check('email ke anak memuat nama pengguna tanpa kata sandi', $approved['to'] === $child['email'] && str_contains($approved['message'], "Nama pengguna (emailmu): {$child['email']}")
+    && ! str_contains($approved['message'], $child['password']) && str_contains($approved['message'], wp_lostpassword_url()));
+$check('akun menyala setelah anak membuka tautannya', Registration::confirmEmail($minor) === AccountStatus::Active);
 $check('anak aktif setelah disetujui', wp_authenticate($child['email'], $child['password']) instanceof WP_User);
 $check('bukti persetujuan tersimpan', GuardianConsents::find($minor->ID)->status === 'approved');
 
 $rejected = $form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'wali-uji@example.com']);
 Registration::register($rejected);
 $rejectedUser = get_user_by('email', $rejected['email']);
-Registration::confirmEmail($rejectedUser);
 Registration::rejectByGuardian($rejectedUser);
 $check('penolakan wali menghapus akun dan datanya', ! get_user_by('email', $rejected['email']) && GuardianConsents::find($rejectedUser->ID) === null);
+
+$forgetful = $form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'wali-uji@example.com']);
+Registration::register($forgetful);
+$forgotten = get_user_by('email', $forgetful['email']);
+reset_password($forgotten, 'sandi baru sekali');
+$check('lupa kata sandi tidak melewati persetujuan wali', AccountStatus::of($forgotten->ID) === AccountStatus::PendingGuardian);
+Registration::approveByGuardian($forgotten);
+reset_password($forgotten, 'sandi baru lagi');
+$check('kata sandi baru lewat email mengaktifkan akun yang sudah disetujui', wp_authenticate($forgetful['email'], 'sandi baru lagi') instanceof WP_User);
+
+$typo = $form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'salah-tulis@example.com']);
+Registration::register($typo);
+$emails = [];
+Registration::register(['guardian_email' => 'wali-uji@example.com'] + $typo);
+$check('mendaftar lagi memperbaiki email wali yang salah tulis', array_column($emails, 'to') === ['wali-uji@example.com']);
 
 $hijack = $form(['password' => 'sandi milik penyerang']);
 Registration::register($hijack);

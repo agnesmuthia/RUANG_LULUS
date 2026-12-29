@@ -63,6 +63,38 @@ final class View
         echo '</div>';
     }
 
+    /** @param array<int|string, array<int|string, string>> $groups Nama kelompok => [nilai => teks]. */
+    public static function select(string $name, string $label, array $groups, string $hint = ''): void
+    {
+        $error = FormState::error($name);
+
+        printf(
+            '<div class="rl-isian"><label for="rl-%1$s">%2$s</label><select name="%1$s" id="rl-%1$s" aria-describedby="rl-%1$s-petunjuk%3$s"%4$s><option value="">Pilih dulu</option>',
+            esc_attr($name),
+            esc_html($label),
+            $error === '' ? '' : esc_attr(" rl-{$name}-salah"),
+            $error === '' ? '' : ' aria-invalid="true"',
+        );
+
+        foreach ($groups as $group => $options) {
+            printf('<optgroup label="%s">', esc_attr((string) $group));
+
+            foreach ($options as $value => $option) {
+                printf('<option value="%s"%s>%s</option>', esc_attr((string) $value), selected((string) $value, FormState::old($name), false), esc_html($option));
+            }
+
+            echo '</optgroup>';
+        }
+
+        printf('</select><small id="rl-%s-petunjuk">%s</small>', esc_attr($name), esc_html($hint));
+
+        if ($error !== '') {
+            printf('<p class="rl-salah" id="rl-%s-salah">%s</p>', esc_attr($name), esc_html($error));
+        }
+
+        echo '</div>';
+    }
+
     /** Tanggal lahir dalam tiga pilihan, karena kalender bawaan Safari dan HP lama sekali untuk mundur puluhan tahun. */
     public static function birthDate(string $label, string $hint): void
     {

@@ -42,7 +42,7 @@ final class LoginGuard
                 AccountStatus::Active => $user,
                 AccountStatus::PendingEmail => new WP_Error(
                     'rl_inactive',
-                    'Akunmu belum aktif. Buka tautan verifikasi yang kami kirim ke emailmu.',
+                    'Akunmu belum aktif. Buka tautan di email yang kami kirim kepadamu.',
                 ),
                 AccountStatus::PendingGuardian => new WP_Error(
                     'rl_inactive',

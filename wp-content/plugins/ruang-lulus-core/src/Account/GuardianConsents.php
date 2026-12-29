@@ -10,6 +10,14 @@ use RuangLulus\Core\Support\Time;
 /** Bukti persetujuan orang tua atau wali. */
 final class GuardianConsents
 {
+    /** Dibaca orang tua di email dan di halaman persetujuan. */
+    public const array BENEFITS = [
+        'Latihan soal dan simulasi berbatas waktu, lengkap dengan pembahasannya',
+        'Catatan kemajuan, supaya anak tahu materi mana yang perlu diulang',
+        'Target harian, supaya anak terbiasa belajar sedikit demi sedikit',
+        'Membuat akun gratis. Paket berbayar hanya pilihan, dan anak perlu izin Anda untuk membelinya',
+    ];
+
     public static function request(int $userId, string $email, string $policyVersion): void
     {
         global $wpdb;
@@ -31,6 +39,11 @@ final class GuardianConsents
             ['status' => 'approved', 'decided_at' => Time::now()],
             ['user_id' => $userId],
         );
+    }
+
+    public static function isApproved(int $userId): bool
+    {
+        return self::find($userId)?->status === 'approved';
     }
 
     public static function find(int $userId): ?object

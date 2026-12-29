@@ -84,7 +84,7 @@ const pasangContohSoal = (adegan) => {
   }
 };
 
-/** Kolom email wali hanya tampil untuk pendaftar di bawah umur. Aturan sebenarnya tetap diperiksa server. */
+/** Email wali dan tujuan belajar hanya tampil untuk pendaftar di bawah umur. Aturan sebenarnya tetap diperiksa server. */
 const pasangFormDaftar = (form) => {
   const { birth_day: hari, birth_month: bulan, birth_year: tahun } = form.elements;
   const wali = form.querySelector('[data-rl-wali]');
@@ -98,6 +98,7 @@ const pasangFormDaftar = (form) => {
     wali.classList.toggle('is-perlu', anak);
     wali.hidden = !anak;
     inputWali.required = anak;
+    form.elements.goal.required = anak;
   };
 
   for (const kolom of [hari, bulan, tahun]) kolom.addEventListener('change', perbarui);

@@ -9,6 +9,7 @@ use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Account\AccountCleanup;
 use RuangLulus\Core\Account\AccountForms;
 use RuangLulus\Core\Account\LoginGuard;
+use RuangLulus\Core\Account\Registration;
 use RuangLulus\Core\Account\PrivacyTools;
 use RuangLulus\Core\Admin\AdsPage;
 use RuangLulus\Core\Admin\AssistantPage;
@@ -68,6 +69,7 @@ final class Plugin
         CategorySeo::register();
         CatalogApi::register();
         LoginGuard::register();
+        Registration::watchPasswordReset();
         Hardening::register();
         Numbers::register();
         AdminAccess::register();

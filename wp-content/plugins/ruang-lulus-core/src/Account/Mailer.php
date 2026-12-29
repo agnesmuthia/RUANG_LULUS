@@ -30,32 +30,51 @@ final class Mailer
     {
         $link = self::link(ActivationToken::Guardian, $user);
         $privacy = get_privacy_policy_url();
+        $goals = implode(', ', array_column(Profile::targets($user->ID), 'name'));
+        $goal = $goals === '' ? '' : "\n\nTujuan belajarnya: persiapan {$goals}.";
+        $benefits = implode("\n", array_map(static fn (string $benefit): string => "- {$benefit}", GuardianConsents::BENEFITS));
 
         return self::send($guardianEmail, 'Persetujuan akun belajar anak Anda', <<<TEXT
             Bapak/Ibu,
 
-            {$user->display_name} mendaftar di RUANG LULUS, platform latihan persiapan ujian, dan mencantumkan email ini sebagai email orang tua atau wali.
+            {$user->display_name} ingin membuat akun belajar di RUANG LULUS, tempat latihan persiapan ujian, dan menuliskan email ini sebagai email orang tua atau wali.{$goal}
 
-            Karena usianya di bawah 18 tahun, akun baru bisa dipakai setelah Anda menyetujuinya. Lihat data yang kami simpan, lalu setujui atau tolak di sini:
+            Manfaat akun ini untuk anak Anda:
+            {$benefits}
+
+            Karena usianya di bawah 18 tahun, akunnya baru aktif setelah Anda setuju. Lihat data yang kami simpan, lalu setujui atau tolak di sini:
 
             {$link}
 
             Kebijakan privasi: {$privacy}
 
-            Tautan berlaku 3 hari. Bila Anda menolak, akun dan datanya langsung dihapus. Bila tidak ada jawaban, akun terhapus otomatis.
+            Tautan berlaku 3 hari. Bila Anda menolak atau tidak mengenal anak ini, pilih tolak dan datanya langsung dihapus. Bila tidak ada jawaban, akun terhapus otomatis.
             TEXT);
     }
 
-    public static function accountActive(WP_User $user): bool
+    /** Kata sandi tidak pernah ditulis di email. Yang lupa memakai halaman lupa kata sandi. */
+    public static function accountApproved(WP_User $user): bool
     {
-        $link = Pages::url('masuk');
+        $link = self::link(ActivationToken::Email, $user);
+        $reset = wp_lostpassword_url();
 
-        return self::send($user->user_email, 'Akun kamu sudah aktif', <<<TEXT
+        return self::send($user->user_email, 'Akunmu sudah disetujui', <<<TEXT
             Halo {$user->display_name},
 
-            Akun RUANG LULUS kamu sudah aktif. Masuk di sini untuk mulai belajar:
+            Kabar baik, orang tua atau walimu sudah menyetujui akun RUANG LULUS milikmu.
+
+            Nama pengguna (emailmu): {$user->user_email}
+            Kata sandi: yang kamu buat saat mendaftar
+
+            Masuk ke akunmu di sini:
 
             {$link}
+
+            Lupa kata sandinya? Buat yang baru lewat email di sini:
+
+            {$reset}
+
+            Demi keamananmu, kami tidak menulis kata sandi di email. Jangan bagikan email ini kepada orang lain.
             TEXT);
     }
 

@@ -56,11 +56,14 @@ const daftar = async (page, { nama, email, usia, wali }) => {
   assert.equal(await page.getByLabel('Kata sandi').getAttribute('type'), 'password');
   assert.equal(await page.getByLabel('Email orang tua atau wali').isVisible(), false);
   await isiLahir(page, usia);
-  if (wali) await page.getByLabel('Email orang tua atau wali').fill(wali);
-  else assert.equal(await page.getByLabel('Email orang tua atau wali').isVisible(), false);
+  if (wali) {
+    await page.getByLabel('Email orang tua atau wali').fill(wali);
+    await page.getByLabel('Tujuan belajarmu').selectOption({ label: 'TKA SMP' });
+  }
+  if (!wali) assert.equal(await page.getByLabel('Email orang tua atau wali').isVisible(), false);
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Buat akun gratis' }).click();
-  await page.getByRole('heading', { name: 'Cek emailmu' }).waitFor();
+  await page.getByRole('heading', { name: wali ? 'Minta orang tuamu membuka emailnya' : 'Cek emailmu' }).waitFor();
 };
 const verifikasi = async (page, email) => {
   await page.goto(tautanUntuk(email));
@@ -186,8 +189,6 @@ const anak = await halamanBaru();
 const emailAnak = `anak${stempel}@example.com`;
 const emailWali = `wali${stempel}@example.com`;
 await daftar(anak, { nama: 'Bima', email: emailAnak, usia: 15, wali: emailWali });
-await verifikasi(anak, emailAnak);
-await anak.getByRole('heading', { name: 'Tinggal satu langkah lagi' }).waitFor();
 await anak.goto(`${ALAMAT}/masuk/`);
 await anak.getByLabel('Email').fill(emailAnak);
 await anak.getByLabel('Kata sandi').fill(sandi);
@@ -197,11 +198,10 @@ await potret(anak, 'masuk-menunggu');
 const wali = await halamanBaru();
 await wali.goto(tautanUntuk(emailWali));
 await potret(wali, 'wali');
+await wali.getByText('persiapan TKA SMP').waitFor();
 await wali.getByRole('button', { name: /setuju/ }).click();
 await wali.getByText('persetujuan Anda tersimpan').waitFor();
-await anak.getByLabel('Email').fill(emailAnak);
-await anak.getByLabel('Kata sandi').fill(sandi);
-await anak.getByRole('button', { name: 'Masuk' }).click();
+await verifikasi(anak, emailAnak);
 await anak.waitForURL('**/dasbor/');
 lulus('siswa di bawah umur baru bisa masuk setelah wali setuju');
 await wali.goto(tautanUntuk(emailWali));
