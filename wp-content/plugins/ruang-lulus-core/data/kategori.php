@@ -170,7 +170,7 @@ return [
         'children' => [
             'TOEFL ITP' => [],
             'TOEFL iBT' => [],
-            'IELTS Academic' => [],
+            'IELTS Academic' => ['Listening', 'Reading', 'Writing', 'Speaking'],
             'IELTS General Training' => [],
             'Academic English' => [],
         ],
