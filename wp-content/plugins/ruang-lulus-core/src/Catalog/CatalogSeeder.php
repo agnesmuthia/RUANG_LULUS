@@ -29,6 +29,7 @@ final class CatalogSeeder
         'asn/cpns/twk' => 'Latihan soal Tes Wawasan Kebangsaan: Pancasila, UUD 1945, NKRI, nasionalisme, integritas, bela negara, dan Bahasa Indonesia, dengan sumber di setiap pembahasan.',
         'asn/cpns/tiu' => 'Latihan soal Tes Intelegensia Umum: verbal, numerik, figural, dan penalaran logis, dengan langkah pengerjaan yang bisa kamu ikuti satu per satu.',
         'asn/cpns/tkp' => 'Latihan soal Tes Karakteristik Pribadi tentang situasi kerja dan pelayanan publik. Setiap pilihan punya skor, dan pembahasannya menjelaskan alasannya.',
+        'asn/cpns/skb/polisi-kehutanan-pemula' => 'Materi dan latihan soal SKB CPNS Polisi Kehutanan Pemula jalur SMA: delapan materi pokok, simulasi 100 soal, dan persiapan kesamaptaan.',
     ];
 
     /** Subtes yang diganti penyelenggara: kunci lama => nama baru. UTBK 2027 mengganti Literasi Bahasa Indonesia. */

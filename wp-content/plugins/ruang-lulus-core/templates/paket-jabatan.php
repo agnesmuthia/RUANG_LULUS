@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Paket soal SKB satu mata pelajaran, atau semua mata pelajaran di halaman SKB dan jabatannya.
+ * Paket soal SKB satu mata pelajaran atau jabatan, atau semuanya di halaman SKB.
  *
  * @var array{category: RuangLulus\Core\Catalog\Category, exams: list<object>, running: list<object>, userId: int} $data
  */
@@ -15,6 +15,7 @@ use RuangLulus\Core\Exams\ExamStatus;
 use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Payments\Checkout;
 use RuangLulus\Core\Payments\PaymentSettings;
 
@@ -40,7 +41,7 @@ $isMember = MembershipAccess::can($userId, $category->id, Tier::Premium);
     <section class="rl-paket is-premium" aria-labelledby="rl-paket-skb">
         <header>
             <h2 id="rl-paket-skb"><?php echo esc_html($category->name === 'SKB' ? 'Paket soal SKB' : "Paket soal SKB {$category->name}"); ?></h2>
-            <p>Kasus pedagogik dan materi mata pelajaran dalam satu simulasi berwaktu, lengkap dengan pembahasan.</p>
+            <p><?php echo JobLessons::isTeacher($category) ? 'Kasus pedagogik dan materi mata pelajaran' : 'Materi pokok jabatan'; ?> dalam satu simulasi berwaktu, lengkap dengan pembahasan.</p>
             <p>Terbuka untuk Premium CPNS dan Pro.</p>
         </header>
         <?php if (! $isMember) : ?>

@@ -9,7 +9,7 @@ use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Questions\QuestionRepository;
 
-/** Paket soal SKB per mata pelajaran. Terpisah dari paket SKD, dan soalnya tidak pernah dipakai untuk latihan singkat. */
+/** Paket soal SKB per mata pelajaran guru atau per jabatan. Terpisah dari paket SKD, dan soalnya tidak pernah dipakai untuk latihan singkat. */
 final class JobExams
 {
     /** @return list<int> SKB dan semua kategori di bawahnya. */
@@ -46,7 +46,7 @@ final class JobExams
             || $exam->packet === '' || in_array($exam->packet, $packets, true)));
     }
 
-    /** @return list<Category> Mata pelajaran yang sudah punya paket terbit. */
+    /** @return list<Category> Mata pelajaran guru dan jabatan lain yang sudah punya paket terbit. */
     public static function subjects(): array
     {
         $ids = array_unique(array_map(intval(...), array_column(self::published(), 'term_id')));

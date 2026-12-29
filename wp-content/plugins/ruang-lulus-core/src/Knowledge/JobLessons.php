@@ -10,7 +10,7 @@ use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Exams\JobExams;
 use WP_Post;
 
-/** Materi SKB disusun per jabatan. Jabatan Guru berisi pengantar, pedagogik untuk semua guru, dan satu bagian untuk setiap mata pelajaran. */
+/** Materi SKB disusun per jabatan. Jabatan Guru berisi pengantar, pedagogik untuk semua guru, dan satu bagian untuk setiap mata pelajaran. Jabatan lain, misalnya Polisi Kehutanan Pemula, boleh langsung berisi materi tanpa bagian. */
 final class JobLessons
 {
     private const string ROOT = 'asn/cpns/skb';
@@ -91,9 +91,7 @@ final class JobLessons
         $index = (int) array_search(self::termId(self::ROOT), array_column($path, 'id'), true);
         $root = $path[$index];
         $job = $path[$index + 1] ?? Catalog::childrenOf($root->id)[0] ?? null;
-        $total = count(Lessons::under($root)['lessons']);
-
-        if ($job === null || $total === 0) {
+        if ($job === null || Lessons::under($root)['lessons'] === []) {
             return null;
         }
 
@@ -126,7 +124,7 @@ final class JobLessons
         return [
             'category' => $category,
             'job' => $job,
-            'total' => $total,
+            'total' => count(Lessons::under($job)['lessons']),
             'choices' => array_map(
                 static fn (Category $item): array => ['category' => $item, 'count' => count(Lessons::under($item)['lessons']), 'packages' => count(JobExams::of($item))],
                 Catalog::childrenOf($job->id),
@@ -153,6 +151,22 @@ final class JobLessons
             count($path) === 4 => "Materi SKB {$job}",
             default => "Materi SKB {$job}: {$category->name}",
         };
+    }
+
+    public static function isTeacher(Category $category): bool
+    {
+        $teacher = self::termId(self::TEACHER);
+
+        return $teacher !== 0 && in_array($teacher, array_column([...Catalog::ancestorsOf($category), $category], 'id'), true);
+    }
+
+    /** @return list<Category> Jabatan selain guru yang materinya sudah terbit. */
+    public static function otherJobs(): array
+    {
+        return array_values(array_filter(
+            Catalog::childrenOf(self::termId(self::ROOT)),
+            static fn (Category $job): bool => ! self::isTeacher($job) && Lessons::under($job)['lessons'] !== [],
+        ));
     }
 
     /** Isi SKB guru yang sudah terbit, untuk kartu paket. Contoh: "pedagogik dan 3 mata pelajaran". */

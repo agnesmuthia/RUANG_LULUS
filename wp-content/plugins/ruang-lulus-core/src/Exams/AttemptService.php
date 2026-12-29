@@ -119,7 +119,7 @@ final class AttemptService
             $category = Catalog::find($termId) ?? throw new ExamError('Materi ini tidak ditemukan.');
 
             if (in_array($termId, JobExams::termIds(), true)) {
-                throw new ExamError('Soal SKB dikerjakan lewat paket simulasi di halaman mata pelajarannya.');
+                throw new ExamError('Soal SKB dikerjakan lewat paket simulasi di halaman SKB.');
             }
 
             $kind = $level->value ?? '';

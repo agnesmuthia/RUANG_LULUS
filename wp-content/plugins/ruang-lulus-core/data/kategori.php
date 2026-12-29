@@ -74,7 +74,7 @@ return [
                 ],
                 'TIU' => ['Verbal', 'Numerik', 'Figural', 'Penalaran Logis'],
                 'TKP' => [],
-                'SKB' => ['Guru' => $materiGuru],
+                'SKB' => ['Guru' => $materiGuru, 'Polisi Kehutanan Pemula'],
             ],
             'PPPK' => [
                 'Kompetensi Teknis',

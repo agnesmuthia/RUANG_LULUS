@@ -35,7 +35,7 @@ $isScheduled = ! $isDraft && $exam->starts_at !== null && $exam->starts_at > Tim
 $isLocked = ! $isDraft && ! $tier->covers($required);
 // "Simulasi SKD CPNS Paket 1" tampil sebagai "Paket 1" dengan nama ujiannya di bawah.
 preg_match('/^(.*?)\s*(Paket \d+)$/u', $exam->title, $parts);
-// Bila satu daftar memuat banyak mata pelajaran, namanya yang menjadi judul kartu.
+// Bila satu daftar memuat banyak mata pelajaran atau jabatan, namanya yang menjadi judul kartu.
 $subject = $data['subject'] ?? '';
 $minutes = $isPartial ? AttemptService::freeMinutes($exam, (int) $exam->question_total) : (int) $exam->duration_minutes;
 [$state, $action] = match (true) {

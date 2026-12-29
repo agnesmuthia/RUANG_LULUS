@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Uji paket soal SKB guru: draf per mata pelajaran, hak akses, dan pemisahannya dari SKD dan latihan singkat.
+ * Uji paket soal dan materi SKB: draf per mata pelajaran, hak akses, dan pemisahannya dari SKD dan latihan singkat.
  * Jalankan: wp eval-file tests/uji-skb.php
  */
 
@@ -9,6 +9,7 @@ use RuangLulus\Core\Access\Entitlements;
 use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Catalog\Catalog;
+use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Exams\AttemptRepository;
 use RuangLulus\Core\Exams\AttemptService;
@@ -16,7 +17,11 @@ use RuangLulus\Core\Exams\ExamError;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Front\Shortcodes;
+use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Guide\CivilGuide;
+use RuangLulus\Core\Knowledge\Article;
+use RuangLulus\Core\Knowledge\JobLessons;
+use RuangLulus\Core\Knowledge\Lessons;
 use RuangLulus\Core\Learning\PracticeCatalog;
 use RuangLulus\Core\Questions\QuestionCsv;
 use RuangLulus\Core\Questions\QuestionImporter;
@@ -116,6 +121,23 @@ AttemptService::finish((int) $attempt->id);
 $done = AttemptRepository::findOwned((int) $attempt->id, $premium);
 $check('benar 5, kosong 0', (int) $done->score === 5 && (int) $done->max_score === 20);
 $check('hasil mengarah kembali ke materi', str_contains(do_shortcode('[rl_hasil]'), Catalog::find($physics)->url . '#materi'));
+
+WP_CLI::log('Jabatan selain guru');
+$ranger = Catalog::find((int) ($terms['asn/cpns/skb/polisi-kehutanan-pemula'] ?? 0));
+$check('Polisi Kehutanan Pemula menjadi jabatan SKB dan bukan guru', $ranger !== null && JobLessons::includes($ranger) && ! JobLessons::isTeacher($ranger) && JobLessons::isTeacher(Catalog::find($physics)));
+$check('judul halamannya menyebut jabatan', JobLessons::heading($ranger) === 'Materi SKB Polisi Kehutanan Pemula');
+$existing = count(Lessons::under($ranger)['lessons']);
+$lessonId = wp_insert_post(['post_type' => Article::NAME, 'post_status' => 'publish', 'post_title' => 'Uji materi Polhut', 'post_content' => 'Uji', 'post_excerpt' => 'Uji']);
+wp_set_object_terms($lessonId, [$ranger->id], CategoryTaxonomy::NAME);
+$page = JobLessons::page($ranger);
+$check('materinya tampil tanpa bagian dan dihitung per jabatan', $page['choices'] === [] && $page['total'] === $existing + 1 && in_array($lessonId, array_column($page['lessons'], 'ID'), true));
+$html = View::render('materi-jabatan', $page);
+$check('halamannya tanpa menu Pengantar dan memuat pilihan jabatan', ! str_contains($html, '<strong>Pengantar</strong>') && str_contains($html, 'aria-label="Jabatan"'));
+wp_set_current_user(0);
+$check('pengunjung melihat judul, isinya terkunci', str_contains($html = View::render('materi-jabatan', $page), 'Uji materi Polhut') && str_contains($html, "{$page['total']} materi SKB Polisi Kehutanan Pemula"));
+$check('jabatan lain disebut di kartu paket', str_contains(View::render('pilihan-paket'), 'Materi SKB Polisi Kehutanan Pemula bila memilih CPNS'));
+wp_set_current_user($premium);
+wp_delete_post($lessonId, true);
 
 WP_CLI::log('Terpisah dari latihan singkat');
 $check('tidak ada latihan singkat SKB, juga untuk Pro', $fails(static fn () => AttemptService::startPractice($pro, $physics, null)) && PracticeCatalog::groups((int) $terms['asn/cpns/skb'], $pro) === []);
