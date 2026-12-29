@@ -13,6 +13,8 @@ use RuangLulus\Core\Account\Registration;
 use RuangLulus\Core\Account\PrivacyTools;
 use RuangLulus\Core\Admin\AdsPage;
 use RuangLulus\Core\Admin\AssistantPage;
+use RuangLulus\Core\Admin\BusinessPage;
+use RuangLulus\Core\Admin\CampaignsPage;
 use RuangLulus\Core\Admin\EbooksPage;
 use RuangLulus\Core\Admin\GrowthPage;
 use RuangLulus\Core\Admin\LeaderboardPage;
@@ -47,6 +49,7 @@ use RuangLulus\Core\Knowledge\ArticleSeeder;
 use RuangLulus\Core\Knowledge\JobLessons;
 use RuangLulus\Core\Knowledge\LessonAccess;
 use RuangLulus\Core\Learning\ReportMail;
+use RuangLulus\Core\Marketing\Attribution;
 use RuangLulus\Core\Contact\ContactForm;
 use RuangLulus\Core\Payments\CheckoutForms;
 use RuangLulus\Core\Plans\PlanSeeder;
@@ -95,6 +98,7 @@ final class Plugin
         AttemptCron::register();
         DailyRun::register();
         AdSlot::register();
+        Attribution::register();
         RootFiles::register();
 
         if (is_admin()) {
@@ -107,6 +111,8 @@ final class Plugin
             AssistantPage::register();
             GrowthPage::register();
             AdsPage::register();
+            CampaignsPage::register();
+            BusinessPage::register();
         }
 
         // File plugin bisa diperbarui tanpa aktivasi ulang, jadi versinya dicek di sini.

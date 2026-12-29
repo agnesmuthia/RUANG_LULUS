@@ -14,6 +14,7 @@ use RuangLulus\Core\Learning\Bookmarks;
 use RuangLulus\Core\Learning\StudentStats;
 use RuangLulus\Core\Contact\MessageKind;
 use RuangLulus\Core\Contact\MessageRepository;
+use RuangLulus\Core\Marketing\Attribution;
 use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Payments\OrderStatus;
 use RuangLulus\Core\Plans\Plan;
@@ -70,6 +71,7 @@ final class PrivacyTools
                     ['name' => 'Status akun', 'value' => AccountStatus::of($user->ID)->label()],
                     ['name' => 'Email wali', 'value' => (string) GuardianConsents::find($user->ID)?->guardian_email],
                     ['name' => 'Target ujian', 'value' => implode(', ', $targets)],
+                    ['name' => 'Asal iklan', 'value' => Attribution::originOf($user->ID)],
                     ['name' => 'Target harian', 'value' => Profile::dailyGoal($user->ID) . ' soal'],
                 ],
             ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::orders($user->ID), ...self::ebooks($user->ID), ...self::bookmarks($user->ID), ...self::rewards($user->ID), ...self::messages($email)],

@@ -88,7 +88,9 @@ final class Menu
             [VouchersPage::SLUG, 'Voucher', Capability::ManageSettings->value, VouchersPage::render(...)],
             [EbooksPage::SLUG, 'E-book', Capability::ManageSettings->value, EbooksPage::render(...)],
             [PaymentsPage::SLUG, 'Pembayaran', Capability::ManageSettings->value, PaymentsPage::render(...)],
-            [AdsPage::SLUG, 'Iklan', Capability::ManageSettings->value, AdsPage::render(...)],
+            [CampaignsPage::SLUG, 'Hasil Iklan', Capability::ManageSettings->value, CampaignsPage::render(...)],
+            [BusinessPage::SLUG, 'Simulasi Bisnis', Capability::ManageSettings->value, BusinessPage::render(...)],
+            [AdsPage::SLUG, 'Iklan AdSense', Capability::ManageSettings->value, AdsPage::render(...)],
             ['rl-pesan', 'Pesan Masuk', Capability::ViewMembers->value, MessagesPage::render(...)],
             ['rl-pengaturan', 'Pengaturan', Capability::ManageSettings->value, SettingsPage::render(...)],
         ];

@@ -26,8 +26,9 @@ final class AdsPage
         $settings = AdSettings::all();
         ?>
         <div class="wrap rl-admin">
-            <h1>Iklan</h1>
+            <h1>Iklan AdSense</h1>
             <?php Notice::show(); ?>
+            <p>Halaman ini untuk iklan orang lain yang tampil di situsmu. Untuk iklan yang kamu pasang di Google, Instagram, atau TikTok, buka <a href="<?php echo esc_url(Menu::url(CampaignsPage::SLUG)); ?>">Hasil Iklan</a>.</p>
             <div class="rl-admin-grid is-dua">
                 <form class="card" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                     <h2>Google AdSense</h2>

@@ -10,6 +10,7 @@ use RuangLulus\Core\Catalog\CategorySeo;
 use RuangLulus\Core\Catalog\CategoryStatus;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Exams\ExamRepository;
+use RuangLulus\Core\Growth\Keywords;
 use RuangLulus\Core\Growth\SiteAudit;
 use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
@@ -29,9 +30,6 @@ use WP_Post;
  */
 final class Seo
 {
-    public const string HOME_TITLE = 'Latihan Soal dan Simulasi CPNS, TKA, UTBK, LPDP';
-    public const string HOME_DESCRIPTION = 'Latihan soal, simulasi, dan materi persiapan ujian CPNS, TKA, UTBK, LPDP, POLRI/TNI, dan lainnya dalam satu akun.';
-
     /** Judul hasil pencarian untuk halaman yang judul tampilannya terlalu umum. */
     private const array PAGE_TITLES = [
         'simulasi' => 'Simulasi CAT CPNS dan Latihan Soal Gratis',
@@ -122,7 +120,7 @@ final class Seo
 
     public static function categoryDescription(Category $category): string
     {
-        return self::shorten((string) get_term_meta($category->id, CategoryTaxonomy::META_SEO_DESCRIPTION, true) ?: CivilGuide::searchDescription($category) ?: $category->description);
+        return self::shorten((string) get_term_meta($category->id, CategoryTaxonomy::META_SEO_DESCRIPTION, true) ?: CivilGuide::searchDescription($category) ?: Keywords::forCategory($category, isTitle: false) ?: $category->description);
     }
 
     /** @return list<Category> Dari ruang sampai kategori materi ini. */
@@ -155,6 +153,7 @@ final class Seo
             $custom !== '' => $custom,
             ($job = JobLessons::heading($category)) !== '' => str_replace(':', '', $job) . (str_contains($job, 'CPNS') ? '' : ' CPNS'),
             $isOpen && ($guide = CivilGuide::searchTitle($category)) !== '' => $guide,
+            $isOpen && ($keyword = Keywords::forCategory($category, isTitle: true)) !== '' => $keyword,
             $ancestors === [] => $category->name . ': ' . implode(', ', array_slice(array_column(Catalog::childrenOf($category->id), 'name'), 0, 4)),
             count($ancestors) === 1 => $isOpen ? "Latihan Soal {$category->name} dan Simulasi" : "Persiapan {$category->name}",
             $isOpen && Lessons::exist($category) => "Materi dan Latihan Soal {$category->name} {$ancestors[1]->name}",
@@ -171,7 +170,8 @@ final class Seo
         $category = CategorySeo::current();
 
         if (is_front_page()) {
-            return ['title' => get_bloginfo('name'), 'tagline' => self::HOME_TITLE];
+            // Yang diketik orang ditaruh di depan, nama situs di belakang.
+            return ['title' => Keywords::homeTitle(), 'site' => get_bloginfo('name')];
         }
 
         $parts['title'] = match (true) {
@@ -231,7 +231,7 @@ final class Seo
     private static function description(?Category $category): string
     {
         return match (true) {
-            is_front_page() => self::HOME_DESCRIPTION,
+            is_front_page() => Keywords::homeDescription(),
             is_post_type_archive(EbookType::NAME) => 'E-book persiapan ujian CPNS, PPPK, TKA, UTBK, LPDP, dan lainnya: ringkasan materi dan latihan yang bisa dibaca kapan saja.',
             $category !== null => self::categoryDescription($category),
             is_singular() => self::postDescription(get_queried_object()),

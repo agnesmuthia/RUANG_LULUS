@@ -6,6 +6,7 @@ namespace RuangLulus\Core\Admin;
 
 use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Growth\DailyRun;
+use RuangLulus\Core\Growth\Keywords;
 use RuangLulus\Core\Growth\SearchQueries;
 use RuangLulus\Core\Growth\SiteAudit;
 use RuangLulus\Core\Support\AuditLog;
@@ -49,6 +50,7 @@ final class GrowthPage
                     self::log();
                 }
 
+                self::keywords();
                 self::help();
                 ?>
             </div>
@@ -283,6 +285,37 @@ final class GrowthPage
                             <td><?php echo esc_html((string) $entry['findings']); ?></td>
                             <td><?php echo esc_html($entry['sent'] > 0 ? "{$entry['sent']} halaman. {$entry['note']}" : $entry['note']); ?></td>
                         </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </section>
+        <?php
+    }
+
+    /** Kata kunci tujuan dan halaman yang menjawabnya, supaya terlihat ujian mana yang masih perlu diterbitkan. */
+    private static function keywords(): void
+    {
+        $groups = Keywords::all();
+        $links = array_merge(...array_column($groups, 'links'));
+        $ready = count(array_filter($links, static fn (array $link): bool => $link['isReady']));
+        $hasData = SearchQueries::stored()['rows'] !== [];
+        ?>
+        <section class="card rl-admin-wide" id="rl-kata-kunci">
+            <h2>Peta kata kunci</h2>
+            <p><strong><?php echo esc_html("{$ready} dari " . count($links)); ?></strong> kata kunci sudah punya halaman berisi. Beranda hanya menyebut ujian yang soalnya sudah terbit, jadi daftar ini bertambah sendiri setiap kali kamu menerbitkan paket atau materi.</p>
+            <p>Judul beranda sekarang: <strong><?php echo esc_html(Keywords::homeTitle() . ' | ' . get_bloginfo('name')); ?></strong></p>
+            <table class="widefat striped">
+                <thead><tr><th>Ujian</th><th>Kata kunci</th><th>Halaman</th><?php echo $hasData ? '<th>Ditampilkan Google</th>' : ''; ?></tr></thead>
+                <tbody>
+                    <?php foreach ($groups as $group) : ?>
+                        <?php foreach ($group['links'] as $index => $link) : ?>
+                            <tr>
+                                <td><?php echo $index === 0 ? '<strong>' . esc_html($group['name']) . '</strong><br>' . esc_html($group['packets'] === 0 ? 'Soal belum terbit' : "{$group['packets']} paket terbit") : ''; ?></td>
+                                <td><?php echo esc_html($link['phrase']); ?></td>
+                                <td><?php echo $link['isReady'] ? sprintf('<a href="%s">Buka halaman</a>', esc_url($link['url'])) : 'Menunggu soal atau materinya terbit'; ?></td>
+                                <?php echo $hasData ? '<td>' . esc_html(number_format_i18n(SearchQueries::impressionsFor($link['phrase']))) . '</td>' : ''; ?>
+                            </tr>
+                        <?php endforeach; ?>
                     <?php endforeach; ?>
                 </tbody>
             </table>

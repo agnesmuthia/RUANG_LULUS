@@ -16,6 +16,7 @@ use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\Shortcodes;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Growth\Keywords;
 use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\JobLessons;
@@ -29,6 +30,12 @@ use RuangLulus\Core\Store\Offer;
 use RuangLulus\Core\Support\Settings;
 
 defined('ABSPATH') || exit;
+
+/** @return list<array{name: string, title: string, text: string, packets: int, isFree: bool, links: list<array{phrase: string, url: string, isReady: bool}>}> Ujian yang soalnya sudah terbit, dengan kata yang biasa diketik orang. */
+function rl_keyword_groups(): array
+{
+    return Keywords::ready();
+}
 
 /** Alamat halaman plugin, misalnya rl_url('daftar'). */
 function rl_url(string $page): string

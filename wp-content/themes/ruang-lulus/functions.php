@@ -22,6 +22,7 @@ add_action('wp_enqueue_scripts', static function (): void {
     rl_theme_style('beranda', ['rl-tokens']);
     rl_theme_style('menu', ['rl-beranda']);
     rl_theme_style('situs', ['rl-menu']);
+    rl_theme_style('latihan', ['rl-situs']);
     rl_theme_style('ujian', ['rl-situs']);
     rl_theme_style('ilmu', ['rl-situs']);
     rl_theme_style('langganan', ['rl-ilmu']);

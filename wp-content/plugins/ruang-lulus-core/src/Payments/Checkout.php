@@ -14,6 +14,7 @@ use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Contact\ContactForm;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\Pages;
+use RuangLulus\Core\Marketing\Attribution;
 use RuangLulus\Core\Plans\Plan;
 use RuangLulus\Core\Plans\PlanRepository;
 use RuangLulus\Core\Store\Ebook;
@@ -158,6 +159,7 @@ final class Checkout
                 'user_id' => $userId,
                 ...$item,
                 'voucher_id' => (int) ($voucher->id ?? 0),
+                'campaign_id' => Attribution::campaignFor($userId),
                 'price' => $price,
                 'discount' => $discount,
                 'amount' => $price - $discount + self::uniqueNumber($price - $discount),

@@ -38,3 +38,56 @@
 .rl-admin .rl-admin-grid form.card { margin-top: 0; max-width: none; }
 .rl-admin-grid.is-dua { grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
 .rl-admin-grid.is-dua .regular-text { width: 100%; max-width: 420px; }
+/* Hasil Iklan dan Simulasi Bisnis. */
+.rl-jarak { margin-top: 24px; }
+.rl-admin .num { text-align: right; font-variant-numeric: tabular-nums; }
+.rl-rentang { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.rl-rentang li { margin: 0; }
+.rl-rentang a { display: block; padding: 6px 14px; border-radius: 8px; background: #fff; border: 1px solid #c3c4c7; color: #17195c; text-decoration: none; }
+.rl-rentang a[aria-current] { background: #17195c; border-color: #17195c; color: #fff; }
+.rl-angka { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 24px; margin: 16px 0 24px; }
+.rl-angka dt { color: #50575e; }
+.rl-angka dd { margin: 4px 0 0; font-size: 22px; font-weight: 700; line-height: 1.2; color: #17195c; overflow-wrap: anywhere; }
+.rl-angka > div:first-child:nth-last-child(4) dd { font-size: 32px; }
+.rl-gulir { overflow-x: auto; }
+.rl-hasil-iklan { min-width: 1060px; }
+.rl-hasil-iklan td { vertical-align: top; }
+.rl-hasil-iklan small { color: #50575e; }
+.rl-hasil-iklan details input { width: 100%; margin-top: 4px; }
+/* Batang laba: ke kanan untung, ke kiri rugi, dari garis tengah yang sama untuk semua iklan. */
+.rl-batang { position: relative; display: block; width: 160px; height: 12px; margin: 4px 0 6px; background: linear-gradient(#8c8f94, #8c8f94) center / 1px 100% no-repeat; }
+.rl-batang::before { content: ""; position: absolute; inset-block: 0; left: 50%; width: var(--p); border-radius: 0 4px 4px 0; background: #6b4ef0; }
+.rl-batang.is-rugi::before { left: auto; right: 50%; border-radius: 4px 0 0 4px; background: #c2410c; }
+.rl-simpulan { display: inline-flex; gap: 4px; font-weight: 600; }
+.rl-simpulan.is-untung .dashicons { color: #008a20; }
+.rl-simpulan.is-rugi .dashicons { color: #b32d2e; }
+.rl-simpulan.is-tunggu .dashicons { color: #996800; }
+.rl-bisnis { display: grid; grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; margin-top: 16px; }
+.rl-admin .rl-bisnis form.card { margin-top: 0; max-width: none; }
+.rl-bisnis > div { display: grid; gap: 16px; }
+.rl-geser { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid #dcdcde; }
+.rl-geser label { font-weight: 600; }
+.rl-satuan { display: inline-flex; align-items: center; gap: 6px; }
+.rl-satuan input { width: 116px; text-align: right; }
+.rl-geser input[type=range] { grid-column: 1 / -1; width: 100%; min-height: 24px; margin: 0; accent-color: #6b4ef0; }
+.rl-geser :is(small, .rl-pilih-harga) { grid-column: 1 / -1; color: #50575e; }
+.rl-pilih-harga { display: flex; flex-wrap: wrap; gap: 6px; }
+.rl-pilih-harga [aria-pressed=true] { background: #17195c; border-color: #17195c; color: #fff; }
+.rl-utama { margin: 8px 0 0; }
+.rl-utama span { display: block; color: #50575e; }
+.rl-utama strong { font-size: 48px; line-height: 1.15; color: #17195c; overflow-wrap: anywhere; }
+.rl-admin .rl-saran { margin: 4px 0 0; font-size: 15px; max-width: 60ch; }
+.rl-grafik { position: relative; }
+.rl-grafik svg { display: block; max-width: 100%; touch-action: pan-y; }
+.rl-grafik text { fill: #50575e; font-size: 12px; font-variant-numeric: tabular-nums; }
+.rl-grafik .bantu { stroke: #e6e6ea; }
+.rl-grafik .nol { stroke: #8c8f94; }
+.rl-grafik .garis { stroke: #6b4ef0; stroke-width: 2; stroke-linecap: round; }
+.rl-grafik .impas { stroke: #50575e; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.rl-grafik .bidik { stroke: #8c8f94; }
+.rl-grafik .titik { fill: #6b4ef0; stroke: #fff; stroke-width: 2; }
+.rl-admin .rl-keterangan { position: absolute; top: 28px; margin: 0; padding: 8px 12px; border-radius: 8px; background: #17195c; color: #fff; pointer-events: none; white-space: nowrap; }
+.rl-keterangan strong, .rl-keterangan span { display: block; }
+.rl-bisnis .is-dipilih td { font-weight: 700; }
+@media (max-width: 1100px) { .rl-bisnis { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .rl-utama strong { font-size: 36px; } }

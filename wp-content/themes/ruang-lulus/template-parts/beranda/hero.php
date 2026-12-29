@@ -5,11 +5,15 @@ declare(strict_types=1);
 // Contoh soal pola bilangan. Bilangan ketiga adalah hasil kali dikurangi jumlah dua bilangan pertama.
 $rows = [[6, 4, '14'], [5, 7, '23'], [8, 3, '13'], [9, 6, '?']];
 $options = [45, 33, 39, 48];
+// Hanya ujian yang soalnya sudah terbit.
+$names = array_column(rl_keyword_groups(), 'name');
+$last = array_pop($names);
+$exams = $last === null ? 'berbagai ujian' : implode(', ', $names) . ($names === [] ? '' : (count($names) > 1 ? ',' : '') . ' dan ') . $last;
 ?>
 <div class="rl-hero-grid">
     <div class="rl-hero-t">
         <h1>Pilih ujianmu, masuk ke ruang belajarnya.</h1>
-        <p class="rl-hero-p">Latihan soal, simulasi berwaktu, dan pembahasan untuk CPNS, TKA, UTBK, beasiswa, sampai TOEFL. Cukup satu akun.</p>
+        <p class="rl-hero-p"><?php echo esc_html("Latihan soal, simulasi ujian online, dan pembahasan untuk {$exams}. Cukup satu akun."); ?></p>
         <?php get_template_part('template-parts/cari', args: ['shortcuts' => ['CPNS', 'UTBK', 'TKA', 'LPDP', 'IELTS']]); ?>
     </div>
     <div class="rl-adegan">

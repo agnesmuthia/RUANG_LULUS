@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 22;
+    public const int VERSION = 23;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -254,6 +254,7 @@ term_id bigint(20) unsigned NOT NULL DEFAULT 0,
 days smallint(5) unsigned NOT NULL,
 ebook_id bigint(20) unsigned NOT NULL DEFAULT 0,
 voucher_id bigint(20) unsigned NOT NULL DEFAULT 0,
+campaign_id bigint(20) unsigned NOT NULL DEFAULT 0,
 price int(10) unsigned NOT NULL,
 discount int(10) unsigned NOT NULL DEFAULT 0,
 amount int(10) unsigned NOT NULL,
@@ -269,6 +270,7 @@ PRIMARY KEY  (id),
 UNIQUE KEY code (code),
 KEY user_orders (user_id,status),
 KEY voucher_id (voucher_id),
+KEY campaign_id (campaign_id,status),
 KEY status (status,created_at)",
 
             Table::Library->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -294,6 +296,23 @@ is_active tinyint(1) NOT NULL DEFAULT 1,
 created_at datetime NOT NULL,
 PRIMARY KEY  (id),
 UNIQUE KEY code (code)",
+
+            Table::Campaigns->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+code varchar(40) NOT NULL,
+name varchar(120) NOT NULL,
+channel varchar(20) NOT NULL,
+landing varchar(500) NOT NULL,
+created_at datetime NOT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY code (code)",
+
+            // Hanya jumlah per hari menurut zona waktu situs. Tidak ada catatan tentang siapa yang berkunjung.
+            Table::CampaignDays->value => "campaign_id bigint(20) unsigned NOT NULL,
+day date NOT NULL,
+visits int(10) unsigned NOT NULL DEFAULT 0,
+signups int(10) unsigned NOT NULL DEFAULT 0,
+spend int(10) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (campaign_id,day)",
 
             Table::GuardianConsents->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 user_id bigint(20) unsigned NOT NULL,

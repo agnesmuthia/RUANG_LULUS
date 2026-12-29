@@ -7,6 +7,7 @@ namespace RuangLulus\Core\Account;
 use DateTimeImmutable;
 use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Catalog\Catalog;
+use RuangLulus\Core\Marketing\Attribution;
 use RuangLulus\Core\Support\AuditLog;
 use RuangLulus\Core\Support\Settings;
 use WP_User;
@@ -136,6 +137,7 @@ final class Registration
         }
 
         $user = new WP_User($userId);
+        Attribution::recordSignup($userId, $isMinor, isRepeated: $existing instanceof WP_User);
 
         if (! $isMinor) {
             return Mailer::verifyEmail($user);

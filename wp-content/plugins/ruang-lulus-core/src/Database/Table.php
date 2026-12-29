@@ -24,6 +24,8 @@ enum Table: string
     case Orders = 'orders';
     case Library = 'library';
     case Vouchers = 'vouchers';
+    case Campaigns = 'campaigns';
+    case CampaignDays = 'campaign_days';
     case GuardianConsents = 'guardian_consents';
     case RateLimits = 'rate_limits';
     case Requests = 'requests';

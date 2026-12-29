@@ -25,7 +25,7 @@ final class SitePages
         $front = (int) get_option('page_on_front');
         // Halaman hukum tidak perlu bersaing di hasil pencarian.
         $legal = [(int) get_option('wp_page_for_privacy_policy'), Pages::id('syarat-layanan')];
-        $home = new SitePage('Beranda', home_url('/'), Seo::HOME_TITLE, Seo::HOME_DESCRIPTION, admin_url('options-general.php'), '');
+        $home = new SitePage('Beranda', home_url('/'), Keywords::homeTitle(), Keywords::homeDescription(), admin_url('options-general.php'), '');
         $posts = get_posts([
             'post_type' => ['page', 'post', Article::NAME, EbookType::NAME],
             'post_status' => 'publish',

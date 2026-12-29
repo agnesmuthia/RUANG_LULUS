@@ -1,0 +1,12 @@
+/* Beranda: daftar latihan menurut ujian. Baris polos dengan garis tipis, supaya tidak bersaing dengan pintu ruang di atasnya. */
+.rl .rl-latihan { margin-top: 32px; border-top: 1.5px solid var(--rl-garis); }
+.rl-latihan > li { display: grid; gap: 16px; padding-block: 24px; border-bottom: 1.5px solid var(--rl-garis); }
+.rl .rl-latihan p { margin-top: 8px; max-width: 46ch; color: var(--rl-redup); }
+.rl-latihan small { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--rl-toska-tua); }
+.rl-latihan ul { display: flex; flex-wrap: wrap; align-content: start; gap: 8px; }
+.rl-latihan a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: var(--rl-r-kontrol); background: var(--rl-ungu-muda); font-size: 15px; font-weight: 600; line-height: 1.3; text-decoration: none; }
+.rl-latihan a:hover { background: var(--rl-ungu); color: #fff; }
+@media (min-width: 960px) {
+  .rl .rl-latihan { margin-top: 48px; }
+  .rl-latihan > li { grid-template-columns: 5fr 7fr; gap: 48px; padding-block: 32px; }
+}
