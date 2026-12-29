@@ -56,11 +56,11 @@ const buat = (nama, atribut = {}, teks = '') => {
   elemen.textContent = teks;
   return elemen;
 };
-/** Jarak garis bantu yang bulat: 1, 2, atau 5 dikali pangkat sepuluh. */
+/** Jarak garis bantu yang bulat: 1, 2, 2,5, atau 5 dikali pangkat sepuluh. */
 const langkahBulat = (rentang, jumlah) => {
   const kasar = rentang / jumlah;
   const pangkat = 10 ** Math.floor(Math.log10(kasar));
-  return [1, 2, 5, 10].map((kali) => kali * pangkat).find((langkah) => langkah >= kasar);
+  return [1, 2, ...(pangkat > 1 ? [2.5] : []), 5, 10].map((kali) => kali * pangkat).find((langkah) => langkah >= kasar);
 };
 
 function gambar(wadah, hasil) {

@@ -21,6 +21,12 @@ Selesaikan daftar **Kerjakan hari ini**. Klik **Kerjakan** untuk langsung membuk
 - Deskripsi materi: buka materinya, isi panel **Excerpt**, 100 sampai 160 huruf.
 - Judul dan deskripsi kategori: **Kategori Ujian**, klik kategorinya, isi Judul SEO dan Deskripsi SEO.
 
+### Kata kunci di beranda
+
+Tabel **Peta kata kunci** di SEO Harian menunjukkan kata yang diketik orang dan halaman yang menjawabnya. Beranda hanya menyebut ujian yang soalnya sudah terbit. Setiap kali kamu menerbitkan paket atau materi, judul beranda, deskripsi, dan daftar **Latihan soal dan simulasi ujian online** bertambah sendiri.
+
+Beranda membawa kata umum seperti "latihan soal CPNS, TKA". Kata yang lebih khusus, misalnya "contoh soal TKA SD", dijawab halaman ujiannya, karena satu halaman sulit menang untuk semua kata sekaligus. Daftarnya ada di `wp-content/plugins/ruang-lulus-core/data/kata-kunci.php`.
+
 ### Setelah situs online
 
 1. Di **Settings > Reading**, pastikan "Discourage search engines" tidak dicentang.
@@ -34,7 +40,9 @@ Bila Rank Math dipasang, judul dan deskripsi diurus Rank Math. Matikan salah sat
 
 ## Iklan
 
-Buka **RUANG LULUS > Iklan**. Bawaannya mati.
+Bagian ini untuk iklan orang lain di situsmu (AdSense). Iklan yang kamu pasang sendiri ada di [panduan Hasil Iklan](16-hasil-iklan-dan-simulasi-bisnis.md).
+
+Buka **RUANG LULUS > Iklan AdSense**. Bawaannya mati.
 
 | Pembaca | Iklan |
 |---|---|

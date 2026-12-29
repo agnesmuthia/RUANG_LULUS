@@ -35,6 +35,7 @@ ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=..
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-osn.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-bentuk.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-seo.mjs
+ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-iklan.mjs
 ALAMAT=http://ruang-lulus.local node tests/uji-panduan.mjs
 ALAMAT=http://ruang-lulus.local node tests/uji-menu.mjs
 ALAMAT=http://ruang-lulus.local PRO=... GRATIS=... SANDI=... node tests/uji-belajar.mjs
@@ -57,6 +58,8 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-toko.mjs
 `uji-seo` menguji pemeriksaan harian, kabar ke mesin pencari dengan jawaban tiruan, impor Search Console, dan siapa yang melihat iklan.
 
 `uji-panduan.mjs` (versi 0.8.0) menguji contoh soal, kisi-kisi, passing grade, dan kalkulator nilai SKD.
+
+`uji-iklan` (versi 0.19.0) menguji kata kunci beranda, tautan iklan, asal pembelian, dan rumus simulasi bisnis. Versi browsernya membutuhkan minimal satu paket terbit dan situs yang belum punya iklan.
 
 `uji-bayar` (versi 0.9.0) menguji pesanan, kode unik, konfirmasi, perpanjangan, dan masa habis. Versi browsernya membutuhkan simulasi Paket 1 dan 2 yang sudah terbit. Rekening dan QRIS-nya tiruan.
 

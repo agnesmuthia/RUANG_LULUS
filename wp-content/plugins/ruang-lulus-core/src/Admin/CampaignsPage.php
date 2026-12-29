@@ -167,7 +167,7 @@ final class CampaignsPage
             <input type="hidden" name="action" value="rl_campaign">
             <?php wp_nonce_field('rl_campaign'); ?>
             <p><label for="rl-nama">Nama iklan</label><br>
-                <input class="regular-text" id="rl-nama" name="nama" required maxlength="80" placeholder="Video CPNS Januari" value="<?php echo esc_attr((string) ($old['nama'] ?? '')); ?>"></p>
+                <input type="text" class="regular-text" id="rl-nama" name="nama" required maxlength="80" placeholder="Video CPNS Januari" value="<?php echo esc_attr((string) ($old['nama'] ?? '')); ?>"></p>
             <p><label for="rl-tempat">Dipasang di</label><br>
                 <select id="rl-tempat" name="tempat">
                     <?php foreach (Channel::cases() as $channel) : ?>
@@ -209,7 +209,7 @@ final class CampaignsPage
                 <p><label for="rl-tanggal">Tanggal</label><br>
                     <input type="date" id="rl-tanggal" name="tanggal" required max="<?php echo esc_attr($today); ?>" value="<?php echo esc_attr((string) ($old['tanggal'] ?? $today)); ?>"></p>
                 <p><label for="rl-biaya">Biaya hari itu (Rp)</label><br>
-                    <input id="rl-biaya" name="biaya" inputmode="numeric" required placeholder="50.000" value="<?php echo esc_attr((string) ($old['biaya'] ?? '')); ?>"><br>
+                    <input type="text" id="rl-biaya" name="biaya" inputmode="numeric" required placeholder="50.000" value="<?php echo esc_attr((string) ($old['biaya'] ?? '')); ?>"><br>
                     <small>Angkanya ada di Google Ads atau Meta Ads. Mengisi tanggal yang sama lagi akan menggantikan angka lamanya. Isi 0 untuk mengosongkan.</small></p>
                 <button class="button button-primary">Simpan biaya</button>
             </form>

@@ -31,6 +31,7 @@ Kebutuhan: WordPress 7.0+, PHP 8.4+, MySQL 8 atau MariaDB 10.6+.
 - [Bentuk soal](docs/13-bentuk-soal.md)
 - [Asisten AI](docs/14-asisten-ai.md)
 - [Pindah ke hosting dan cadangan](docs/15-hosting-dan-cadangan.md)
+- [Hasil iklan dan simulasi bisnis](docs/16-hasil-iklan-dan-simulasi-bisnis.md)
 - [Database](docs/03-database.md)
 - [Pengujian](docs/04-pengujian.md)
 
