@@ -126,6 +126,21 @@ WP_CLI::log('Jabatan selain guru');
 $ranger = Catalog::find((int) ($terms['asn/cpns/skb/polisi-kehutanan-pemula'] ?? 0));
 $check('Polisi Kehutanan Pemula menjadi jabatan SKB dan bukan guru', $ranger !== null && JobLessons::includes($ranger) && ! JobLessons::isTeacher($ranger) && JobLessons::isTeacher(Catalog::find($physics)));
 $check('judul halamannya menyebut jabatan', JobLessons::heading($ranger) === 'Materi SKB Polisi Kehutanan Pemula');
+$added = [
+    'pengaman-pemasyarakatan-pemula' => 'Pengaman Pemasyarakatan Pemula',
+    'statistisi-ahli-pertama' => 'Statistisi Ahli Pertama',
+    'pengolah-data-dan-informasi' => 'Pengolah Data dan Informasi',
+    'analis-hak-asasi-manusia-ahli-pertama' => 'Analis Hak Asasi Manusia Ahli Pertama',
+    'penyuluh-pertanian-ahli-pertama' => 'Penyuluh Pertanian Ahli Pertama',
+    'dosen-asisten-ahli' => 'Dosen Asisten Ahli',
+    'auditor-ahli-pertama' => 'Auditor Ahli Pertama',
+    'penelaah-teknis-kebijakan' => 'Penelaah Teknis Kebijakan',
+];
+$check('delapan jabatan versi 0.16.4 terpasang dengan nama dan alamat yang benar', array_all($added, static function (string $name, string $slug) use ($terms): bool {
+    $job = Catalog::find((int) ($terms["asn/cpns/skb/{$slug}"] ?? 0));
+
+    return $job !== null && ! JobLessons::isTeacher($job) && JobLessons::heading($job) === "Materi SKB {$name}" && (string) term_description($job->id) !== '';
+}));
 $existing = count(Lessons::under($ranger)['lessons']);
 $lessonId = wp_insert_post(['post_type' => Article::NAME, 'post_status' => 'publish', 'post_title' => 'Uji materi Polhut', 'post_content' => 'Uji', 'post_excerpt' => 'Uji']);
 wp_set_object_terms($lessonId, [$ranger->id], CategoryTaxonomy::NAME);
@@ -135,7 +150,8 @@ $html = View::render('materi-jabatan', $page);
 $check('halamannya tanpa menu Pengantar dan memuat pilihan jabatan', ! str_contains($html, '<strong>Pengantar</strong>') && str_contains($html, 'aria-label="Jabatan"'));
 wp_set_current_user(0);
 $check('pengunjung melihat judul, isinya terkunci', str_contains($html = View::render('materi-jabatan', $page), 'Uji materi Polhut') && str_contains($html, "{$page['total']} materi SKB Polisi Kehutanan Pemula"));
-$check('jabatan lain disebut di kartu paket', str_contains(View::render('pilihan-paket'), 'Materi SKB Polisi Kehutanan Pemula bila memilih CPNS'));
+$check('jabatan lain disebut di kartu paket', str_contains(View::render('pilihan-paket'), 'Materi SKB ' . JobLessons::jobSummary(array_column(JobLessons::otherJobs(), 'name')) . ' bila memilih CPNS'));
+$check('lebih dari tiga jabatan diringkas', JobLessons::jobSummary(['A', 'B', 'C']) === 'A, B, dan C' && JobLessons::jobSummary(['A', 'B', 'C', 'D']) === 'A dan 3 jabatan lain');
 wp_set_current_user($premium);
 wp_delete_post($lessonId, true);
 

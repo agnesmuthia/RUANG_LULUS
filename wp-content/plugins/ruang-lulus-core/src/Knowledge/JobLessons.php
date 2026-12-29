@@ -7,6 +7,7 @@ namespace RuangLulus\Core\Knowledge;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
+use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Exams\JobExams;
 use WP_Post;
 
@@ -167,6 +168,16 @@ final class JobLessons
             Catalog::childrenOf(self::termId(self::ROOT)),
             static fn (Category $job): bool => ! self::isTeacher($job) && Lessons::under($job)['lessons'] !== [],
         ));
+    }
+
+    /**
+     * Nama jabatan untuk kartu paket. Lebih dari tiga jabatan diringkas supaya kartunya tidak terlalu panjang.
+     *
+     * @param list<string> $names
+     */
+    public static function jobSummary(array $names): string
+    {
+        return count($names) > 3 ? "{$names[0]} dan " . (count($names) - 1) . ' jabatan lain' : ExamRepository::join($names);
     }
 
     /** Isi SKB guru yang sudah terbit, untuk kartu paket. Contoh: "pedagogik dan 3 mata pelajaran". */

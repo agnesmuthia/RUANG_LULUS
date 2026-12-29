@@ -30,6 +30,14 @@ final class CatalogSeeder
         'asn/cpns/tiu' => 'Latihan soal Tes Intelegensia Umum: verbal, numerik, figural, dan penalaran logis, dengan langkah pengerjaan yang bisa kamu ikuti satu per satu.',
         'asn/cpns/tkp' => 'Latihan soal Tes Karakteristik Pribadi tentang situasi kerja dan pelayanan publik. Setiap pilihan punya skor, dan pembahasannya menjelaskan alasannya.',
         'asn/cpns/skb/polisi-kehutanan-pemula' => 'Materi dan latihan soal SKB CPNS Polisi Kehutanan Pemula jalur SMA: delapan materi pokok, simulasi 100 soal, dan persiapan kesamaptaan.',
+        'asn/cpns/skb/pengaman-pemasyarakatan-pemula' => 'Materi dan latihan soal SKB CPNS Pengaman Pemasyarakatan Pemula: peraturan Pemasyarakatan, tata tertib dan pengamanan, simulasi 100 soal.',
+        'asn/cpns/skb/statistisi-ahli-pertama' => 'Materi dan latihan soal SKB CPNS Statistisi Ahli Pertama: statistik, survei, pengolahan dan analisis data, simulasi 100 soal.',
+        'asn/cpns/skb/pengolah-data-dan-informasi' => 'Materi dan latihan soal SKB CPNS Pengolah Data dan Informasi: Satu Data Indonesia, spreadsheet, basis data, dan naskah dinas, simulasi 100 soal.',
+        'asn/cpns/skb/analis-hak-asasi-manusia-ahli-pertama' => 'Materi dan latihan soal SKB CPNS Analis Hak Asasi Manusia Ahli Pertama: konsep dan instrumen HAM, analisis kasus, simulasi 100 soal.',
+        'asn/cpns/skb/penyuluh-pertanian-ahli-pertama' => 'Materi dan latihan soal SKB CPNS Penyuluh Pertanian Ahli Pertama: ilmu pertanian, programa, metode penyuluhan, simulasi 100 soal.',
+        'asn/cpns/skb/dosen-asisten-ahli' => 'Materi dan latihan soal SKB CPNS Dosen Asisten Ahli: penalaran, dimensi psikologi, bahasa Inggris, dan Tridharma, simulasi 100 soal.',
+        'asn/cpns/skb/auditor-ahli-pertama' => 'Materi dan latihan soal SKB CPNS Auditor Ahli Pertama: standar audit, risiko, kecurangan, dan kertas kerja, simulasi 100 soal.',
+        'asn/cpns/skb/penelaah-teknis-kebijakan' => 'Materi dan latihan soal SKB CPNS Penelaah Teknis Kebijakan: regulasi, analisis kebijakan, dan telaah staf, simulasi 100 soal.',
     ];
 
     /** Subtes yang diganti penyelenggara: kunci lama => nama baru. UTBK 2027 mengganti Literasi Bahasa Indonesia. */
