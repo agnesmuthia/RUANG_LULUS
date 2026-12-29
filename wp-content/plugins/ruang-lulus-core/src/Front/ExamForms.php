@@ -125,7 +125,7 @@ final class ExamForms
         wp_enqueue_script_module(
             'rl-ujian',
             plugins_url('assets/ujian.js', RL_CORE_FILE),
-            [self::explanationModule(), self::answerModule()],
+            [self::explanationModule(), self::answerModule(), self::audioModule()],
             (string) filemtime(RL_CORE_DIR . '/assets/ujian.js'),
         );
         add_filter('script_module_data_rl-ujian', static fn (array $data): array => $data + [
@@ -161,6 +161,19 @@ final class ExamForms
         );
 
         return 'rl-jawaban';
+    }
+
+    /** Modul bersama supaya rekaman yang dipakai beberapa soal tidak terputus saat pindah soal. */
+    public static function audioModule(): string
+    {
+        wp_register_script_module(
+            'rl-rekaman',
+            plugins_url('assets/rekaman.js', RL_CORE_FILE),
+            [],
+            (string) filemtime(RL_CORE_DIR . '/assets/rekaman.js'),
+        );
+
+        return 'rl-rekaman';
     }
 
     private static function go(string $url): never

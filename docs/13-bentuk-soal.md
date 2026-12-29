@@ -27,7 +27,7 @@ Di **Simulasi > Ubah > Pengurang nilai untuk jawaban salah**. Isi 1 untuk aturan
 
 ## Rekaman suara
 
-Isi kolom `audio` dengan nama file, lalu masukkan filenya ke ZIP bersama CSV. MP3, M4A, atau OGG, paling besar 10 MB. MP3 paling aman untuk semua browser. Beberapa soal boleh memakai rekaman yang sama, dan filenya hanya disimpan sekali. Rekaman bisa diputar berulang.
+Isi kolom `audio` dengan nama file, lalu masukkan filenya ke ZIP bersama CSV. MP3, M4A, atau OGG, paling besar 10 MB. MP3 paling aman untuk semua browser. Beberapa soal boleh memakai rekaman yang sama, dan filenya hanya disimpan sekali. Soal-soal itu memakai satu pemutar yang terus berjalan saat siswa pindah soal, dan berhenti begitu soalnya memakai rekaman lain. Rekaman bisa diputar berulang.
 
 Pakai hanya rekaman buatan sendiri atau yang izinnya jelas.
 

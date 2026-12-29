@@ -3,6 +3,7 @@
 
 import { bacaJawaban, isiJawaban, terjawab } from 'rl-jawaban';
 import { elemen, tampilkanPembahasan } from 'rl-pembahasan';
+import { pasangRekaman } from 'rl-rekaman';
 
 const coba = document.querySelector('[data-rl-coba]');
 
@@ -12,6 +13,7 @@ const mulai = () => {
   const nomor = new Map([...coba.querySelectorAll('[data-ke]')].map((n) => [n.dataset.ke, n]));
   const [maju, mundur, kumpul, kabar, hasil, waktu, bar] = ['maju', 'mundur', 'kumpulkan', 'kabar', 'hasil-coba', 'waktu', 'bar'].map((nama) => cari(`[data-${nama}]`));
   const dialog = cari('dialog');
+  const gantiRekaman = pasangRekaman(soal);
   const kunci = `rl-coba-${coba.dataset.rlCoba}`;
   let aktif = 0;
   let batas = null;
@@ -41,6 +43,7 @@ const mulai = () => {
   const tampilkan = (urutan) => {
     aktif = urutan;
     soal.forEach((kotak, i) => { kotak.hidden = i !== aktif; });
+    gantiRekaman(soal[aktif]);
     nomor.forEach((n, id) => { id === soal[aktif].dataset.soal ? n.setAttribute('aria-current', 'true') : n.removeAttribute('aria-current'); });
     mundur.disabled = aktif === 0;
     const terakhir = aktif === soal.length - 1;
@@ -169,6 +172,7 @@ const mulai = () => {
   }
 
   nomor.get(soal[0].dataset.soal).setAttribute('aria-current', 'true');
+  gantiRekaman(soal[0]);
   perbarui();
 };
 
