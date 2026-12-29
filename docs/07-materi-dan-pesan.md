@@ -32,6 +32,21 @@ Untuk membagi satu mata pelajaran menjadi beberapa bagian, buat subkategori di b
 
 Sejak versi 0.16.3 ada jabatan **Polisi Kehutanan Pemula** dengan kategori `asn/cpns/skb/polisi-kehutanan-pemula`. Jabatan ini tidak dibagi lagi, jadi semua materinya langsung tampil di satu halaman. Pilihan jabatan muncul di atas materi SKB.
 
+Versi 0.18.0 menambah delapan jabatan dengan pola yang sama. Isi kolom `kategori` di `materi.csv`:
+
+| Jabatan | Kategori |
+| --- | --- |
+| Pengaman Pemasyarakatan Pemula | `asn/cpns/skb/pengaman-pemasyarakatan-pemula` |
+| Statistisi Ahli Pertama | `asn/cpns/skb/statistisi-ahli-pertama` |
+| Pengolah Data dan Informasi | `asn/cpns/skb/pengolah-data-dan-informasi` |
+| Analis Hak Asasi Manusia Ahli Pertama | `asn/cpns/skb/analis-hak-asasi-manusia-ahli-pertama` |
+| Penyuluh Pertanian Ahli Pertama | `asn/cpns/skb/penyuluh-pertanian-ahli-pertama` |
+| Dosen Asisten Ahli | `asn/cpns/skb/dosen-asisten-ahli` |
+| Auditor Ahli Pertama | `asn/cpns/skb/auditor-ahli-pertama` |
+| Penelaah Teknis Kebijakan | `asn/cpns/skb/penelaah-teknis-kebijakan` |
+
+Jabatan baru muncul di pilihan setelah materinya terbit.
+
 1. **Materi > Tulis materi**, isi judul dan isinya. Teks abu-abu yang tidak diisi tidak tampil.
 2. Di panel kanan, centang **Kategori Ujian**, misalnya Pancasila. Tanpa kategori, materinya tidak muncul di halaman Materi.
 3. Atur batas bacanya:
