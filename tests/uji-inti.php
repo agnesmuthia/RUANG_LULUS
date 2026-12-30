@@ -76,6 +76,8 @@ update_term_meta($cpns->id, CategoryTaxonomy::META_STATUS, $cpns->status->value)
 Catalog::forget();
 
 WP_CLI::log('Validasi pendaftaran');
+$check('kata sandi 5 karakter ditolak', isset(Registration::validate($form(['password' => 'abc12']))['password']));
+$check('kata sandi 6 karakter diterima', Registration::validate($form(['password' => 'abc123'])) === []);
 $check('data dewasa yang benar diterima', Registration::validate($form()) === []);
 $check('usia 12 ditolak', isset(Registration::validate($form(['birth_date' => $yearsAgo(13, '+1 day')]))['birth_date']));
 $check('tepat 13 tahun diterima dengan wali', Registration::validate($form(['birth_date' => $yearsAgo(13), 'guardian_email' => 'wali@example.com'])) === []);
