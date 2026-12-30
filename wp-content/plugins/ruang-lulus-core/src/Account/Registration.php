@@ -18,7 +18,7 @@ use WP_User;
  */
 final class Registration
 {
-    public const int MIN_PASSWORD_LENGTH = 10;
+    public const int MIN_PASSWORD_LENGTH = 6;
 
     /** Pendaftaran ditutup sampai kebijakan privasi dan syarat layanan diterbitkan. */
     public static function isOpen(): bool
