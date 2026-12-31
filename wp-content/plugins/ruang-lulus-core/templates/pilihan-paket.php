@@ -25,6 +25,8 @@ use RuangLulus\Core\Support\Settings;
 
 defined('ABSPATH') || exit;
 
+// Di halaman langganan, ujian yang tadi dilihat tetap terpilih.
+$termId = (int) ($data['termId'] ?? 0);
 $packets = array_column(ExamRepository::open(), null, 'packet');
 /** @return list<array{string, bool}> Jumlah paket setiap ujian, dan yang sudah terbuka. */
 $amounts = static function (Tier $tier): array {
@@ -110,7 +112,7 @@ $plans = [
                 <?php if ($tier === Tier::Free) : ?>
                     <p class="rl-banding-harga"><strong>Rp0</strong> <span>selamanya</span></p>
                 <?php endif; ?>
-                <?php foreach ($tier === Tier::Free ? [] : PlanRepository::shown($tier) as $plan) : ?>
+                <?php foreach ($tier === Tier::Free ? [] : PlanRepository::headline($tier) as $plan) : ?>
                     <p class="rl-banding-harga">
                         <?php if ($plan->salePrice !== null) : ?>
                             <s><span class="rl-sr">Harga biasa </span><?php echo esc_html(Plan::rupiah($plan->price)); ?></s>
@@ -124,8 +126,8 @@ $plans = [
                         <li<?php echo $isReady ? '' : ' class="is-nanti"'; ?>><?php echo esc_html($benefit); ?><?php echo $isReady ? '' : ' <small>Segera hadir</small>'; ?></li>
                     <?php endforeach; ?>
                 </ul>
-                <?php if ($tier !== Tier::Free && PaymentSettings::isOpen()) : ?>
-                    <a class="rl-btn<?php echo $tier === Tier::Premium ? ' t' : ''; ?>" href="<?php echo esc_url(Checkout::url($tier)); ?>">Pilih <?php echo esc_html($name); ?></a>
+                <?php if ($tier !== Tier::Free && PaymentSettings::canOrder()) : ?>
+                    <a class="rl-btn<?php echo $tier === Tier::Premium ? ' t' : ''; ?>" href="<?php echo esc_url(Checkout::url($tier, $termId) . '#pesan'); ?>">Pilih <?php echo esc_html($name); ?></a>
                 <?php elseif ($tier !== Tier::Free) : ?>
                     <p class="rl-banding-tutup">Pembelian belum dibuka</p>
                 <?php elseif (is_user_logged_in()) : ?>

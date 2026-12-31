@@ -18,9 +18,5 @@ defined('ABSPATH') || exit;
             <li><?php echo esc_html($point); ?></li>
         <?php endforeach; ?>
     </ul>
-    <?php if (PaymentSettings::isOpen()) : ?>
-        <p><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($tier, $termId)); ?>">Pilih <?php echo esc_html($tier->label()); ?></a></p>
-    <?php else : ?>
-        <p><small>Pembelian <?php echo esc_html($tier->label()); ?> belum dibuka.</small></p>
-    <?php endif; ?>
+    <p><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($tier, $termId)); ?>"><?php echo esc_html((PaymentSettings::canOrder() ? 'Pilih ' : 'Lihat paket ') . $tier->label()); ?></a></p>
 </section>

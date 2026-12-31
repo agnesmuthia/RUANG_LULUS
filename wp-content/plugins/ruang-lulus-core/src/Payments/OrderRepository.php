@@ -39,6 +39,13 @@ final class OrderRepository
         return $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id = %d', Table::Orders->name(), $id));
     }
 
+    public static function findByCode(string $code): ?object
+    {
+        global $wpdb;
+
+        return $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE code = %s', Table::Orders->name(), $code));
+    }
+
     /** Hanya mengembalikan pesanan milik pengguna itu. */
     public static function findOwned(string $code, int $userId): ?object
     {
@@ -97,18 +104,6 @@ final class OrderRepository
         global $wpdb;
 
         return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE status = 'claimed'", Table::Orders->name()));
-    }
-
-    /** @return list<int> Jumlah bayar yang sedang dipakai pesanan lain, supaya setiap transfer bisa dibedakan. */
-    public static function usedAmounts(): array
-    {
-        global $wpdb;
-
-        return array_map(intval(...), $wpdb->get_col($wpdb->prepare(
-            "SELECT amount FROM %i WHERE status IN ('claimed', 'rejected') OR (status = 'pending' AND created_at > %s)",
-            Table::Orders->name(),
-            Time::now('-' . self::VALID_HOURS . ' hours'),
-        )));
     }
 
     public static function cancelUnpaid(int $userId): void

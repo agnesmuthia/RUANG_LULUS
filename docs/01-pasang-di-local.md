@@ -28,9 +28,9 @@ Pendaftaran siswa terkunci sampai kedua halaman itu terbit.
 
 1. Klik **Open site** di Local. Beranda RUANG LULUS harus tampil.
 2. Buka jendela Incognito, lalu daftar sebagai siswa di `/daftar/`.
-3. Email dari situs lokal tidak dikirim sungguhan. Di Local, buka tab **Tools > Mailpit > Open Mailpit** untuk membaca email aktivasinya.
-4. Klik tautan aktivasi, masukkan kata sandi, lalu pilih target ujian di dasbor.
-5. Daftar sekali lagi dengan tanggal lahir di bawah 18 tahun. Kolom email wali akan muncul, isi dengan email lain. Pilih juga tujuan belajarnya. Orang tua menerima email berisi manfaat akun dan tautan persetujuan. Setelah setuju, anak menerima email berisi nama pengguna dan tautan untuk masuk.
+3. Isi nama pengguna dan kata sandi. Akun dewasa langsung aktif tanpa email.
+4. Catat kode pemulihan yang tampil, lalu pilih target ujian di dasbor.
+5. Daftar sekali lagi dengan tanggal lahir di bawah 18 tahun. Kolom email wali akan muncul. Pilih juga tujuan belajarnya. Orang tua menerima email (di Local: buka **Tools > Mailpit > Open Mailpit**) berisi manfaat akun dan tautan persetujuan. Setelah setuju, akunnya langsung aktif: anak bisa masuk dengan nama pengguna dan kata sandinya.
 
 ## Kalau ada masalah
 

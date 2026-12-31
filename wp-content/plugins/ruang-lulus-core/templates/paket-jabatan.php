@@ -46,11 +46,7 @@ $isMember = MembershipAccess::can($userId, $category->id, Tier::Premium);
         </header>
         <?php if (! $isMember) : ?>
             <p class="rl-paket-tutup">
-                <?php if (PaymentSettings::isOpen()) : ?>
-                    <a class="rl-btn t" href="<?php echo esc_url(Checkout::url(Tier::Premium, $category->id)); ?>">Pilih Premium</a>
-                <?php else : ?>
-                    Pembelian belum dibuka.
-                <?php endif; ?>
+                <a class="rl-btn t" href="<?php echo esc_url(Checkout::url(Tier::Premium, $category->id)); ?>"><?php echo PaymentSettings::canOrder() ? 'Pilih Premium' : 'Lihat paket Premium'; ?></a>
             </p>
         <?php endif; ?>
         <ul>

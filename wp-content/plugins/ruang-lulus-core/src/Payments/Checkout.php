@@ -11,7 +11,6 @@ use RuangLulus\Core\Account\Mailer;
 use RuangLulus\Core\Account\Registration;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\Category;
-use RuangLulus\Core\Contact\ContactForm;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Marketing\Attribution;
@@ -28,17 +27,16 @@ use RuangLulus\Core\Support\Settings;
 use RuangLulus\Core\Support\Time;
 use RuangLulus\Core\Vouchers\Vouchers;
 
-/** Aturan pemesanan. Paket hanya aktif lewat approve(), setelah pengelola melihat uangnya masuk. */
+/** Aturan pemesanan. Paket hanya aktif lewat approve(): setelah Midtrans memastikannya, atau pengelola membukanya sendiri. */
 final class Checkout
 {
-    private const int HIGHEST_UNIQUE = 999;
-
     /** Dengan kategori, ujian yang sedang dilihat pengunjung sudah terpilih di halaman langganan. */
     public static function url(?Tier $tier = null, int $termId = 0): string
     {
         return add_query_arg(array_filter([
             'paket' => $tier === null ? null : strtolower($tier->name),
-            'ujian' => $tier === Tier::Premium && $termId > 0 ? Catalog::examOf($termId)?->id : null,
+            // Ikut dibawa di halaman Pro, supaya tidak hilang saat pembeli kembali ke Premium.
+            'ujian' => $termId > 0 ? Catalog::examOf($termId)?->id : null,
         ]), Pages::url('langganan'));
     }
 
@@ -148,8 +146,8 @@ final class Checkout
             throw new OrderError('Terlalu banyak pesanan. Coba lagi satu jam lagi.');
         }
 
-        // Kuota voucher diperiksa di dalam antrean yang sama, jadi dua orang tidak bisa memakai sisa terakhirnya bersamaan.
-        return self::locked(static function () use ($userId, $price, $tier, $method, $code, $item): object {
+        // Kuota voucher diperiksa di dalam antrean, jadi dua orang tidak bisa memakai sisa terakhirnya bersamaan.
+        $order = self::locked(static function () use ($userId, $price, $tier, $method, $code, $item): object {
             $voucher = $code === '' ? null : Vouchers::check($code, $userId, $tier);
             $discount = $voucher === null ? 0 : Vouchers::discount($voucher, $price);
             OrderRepository::cancelUnpaid($userId);
@@ -162,38 +160,21 @@ final class Checkout
                 'campaign_id' => Attribution::campaignFor($userId),
                 'price' => $price,
                 'discount' => $discount,
-                'amount' => $price - $discount + self::uniqueNumber($price - $discount),
+                'amount' => $price - $discount,
                 'method' => $method->value,
             ])) ?? throw new OrderError('Pesanan belum tersimpan. Coba lagi.');
         });
-    }
 
-    /** Kabar dari pemesan. Ini belum membuka paket apa pun. */
-    public static function claim(object $order, string $payerName): void
-    {
-        $status = OrderStatus::from($order->status);
+        // Di luar antrean, supaya jaringan yang lambat tidak menahan pembeli lain.
+        try {
+            Midtrans::start($order);
+        } catch (OrderError $error) {
+            OrderRepository::cancelUnpaid($userId);
 
-        if (! $status->canBeClaimed()) {
-            throw new OrderError('Pesanan ini tidak bisa dikonfirmasi lagi.');
+            throw $error;
         }
 
-        if (mb_strlen($payerName) < 2 || mb_strlen($payerName) > 80) {
-            throw new OrderError('Tulis nama pemilik rekening atau akun yang dipakai membayar.');
-        }
-
-        if (RateLimiter::hit("bayar:{$order->user_id}", DAY_IN_SECONDS) > 10) {
-            throw new OrderError('Terlalu banyak konfirmasi hari ini. Hubungi kami lewat halaman Hubungi kami.');
-        }
-
-        if (OrderRepository::move((int) $order->id, [$status], OrderStatus::Claimed, ['payer_name' => $payerName, 'claimed_at' => Time::now()])) {
-            wp_mail(
-                ContactForm::recipient(),
-                "Periksa pembayaran {$order->code} | RUANG LULUS",
-                "Ada pembayaran yang perlu diperiksa.\n\nPesanan: {$order->code}\nJumlah: " . Plan::rupiah((int) $order->amount)
-                    . "\nCara bayar: " . PaymentMethod::from($order->method)->label() . "\nNama pengirim: {$payerName}\n\n"
-                    . 'Cocokkan dengan mutasi rekeningmu, lalu terima atau tolak di: ' . admin_url('admin.php?page=rl-pembayaran'),
-            );
-        }
+        return OrderRepository::find((int) $order->id) ?? $order;
     }
 
     /** Uang sudah terlihat masuk. Aman ditekan dua kali: paketnya hanya diberikan sekali. */
@@ -265,15 +246,7 @@ final class Checkout
         return true;
     }
 
-    /** Angka kecil yang ditambahkan ke harga, supaya dua transfer dengan paket yang sama bisa dibedakan. */
-    private static function uniqueNumber(int $price): int
-    {
-        $free = array_diff(range($price + 1, $price + self::HIGHEST_UNIQUE), OrderRepository::usedAmounts());
-
-        return $free === [] ? throw new OrderError('Pesanan sedang penuh. Coba lagi besok.') : $free[array_rand($free)] - $price;
-    }
-
-    /** Pesanan dibuat satu per satu supaya dua orang tidak mendapat jumlah bayar yang sama. */
+    /** Pesanan dibuat satu per satu supaya sisa terakhir voucher tidak terpakai dua kali. */
     private static function locked(callable $task): object
     {
         global $wpdb;

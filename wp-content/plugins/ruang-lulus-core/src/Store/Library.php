@@ -16,9 +16,14 @@ final class Library
     /** Yang sudah dimiliki tetap bisa diunduh walaupun e-booknya berhenti dijual. */
     public static function canDownload(int $userId, Ebook $ebook): bool
     {
+        // E-book gratis yang sudah terbit dibagikan ke siapa saja, tanpa akun.
+        if ($ebook->isPublished && $ebook->isFree()) {
+            return true;
+        }
+
         return $userId > 0 && (
             self::owns($userId, $ebook->id)
-            || ($ebook->isPublished && ($ebook->isFree() || ($ebook->isFreeForPro && MembershipAccess::displayTier($userId) === Tier::Pro)))
+            || ($ebook->isPublished && $ebook->isFreeForPro && MembershipAccess::displayTier($userId) === Tier::Pro)
         );
     }
 

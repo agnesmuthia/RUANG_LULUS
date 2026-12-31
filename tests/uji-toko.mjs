@@ -39,7 +39,7 @@ await admin.selectOption('#role', { label: 'Member' });
 await admin.click('#createusersub');
 await admin.waitForURL('**/users.php**');
 
-// Pembelian dibuka dengan rekening tiruan.
+// Pembelian dibuka dengan kunci tiruan. Salin tests/midtrans-tiruan.php ke mu-plugins situs uji.
 await admin.goto(`${ALAMAT}/wp-admin/post-new.php?post_type=page`);
 await admin.waitForFunction(() => window.wp?.apiFetch);
 await admin.evaluate(async () => {
@@ -47,8 +47,8 @@ await admin.evaluate(async () => {
   await wp.apiFetch({ path: `/wp/v2/pages/${halaman.id}`, method: 'POST', data: { status: 'publish', content: '<p>Ketentuan uji.</p>' } });
 });
 await admin.goto(wpAdmin('rl-pembayaran'));
-await admin.fill('#rl-bank_number', '0000000000');
-await admin.fill('#rl-bank_holder', 'Rekening Uji');
+await admin.fill('#rl-midtrans_key', 'Mid-server-uji');
+await admin.getByLabel('Mode produksi (uang sungguhan)').check();
 await admin.getByLabel('Buka pembelian untuk semua akun').check();
 await admin.getByRole('button', { name: 'Simpan', exact: true }).click();
 await admin.locator('.notice-success').waitFor();
@@ -108,7 +108,7 @@ const contoh = await tamu.getByRole('link', { name: 'Baca contohnya' }).getAttri
 assert.equal((await tamu.request.get(contoh)).status(), 200);
 await tamu.getByRole('link', { name: 'Beli e-book' }).click();
 await tamu.waitForURL('**/masuk/**');
-await tamu.fill('[name="email"]', akun);
+await tamu.fill('[name="username"]', akun);
 await tamu.fill('[name="password"]', 'kalimat sandi coba');
 await tamu.locator('form:has([name="password"]) button').last().click();
 await tamu.waitForURL(halamanBuku);
@@ -128,13 +128,17 @@ await muat(tamu);
 await potret(tamu, 'hp-beli');
 lulus('voucher salah dijelaskan, voucher benar memotong harga');
 
-await tamu.getByRole('button', { name: 'Buat pesanan' }).click();
-await tamu.waitForURL('**pesanan=RL**');
-await tamu.getByText(`Voucher ${kode}`).waitFor();
-await potret(tamu, 'hp-pesanan');
-await tamu.fill('[name="payer_name"]', 'Pembeli Uji');
-await tamu.getByRole('button', { name: 'Saya sudah membayar' }).click();
-await tamu.getByRole('heading', { name: 'Pembayaranmu sedang diperiksa' }).waitFor();
+// Pengalihan ke halaman bayar tidak diikuti; cukup dibaca tujuannya.
+const [jawab] = await Promise.all([
+  tamu.waitForResponse((r) => r.request().method() === 'POST' && r.status() === 302),
+  tamu.getByRole('button', { name: 'Buat pesanan' }).click(),
+]);
+assert.ok((await jawab.headerValue('location')).includes('/redirection/uji'));
+const rak = await tamu.context().newPage();
+await rak.goto(`${ALAMAT}/dasbor/`);
+await rak.getByRole('link', { name: 'Menunggu pembayaran' }).click();
+await rak.getByText(`Voucher ${kode}`).waitFor();
+await potret(rak, 'hp-pesanan');
 await tamu.goto(`${ALAMAT}/e-book-saya/`);
 await tamu.getByText('Rak bukumu masih kosong').waitFor();
 await admin.goto(wpAdmin('rl-ebook'));

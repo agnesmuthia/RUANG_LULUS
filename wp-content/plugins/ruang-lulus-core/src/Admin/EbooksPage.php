@@ -186,7 +186,7 @@ final class EbooksPage
         <a class="page-title-action" href="<?php echo esc_url(Menu::url(self::SLUG, ['tampil' => 'tambah'])); ?>">Tambah e-book</a>
         <hr class="wp-header-end">
         <?php Notice::show(); ?>
-        <p>E-book terbit tampil di <a href="<?php echo esc_url(EbookType::url()); ?>">halaman toko</a> dan di beranda. File aslinya hanya bisa diunduh akun yang memilikinya.</p>
+        <p>E-book terbit tampil di <a href="<?php echo esc_url(EbookType::url()); ?>">halaman toko</a> dan di beranda. <strong>Harga 0 berarti gratis: siapa saja bisa mengunduhnya tanpa akun.</strong> Yang berbayar hanya bisa diunduh akun yang memilikinya.</p>
         <table class="widefat striped">
             <thead><tr><th>Judul</th><th>Jenis</th><th>Harga</th><th>Dijual lewat</th><th>Pemilik</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -273,8 +273,8 @@ final class EbooksPage
             <h2>Harga dan penjualan</h2>
             <div class="rl-baris">
                 <p><label for="rl-price">Harga (Rp)</label>
-                    <input type="text" id="rl-price" name="price" inputmode="numeric" required value="<?php echo esc_attr($value('price', $ebook->price ?? '')); ?>">
-                    <small>Isi 0 untuk e-book gratis.</small></p>
+                    <input type="text" id="rl-price" name="price" inputmode="numeric" required value="<?php echo esc_attr($value('price', $ebook->price ?? 0)); ?>">
+                    <small>Biarkan 0 untuk berbagi gratis: siapa saja bisa mengunduh tanpa akun.</small></p>
                 <p><label for="rl-sale_price">Harga diskon (Rp)</label>
                     <input type="text" id="rl-sale_price" name="sale_price" inputmode="numeric" value="<?php echo esc_attr($value('sale_price', $ebook?->salePrice)); ?>">
                     <small>Kosongkan bila tidak ada diskon.</small></p>
@@ -283,7 +283,7 @@ final class EbooksPage
             </div>
             <p><label for="rl-lynk_url">Tautan Lynk.id</label>
                 <input class="large-text" id="rl-lynk_url" name="lynk_url" type="url" placeholder="https://lynk.id/..." value="<?php echo esc_attr($value('lynk_url', $ebook->lynkUrl ?? '')); ?>">
-                <small>Bila diisi, tombol beli membuka Lynk.id. Bila kosong, pembelian memakai transfer atau QRIS di situs ini.</small></p>
+                <small>Bila diisi, tombol beli membuka Lynk.id. Bila kosong, pembelian memakai Midtrans di situs ini.</small></p>
             <p><label><input type="checkbox" name="pro_free" value="1"<?php checked($old === [] ? ($ebook->isFreeForPro ?? false) : isset($old['pro_free'])); ?>> Member Pro boleh mengunduhnya tanpa membayar, selama paketnya aktif</label></p>
 
             <h2>File</h2>

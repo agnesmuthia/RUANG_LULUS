@@ -15,6 +15,12 @@ defined('ABSPATH') || exit;
 
 ['user' => $user, 'targets' => $targets, 'goal' => $goal] = $data;
 $name = FormState::old('full_name') ?: $user->display_name;
+
+if (FormState::old('kode') !== '') {
+    echo View::render('kode-pemulihan');
+
+    return;
+}
 ?>
 <div class="rl-profil">
     <p><a class="rl-tautan" href="<?php echo esc_url(Pages::url('dasbor')); ?>">Kembali ke dasbor</a></p>
@@ -29,8 +35,8 @@ $name = FormState::old('full_name') ?: $user->display_name;
         View::field('full_name', 'Nama', attributes: ['value' => $name, 'autocomplete' => 'name', 'required' => true, 'maxlength' => 60]);
         ?>
         <div class="rl-isian">
-            <label for="rl-email-tetap">Email</label>
-            <input id="rl-email-tetap" type="email" value="<?php echo esc_attr($user->user_email); ?>" disabled>
+            <label for="rl-pengguna-tetap">Nama pengguna</label>
+            <input id="rl-pengguna-tetap" type="text" value="<?php echo esc_attr($user->user_login); ?>" disabled>
         </div>
         <div class="rl-isian">
             <label for="rl-daily_goal">Target soal per hari</label>
@@ -47,9 +53,33 @@ $name = FormState::old('full_name') ?: $user->display_name;
     </form>
 
     <section class="rl-kotak">
-        <h2>Kata sandi</h2>
-        <p>Untuk menggantinya, kami mengirim tautan aman ke emailmu.</p>
-        <a class="rl-btn garis" href="<?php echo esc_url(wp_lostpassword_url()); ?>">Ganti kata sandi</a>
+        <h2>Kata sandi dan kode pemulihan</h2>
+        <p>Kode pemulihan dipakai bila kamu lupa kata sandi. Belum punya, atau kodenya hilang? Buat yang baru.</p>
+        <form method="post">
+            <?php
+            View::action('kode_baru');
+            View::field('current_password', 'Kata sandimu sekarang', 'password', attributes: ['autocomplete' => 'current-password', 'required' => true]);
+            ?>
+            <button class="rl-btn garis" type="submit">Buat kode pemulihan baru</button>
+        </form>
+        <p><a class="rl-tautan" href="<?php echo esc_url(add_query_arg('lupa', '1', Pages::url('masuk'))); ?>">Ganti kata sandi</a></p>
+    </section>
+
+    <section class="rl-kotak" id="rl-gmail">
+        <h2>Gmail untuk ganti kata sandi (opsional)</h2>
+        <?php if ($user->user_email !== '') : ?>
+            <p>Tersimpan: <strong><?php echo esc_html($user->user_email); ?></strong>. Isi di bawah hanya bila ingin menggantinya.</p>
+        <?php else : ?>
+            <p>Kalau lupa kata sandi dan kodenya, tautan ganti sandi dikirim ke sini.</p>
+        <?php endif; ?>
+        <form method="post">
+            <?php
+            View::action('email_pemulihan');
+            View::field('recovery_email', 'Gmail atau email lain', 'email', attributes: ['autocomplete' => 'email', 'required' => true]);
+            View::field('email_password', 'Kata sandimu sekarang', 'password', attributes: ['autocomplete' => 'current-password', 'required' => true]);
+            ?>
+            <button class="rl-btn garis" type="submit">Kirim tautan konfirmasi</button>
+        </form>
     </section>
 
     <?php if (in_array(Roles::STUDENT, $user->roles, true) && count($user->roles) === 1) : ?>

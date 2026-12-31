@@ -15,7 +15,7 @@ use RuangLulus\Core\Store\Pricing;
 use RuangLulus\Core\Support\RateLimiter;
 use RuangLulus\Core\Vouchers\Vouchers;
 
-/** Halaman /langganan/: memilih paket atau membeli e-book, petunjuk bayar, dan kabar sudah membayar. */
+/** Halaman /langganan/: memilih paket atau membeli e-book, lalu melihat pesanannya. */
 final class CheckoutForms
 {
     public static function register(): void
@@ -43,11 +43,13 @@ final class CheckoutForms
 
         // Pesanan yang sudah dibuat tetap bisa dilihat walau pembelian ditutup lagi.
         if ($order !== null) {
-            return View::render('pesanan', ['order' => $order]);
+            return View::render('pesanan', ['order' => Midtrans::refresh($order)]);
         }
 
+        $termId = absint(FormState::old('ujian') ?: wp_unslash($_GET['ujian'] ?? 0));
+
         if (! PaymentSettings::canOrder()) {
-            return View::render('langganan-tutup');
+            return View::render('langganan-tutup', ['termId' => $termId]);
         }
 
         $slug = sanitize_title(wp_unslash($_REQUEST['ebook'] ?? ''));
@@ -72,7 +74,7 @@ final class CheckoutForms
             'tier' => $tier,
             'plans' => PlanRepository::shown($tier),
             'exams' => Checkout::exams(),
-            'examId' => absint(FormState::old('ujian') ?: wp_unslash($_GET['ujian'] ?? 0)),
+            'examId' => $termId,
             'methods' => PaymentSettings::methods(),
             'needsGuardian' => Checkout::needsGuardian($userId),
             'orders' => OrderRepository::forUser($userId),
@@ -111,18 +113,18 @@ final class CheckoutForms
 
         if (
             ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
-            || ! in_array($action, ['pesan', 'sudah_bayar'], true)
+            || $action !== 'pesan'
             || ! is_user_logged_in()
-            || ! wp_verify_nonce(self::text('_rl_nonce'), "rl_{$action}")
+            || ! wp_verify_nonce(self::text('_rl_nonce'), 'rl_pesan')
         ) {
             return;
         }
 
         $userId = get_current_user_id();
-        $old = array_map(self::text(...), array_combine($keys = ['durasi', 'ujian', 'cara', 'payer_name', 'voucher'], $keys));
+        $old = array_map(self::text(...), array_combine($keys = ['durasi', 'ujian', 'cara', 'voucher'], $keys));
 
         // Tombol "Pakai voucher" hanya menghitung ulang ringkasannya, belum membuat pesanan.
-        if ($action === 'pesan' && isset($_POST['cek_voucher'])) {
+        if (isset($_POST['cek_voucher'])) {
             FormState::keep($old);
 
             return;
@@ -133,19 +135,20 @@ final class CheckoutForms
         $isAllowed = self::text('izin') === '1';
 
         try {
-            if ($action === 'pesan') {
-                $ebookId = absint($_POST['beli_ebook'] ?? 0);
-                $order = $ebookId > 0
-                    ? Checkout::placeEbook($userId, $ebookId, $method, $isAllowed, $voucher)
-                    : Checkout::place($userId, absint($old['durasi']), absint($old['ujian']), $method, $isAllowed, $voucher);
-            } else {
-                $order = OrderRepository::findOwned(self::text('pesanan'), $userId) ?? throw new OrderError('Pesanan ini tidak ditemukan.');
-                Checkout::claim($order, self::text('payer_name'));
-            }
+            $ebookId = absint($_POST['beli_ebook'] ?? 0);
+            $order = $ebookId > 0
+                ? Checkout::placeEbook($userId, $ebookId, $method, $isAllowed, $voucher)
+                : Checkout::place($userId, absint($old['durasi']), absint($old['ujian']), $method, $isAllowed, $voucher);
         } catch (OrderError $error) {
             FormState::fail(['' => $error->getMessage()], $old);
 
             return;
+        }
+
+        // Pembayaran otomatis langsung dibawa ke halaman Midtrans. Alamatnya sudah diperiksa saat disimpan.
+        if (Midtrans::isPayPage($order->pay_url)) {
+            wp_redirect($order->pay_url);
+            exit;
         }
 
         wp_safe_redirect(Checkout::orderUrl($order));

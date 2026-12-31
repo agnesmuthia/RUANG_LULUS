@@ -145,7 +145,7 @@ $groups = array_filter([
         <?php $packages = array_filter($exams, static fn (object $exam): bool => (int) $exam->min_tier === $tier->value); ?>
         <?php $coming = array_values(array_filter($packages, $isComing)); ?>
         <?php $packages = array_udiff($packages, $coming, static fn (object $a, object $b): int => $a->id <=> $b->id); ?>
-        <?php $prices = array_map(static fn (Plan $plan): string => Plan::rupiah($plan->due()) . ' ' . $plan->period(), $tier === Tier::Free ? [] : PlanRepository::shown($tier)); ?>
+        <?php $prices = array_map(static fn (Plan $plan): string => Plan::rupiah($plan->due()) . ' ' . $plan->period(), $tier === Tier::Free ? [] : PlanRepository::headline($tier)); ?>
         <section class="rl-paket is-<?php echo esc_attr($key); ?>" aria-labelledby="rl-paket-<?php echo esc_attr($key); ?>">
             <header>
                 <h2 id="rl-paket-<?php echo esc_attr($key); ?>"><?php echo esc_html($title); ?></h2>
@@ -158,11 +158,7 @@ $groups = array_filter([
                 </ul>
             </header>
             <?php if ($tier !== Tier::Free && array_any($packages, static fn (object $exam): bool => ! MembershipAccess::tierFor($userId, (int) $exam->term_id)->covers($tier))) : ?>
-                <?php if (PaymentSettings::isOpen()) : ?>
-                    <p class="rl-paket-tutup"><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($tier, $termId)); ?>">Pilih <?php echo esc_html($tier->label()); ?></a></p>
-                <?php else : ?>
-                    <p class="rl-paket-tutup">Pembelian belum dibuka. Sambil menunggu, kerjakan paket gratisnya dulu.</p>
-                <?php endif; ?>
+                <p class="rl-paket-tutup"><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($tier, $termId)); ?>"><?php echo esc_html((PaymentSettings::canOrder() ? 'Pilih ' : 'Lihat paket ') . $tier->label()); ?></a></p>
             <?php endif; ?>
             <?php foreach ($bySeries($packages) as $name => $items) : ?>
                 <?php if ($name !== '') : ?>

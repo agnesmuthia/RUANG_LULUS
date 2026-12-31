@@ -15,6 +15,7 @@ use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Payments\Checkout;
+use RuangLulus\Core\Payments\Midtrans;
 use RuangLulus\Core\Payments\OrderError;
 use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Payments\PaymentMethod;
@@ -66,42 +67,40 @@ $plans = array_column(array_map(static fn ($plan): array => ['key' => "{$plan->t
 [$monthly, $yearly, $pro] = [$plans['Premium-30'], $plans['Premium-365'], $plans['Pro-30']];
 $user = $student();
 $other = $student();
-$buy = static fn (int $userId, $plan, ?int $termId = null, bool $agrees = false): object => Checkout::place($userId, $plan->id, $termId ?? $cpns, PaymentMethod::Bank, $agrees);
-$input = ['bank_name' => 'BNI', 'bank_number' => '0000-0000-00', 'bank_holder' => 'Rekening Uji', 'enabled' => 1];
+$buy = static fn (int $userId, $plan, ?int $termId = null, bool $agrees = false): object => Checkout::place($userId, $plan->id, $termId ?? $cpns, PaymentMethod::Midtrans, $agrees);
+$input = ['midtrans_key' => 'Mid-server-uji', 'midtrans_live' => 1, 'enabled' => 1];
+$pay = static fn (mixed $pre, array $args, string $url): array => [
+    'headers' => [], 'body' => wp_json_encode(str_contains($url, '/snap/') ? ['redirect_url' => 'https://app.midtrans.com/snap/v4/redirection/uji'] : ['transaction_status' => 'pending']),
+    'response' => ['code' => 200, 'message' => ''], 'cookies' => [], 'filename' => null,
+];
+add_filter('pre_http_request', $pay, 10, 3);
 
 WP_CLI::log('Pembukaan');
 delete_option('rl_payments');
 $check('bawaannya tertutup', ! PaymentSettings::isOpen() && $rejects(static fn () => $buy($user, $monthly), 'belum dibuka'));
 wp_update_post(['ID' => $terms->ID, 'post_status' => 'publish', 'post_content' => 'Saat ini semua layanan gratis.']);
-PaymentSettings::save($input, null);
+PaymentSettings::save($input);
 $check('tetap tertutup sebelum Syarat Layanan diganti', ! PaymentSettings::isOpen() && count(PaymentSettings::missing()) === 1);
 wp_update_post(['ID' => $terms->ID, 'post_content' => 'Ketentuan pembayaran uji.']);
-PaymentSettings::save(['bank_number' => ''] + $input, null);
+PaymentSettings::save(['midtrans_hapus' => 1] + $input);
 $check('tetap tertutup tanpa cara bayar', ! PaymentSettings::isOpen() && PaymentSettings::methods() === []);
-PaymentSettings::save($input, null);
-$check('terbuka setelah semuanya lengkap', PaymentSettings::isOpen() && PaymentSettings::all()['bank_number'] === '0000000000');
+PaymentSettings::save($input);
+$check('terbuka setelah semuanya lengkap', PaymentSettings::isOpen() && PaymentSettings::methods() === [PaymentMethod::Midtrans]);
 
 WP_CLI::log('Pesanan');
 $check('pilihan durasi hanya 1 bulan dan 12 bulan', array_map(static fn (Tier $tier): array => array_map(static fn ($plan): string => $plan->duration(), PlanRepository::shown($tier)), [Tier::Premium, Tier::Pro]) === [['1 bulan', '12 bulan'], ['1 bulan', '12 bulan']]);
 $order = $buy($user, $monthly);
-$check('harga dari database ditambah kode unik', (int) $order->price === $monthly->due() && (int) $order->amount - $monthly->due() >= 1 && (int) $order->amount - $monthly->due() <= 999);
+$check('harga dari database, tanpa tambahan', (int) $order->price === $monthly->due() && (int) $order->amount === $monthly->due());
 $check('ujian tanpa paket member ditolak', $rejects(static fn () => $buy($user, $monthly, $utbk), 'Pilih ujian'));
-$check('cara bayar yang belum diisi ditolak', $rejects(static fn () => Checkout::place($user, $monthly->id, $cpns, PaymentMethod::Qris, false), 'cara bayar'));
+$check('cara bayar yang belum diisi ditolak', $rejects(static fn () => Checkout::place($user, $monthly->id, $cpns, PaymentMethod::Bank, false), 'cara bayar'));
 $check('pesanan orang lain tidak bisa dibuka', OrderRepository::findOwned($order->code, $other) === null && OrderRepository::findOwned($order->code, 0) === null);
 $second = $buy($user, $yearly);
 $check('pesanan baru menggantikan yang belum dibayar', OrderRepository::find((int) $order->id)->status === 'cancelled' && OrderRepository::openFor($user)->id === $second->id);
-$check('dua pembeli mendapat jumlah berbeda', $buy($other, $yearly)->amount !== $second->amount);
+$buy($other, $yearly);
 update_user_meta($other, 'rl_birth_date', gmdate('Y-m-d', strtotime('-16 years')));
 $check('di bawah 18 tahun perlu izin orang tua', $rejects(static fn () => $buy($other, $monthly), 'izin') && $buy($other, $monthly, agrees: true)->status === 'pending');
 
 WP_CLI::log('Konfirmasi');
-Checkout::claim($second, 'Pembeli Uji');
-$second = OrderRepository::find((int) $second->id);
-$check('kabar sudah membayar tidak membuka paket', $second->status === 'claimed' && MembershipAccess::tierFor($user, $cpns) === Tier::Free);
-$check('pengelola dikabari', array_any($mails, static fn (string $subject): bool => str_contains($subject, $second->code)));
-$check('tidak bisa memesan selagi diperiksa', $rejects(static fn () => $buy($user, $monthly), 'masih diperiksa'));
-$check('ditolak lalu bisa mengabari lagi', Checkout::reject((int) $second->id, 'Jumlah berbeda') && MembershipAccess::tierFor($user, $cpns) === Tier::Free);
-Checkout::claim(OrderRepository::find((int) $second->id), 'Pembeli Uji');
 $check('diterima: paket aktif 365 hari', Checkout::approve((int) $second->id) && MembershipAccess::tierFor($user, $cpns) === Tier::Premium && Entitlements::daysLeft(Entitlements::activeFor($user)[0]) === 365);
 $check('ditekan dua kali hanya memberi satu paket', ! Checkout::approve((int) $second->id) && count(Entitlements::forUser($user)) === 1);
 $check('Premium tidak membuka paket Pro atau ujian lain', ! MembershipAccess::can($user, $cpns, Tier::Pro) && MembershipAccess::tierFor($user, $utbk) === Tier::Free);
@@ -116,6 +115,61 @@ $check('habis masanya: kembali ke Gratis', MembershipAccess::tierFor($user, $cpn
 $role = apply_filters('get_role_list', [Roles::STUDENT => 'Member'], get_userdata($user));
 Entitlements::grant($user, Tier::Pro, 0, 5, 'uji');
 $check('sebutan akun mengikuti paket', $role === [Roles::STUDENT => 'Gratis'] && apply_filters('get_role_list', [Roles::STUDENT => 'Member'], get_userdata($user)) === [Roles::STUDENT => 'Pro']);
+
+remove_filter('pre_http_request', $pay, 10);
+WP_CLI::log('Midtrans (jawaban tiruan)');
+$answers = ['transaction_status' => 'pending'];
+$asked = [];
+$fake = static function (mixed $pre, array $args, string $url) use (&$answers, &$asked): array {
+    $asked[] = $url;
+    $body = str_contains($url, '/snap/')
+        ? ['token' => 'uji', 'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/uji']
+        : $answers;
+
+    return ['headers' => [], 'body' => wp_json_encode($body), 'response' => ['code' => str_contains($url, '/snap/') ? 201 : 200, 'message' => ''], 'cookies' => [], 'filename' => null];
+};
+add_filter('pre_http_request', $fake, 10, 3);
+$tester = $student();
+$testerEmail = get_userdata($tester)->user_email;
+$sandbox = ['midtrans_key' => 'SB-Mid-server-uji', 'midtrans_live' => 0, 'testers' => strtoupper($testerEmail), 'enabled' => 1];
+PaymentSettings::save($sandbox);
+wp_set_current_user($user);
+$check('mode uji tidak terlihat oleh akun biasa', PaymentSettings::methods() === [] && ! PaymentSettings::isOpen());
+PaymentSettings::save(['enabled' => 0] + $sandbox);
+$check('selagi tertutup akun biasa tidak bisa memesan', ! PaymentSettings::canOrder());
+wp_set_current_user($tester);
+$check('akun penguji bisa mencoba selagi tertutup', PaymentSettings::canOrder() && PaymentSettings::methods()[0] === PaymentMethod::Midtrans);
+$check('kunci lama tetap dipakai bila isiannya kosong', (static function () use ($sandbox): bool {
+    PaymentSettings::save(['midtrans_key' => ''] + $sandbox);
+
+    return PaymentSettings::all()['midtrans_key'] === 'SB-Mid-server-uji';
+})());
+$online = Checkout::place($tester, $monthly->id, $cpns, PaymentMethod::Midtrans, false);
+$check('halaman bayar tersimpan', (int) $online->amount === $monthly->due() && Midtrans::isPayPage($online->pay_url) && str_contains($asked[0], 'app.sandbox.midtrans.com'));
+$check('alamat di luar Midtrans ditolak', ! Midtrans::isPayPage('https://midtrans.com.contoh.id/x') && ! Midtrans::isPayPage('http://app.midtrans.com/x'));
+$notify = static function (string $signature) use ($online): int {
+    $request = new WP_REST_Request('POST', '/ruang-lulus/v1/midtrans');
+    $request->set_body_params(['order_id' => $online->code, 'status_code' => '200', 'gross_amount' => "{$online->amount}.00", 'signature_key' => $signature, 'transaction_status' => 'settlement']);
+
+    return rest_do_request($request)->get_status();
+};
+$signed = hash('sha512', "{$online->code}200{$online->amount}.00SB-Mid-server-uji");
+$check('kabar bertanda tangan palsu ditolak', $notify('palsu') === 403);
+$check('kabar saja tidak cukup: status di Midtrans masih menunggu', $notify($signed) === 200 && MembershipAccess::tierFor($tester, $cpns) === Tier::Free);
+$answers = ['transaction_status' => 'settlement', 'order_id' => $online->code, 'gross_amount' => '1.00'];
+$check('jumlah yang berbeda tidak membuka paket', $notify($signed) === 200 && MembershipAccess::tierFor($tester, $cpns) === Tier::Free);
+$answers['gross_amount'] = "{$online->amount}.00";
+$check('lunas menurut Midtrans: paket aktif', $notify($signed) === 200 && MembershipAccess::tierFor($tester, $cpns) === Tier::Premium);
+$check('kabar dua kali hanya memberi satu paket', $notify($signed) === 200 && count(Entitlements::forUser($tester)) === 1);
+remove_filter('pre_http_request', $fake, 10);
+$denied = static fn (): array => ['headers' => [], 'body' => '{"error_messages":["Access denied"]}', 'response' => ['code' => 401, 'message' => ''], 'cookies' => [], 'filename' => null];
+add_filter('pre_http_request', $denied);
+wp_set_current_user($tester);
+$check('penguji melihat alasan penolakan Midtrans', $rejects(static fn () => Checkout::place($tester, $pro->id, 0, PaymentMethod::Midtrans, false), 'Server Key'));
+$check('cek kunci melaporkan kunci yang ditolak', str_contains(Midtrans::problem(), '401'));
+remove_filter('pre_http_request', $denied);
+wp_set_current_user(0);
+wp_delete_user($tester);
 
 WP_CLI::log('Membersihkan');
 wp_delete_user($user);

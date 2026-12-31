@@ -22,11 +22,11 @@ $cut = $voucher['row'] === null ? 0 : Vouchers::discount($voucher['row'], $price
 ?>
 <div class="rl-pesan-paket">
     <?php if (! PaymentSettings::isOpen()) : ?>
-        <p class="rl-pesan">Pembelian belum dibuka. Halaman ini hanya terlihat oleh pengelola untuk dicoba.</p>
+        <p class="rl-pesan">Mode uji: pembelian belum dibuka untuk umum. Halaman ini hanya terlihat oleh pengelola dan akun penguji.</p>
     <?php endif; ?>
     <?php View::alert(); ?>
     <?php if ($methods === []) : ?>
-        <p class="rl-pesan">Cara bayar belum diisi. Pengelola mengisinya di RUANG LULUS &gt; Pembayaran.</p>
+        <p class="rl-pesan">Pembayaran otomatis belum diisi. Pengelola mengisinya di RUANG LULUS &gt; Pembayaran.</p>
     <?php else : ?>
         <form method="post" action="<?php echo esc_url(Checkout::ebookUrl($ebook)); ?>">
             <?php View::action('pesan'); ?>
@@ -49,10 +49,8 @@ $cut = $voucher['row'] === null ? 0 : Vouchers::discount($voucher['row'], $price
                     <?php if ($cut > 0) : ?>
                         <div><dt>Voucher <?php echo esc_html($voucher['code']); ?></dt><dd><?php echo esc_html('-' . Plan::rupiah($cut)); ?></dd></div>
                     <?php endif; ?>
-                    <div><dt>Kode unik</dt><dd>Rp1 sampai Rp999</dd></div>
                     <div class="is-total"><dt>Total</dt><dd><?php echo esc_html(Plan::rupiah($price - $cut)); ?></dd></div>
                 </dl>
-                <p><small>Belum termasuk kode unik. Jumlah pastinya tampil setelah pesanan dibuat.</small></p>
                 <?php if ($needsGuardian) : ?>
                     <label class="rl-setuju"><input type="checkbox" name="izin" value="1" required> <span>Orang tua atau waliku tahu dan mengizinkan pembelian ini.</span></label>
                 <?php endif; ?>

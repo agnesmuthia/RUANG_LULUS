@@ -60,7 +60,7 @@ final class MembersTable extends WP_List_Table
             'number' => self::PER_PAGE,
             'paged' => $this->get_pagenum(),
             'search' => $search !== '' ? "*{$search}*" : '',
-            'search_columns' => ['user_email', 'display_name'],
+            'search_columns' => ['user_login', 'user_email', 'display_name'],
             'meta_query' => $status ? [['key' => AccountStatus::META, 'value' => $status->value]] : [],
         ]);
 
@@ -104,7 +104,7 @@ final class MembersTable extends WP_List_Table
     protected function column_default($item, $column_name): string
     {
         return esc_html(match ($column_name) {
-            'email' => $item->user_email,
+            'email' => $item->user_email ?: "Nama pengguna: {$item->user_login}",
             'targets' => implode(', ', array_map(
                 static fn (Category $target): string => $target->name,
                 Profile::targets($item->ID),

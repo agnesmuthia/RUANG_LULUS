@@ -28,7 +28,7 @@ Dokumentasi API atau webhook resmi Lynk.id tidak kami temukan (dicek 25 Desember
 ## Keamanan file
 
 - File disimpan di folder `ruang-lulus-privat` di luar folder situs, dengan nama acak. Di Local letaknya di samping folder `public`.
-- Unduhan selalu lewat server, setelah akunnya masuk dan kepemilikannya diperiksa. Batasnya 30 unduhan per hari per akun.
+- Unduhan selalu lewat server. E-book gratis (harga 0) yang terbit boleh diunduh siapa saja tanpa akun; yang berbayar hanya setelah akunnya masuk dan kepemilikannya diperiksa. Batasnya 30 unduhan per hari per akun, dan 200 per alamat IP untuk tamu.
 - Folder itu **tidak ikut** dalam cadangan plugin biasa. Salin sendiri saat pindah hosting, atau unggah ulang filenya. Menu E-book menandai file yang hilang.
 - Ukuran unggahan mengikuti batas hosting (`upload_max_filesize` dan `post_max_size`).
 

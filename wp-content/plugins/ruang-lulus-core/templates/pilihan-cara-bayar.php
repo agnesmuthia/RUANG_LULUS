@@ -11,7 +11,7 @@ defined('ABSPATH') || exit;
 $methods = $data['methods'];
 ?>
 <fieldset class="rl-pilihan-bayar">
-    <legend>Cara bayar</legend>
+    <legend style="white-space:nowrap">Cara bayar</legend>
     <?php foreach ($methods as $index => $method) : ?>
         <label>
             <input type="radio" name="cara" value="<?php echo esc_attr($method->value); ?>" required<?php checked(FormState::old('cara') === '' ? $index === 0 : FormState::old('cara') === $method->value); ?>>

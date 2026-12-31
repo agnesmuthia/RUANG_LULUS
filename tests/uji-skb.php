@@ -98,7 +98,7 @@ $check('draf tidak terlihat pengunjung', Shortcodes::exams($physics) === '');
 $check('soal tidak bocor ke latihan sebelum simulasinya terbit', PracticeCatalog::groups((int) $terms['asn/cpns/skb'], $free) === []);
 $wpdb->update(Table::Exams->name(), ['status' => 'published'], ['id' => $examId]);
 $html = Shortcodes::exams($physics);
-$check('paket tampil di halaman mata pelajarannya', str_contains($html, 'Paket 9') && str_contains($html, 'Khusus Premium dan Pro'));
+$check('paket tampil di halaman mata pelajarannya', str_contains($html, 'Paket 9') && str_contains($html, 'Buka dengan Premium') && str_contains($html, '/langganan/'));
 $check('halaman mata pelajaran lain tidak memuatnya', Shortcodes::exams($math) === '');
 $check('halaman SKB memuat semua paket SKB', str_contains(Shortcodes::exams((int) $terms['asn/cpns/skb']), 'Paket 9'));
 $notes = static fn (int $userId): array => array_column(CivilGuide::menu($userId), 'note', 'title');

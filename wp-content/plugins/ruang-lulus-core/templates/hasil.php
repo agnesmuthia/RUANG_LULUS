@@ -191,10 +191,8 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                 <?php endif; ?>
                 <li>Bisa diulang tanpa batas mingguan</li>
             </ul>
-            <?php if (PaymentSettings::isOpen()) : ?>
-                <p><a class="rl-btn t" href="<?php echo esc_url(Checkout::url(Tier::Premium, (int) $attempt->term_id)); ?>">Pilih Premium</a></p>
-            <?php endif; ?>
-            <p><small><?php echo PaymentSettings::isOpen() ? '' : 'Pembelian member belum dibuka. '; ?>Kami tidak menjanjikan kelulusan, karena hasil akhirnya bergantung pada persiapanmu.</small></p>
+            <p><a class="rl-btn t" href="<?php echo esc_url(Checkout::url(Tier::Premium, (int) $attempt->term_id)); ?>"><?php echo PaymentSettings::canOrder() ? 'Pilih Premium' : 'Lihat paket Premium'; ?></a></p>
+            <p><small><?php echo PaymentSettings::canOrder() ? '' : 'Pembelian member belum dibuka. '; ?>Kami tidak menjanjikan kelulusan, karena hasil akhirnya bergantung pada persiapanmu.</small></p>
         </section>
     <?php elseif ($locked !== []) : ?>
         <?php
@@ -222,10 +220,8 @@ $number = static fn (string|int|float|null $value): string => number_format_i18n
                     <li>Bisa diulang tanpa batas mingguan, dan perkembangan nilaimu tampil di dasbor</li>
                 <?php endif; ?>
             </ul>
-            <?php if (PaymentSettings::isOpen()) : ?>
-                <p><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($isFreeOffer ? Tier::Premium : Tier::Pro, (int) $attempt->term_id)); ?>">Pilih <?php echo esc_html($nextTier); ?></a></p>
-            <?php endif; ?>
-            <p><small><?php echo PaymentSettings::isOpen() ? '' : esc_html("Pembelian {$nextTier} belum dibuka. "); ?><?php echo $isFreeOffer ? 'Sementara itu, latihan gratis tetap bisa kamu pakai setiap hari. ' : ''; ?>Kami tidak menjanjikan kelulusan, karena hasil akhirnya bergantung pada persiapanmu dan persaingan formasi.</small></p>
+            <p><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($isFreeOffer ? Tier::Premium : Tier::Pro, (int) $attempt->term_id)); ?>"><?php echo esc_html((PaymentSettings::canOrder() ? 'Pilih ' : 'Lihat paket ') . $nextTier); ?></a></p>
+            <p><small><?php echo PaymentSettings::canOrder() ? '' : esc_html("Pembelian {$nextTier} belum dibuka. "); ?><?php echo $isFreeOffer ? 'Sementara itu, latihan gratis tetap bisa kamu pakai setiap hari. ' : ''; ?>Kami tidak menjanjikan kelulusan, karena hasil akhirnya bergantung pada persiapanmu dan persaingan formasi.</small></p>
         </section>
     <?php endif; ?>
 

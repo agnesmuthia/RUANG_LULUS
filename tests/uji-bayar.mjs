@@ -1,5 +1,5 @@
 /**
- * Halaman langganan dan konfirmasi pembayaran di browser. Rekening dan QRIS-nya tiruan.
+ * Halaman langganan dan konfirmasi pembayaran di browser. Salin tests/midtrans-tiruan.php ke mu-plugins situs uji dulu.
  * Membutuhkan simulasi Paket 1 dan Paket 2 yang sudah terbit.
  *
  *   ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-bayar.mjs
@@ -43,25 +43,30 @@ const tamu = await buka();
 await tamu.goto(`${ALAMAT}/ruang/asn/cpns/`);
 await tamu.locator('.rl-paket-kartu', { hasText: 'Masuk untuk mulai' }).first().waitFor();
 assert.equal(await tamu.getByRole('button', { name: /Mulai simulasi/ }).count(), 0);
-assert.equal(await tamu.locator('a[href*="/langganan/"]').count(), 0);
-lulus('Paket 1 penuh hanya untuk yang sudah masuk, dan pembelian masih tertutup');
+await tamu.locator('a.rl-paket-kartu[href*="/langganan/"]').first().waitFor();
+lulus('Paket 1 penuh hanya untuk yang sudah masuk, dan paket terkunci mengarah ke pilihan paket');
 
 // Pembeli masuk lewat alamat langganan, lalu kembali ke paket yang dipilih.
 const pembeli = await buka(390);
 await pembeli.goto(`${ALAMAT}/langganan/?paket=pro`);
 await pembeli.waitForURL('**/masuk/**');
-await pembeli.fill('[name="email"]', akun);
+await pembeli.fill('[name="username"]', akun);
 await pembeli.fill('[name="password"]', 'kalimat sandi coba');
 await pembeli.locator('form:has([name="password"]) button').last().click();
 await pembeli.waitForURL('**/langganan/?paket=pro*');
-await pembeli.getByRole('heading', { name: 'Pembelian belum dibuka' }).waitFor();
-lulus('pembeli melihat halaman tertutup sebelum dibuka');
+await pembeli.getByRole('heading', { name: 'Pilih cara belajarmu' }).waitFor();
+assert.equal(await pembeli.getByRole('button', { name: 'Buat pesanan' }).count(), 0);
+await potret(pembeli, 'hp-tertutup');
+await pembeli.goto(`${ALAMAT}/ruang/asn/cpns/`);
+await pembeli.locator('a.rl-paket-kartu', { hasText: 'Paket 2' }).first().click();
+await pembeli.waitForURL('**/langganan/?paket=premium*');
+await pembeli.getByRole('heading', { name: 'Pilih cara belajarmu' }).waitFor();
+lulus('akun gratis yang menekan paket terkunci melihat pilihan paket, walau pembelian tertutup');
 
 await admin.goto(wpAdmin('rl-pembayaran'));
-await admin.fill('#rl-bank_number', '0000000000');
-await admin.fill('#rl-bank_holder', 'Rekening Uji');
-const titik = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-await admin.setInputFiles('#rl-qris', { name: 'qris-uji.png', mimeType: 'image/png', buffer: Buffer.from(titik, 'base64') });
+assert.equal(await admin.locator('#rl-bank_number, #rl-qris').count(), 0);
+await admin.fill('#rl-midtrans_key', 'Mid-server-uji');
+await admin.getByLabel('Mode produksi (uang sungguhan)').check();
 await admin.getByLabel('Buka pembelian untuk semua akun').check();
 await admin.getByRole('button', { name: 'Simpan', exact: true }).click();
 await admin.locator('.notice', { hasText: 'Terbitkan Syarat Layanan' }).waitFor();
@@ -88,20 +93,37 @@ await tamu.getByRole('link', { name: 'Pilih Premium' }).first().waitFor();
 await tamu.goto(`${ALAMAT}/ruang/asn/cpns/`);
 await potret(tamu, 'cpns-terbuka');
 
+await pembeli.goto(`${ALAMAT}/ruang/asn/cpns/`);
+await pembeli.locator('a.rl-paket-kartu', { hasText: 'Paket 2' }).first().click();
+await pembeli.waitForURL('**/langganan/?paket=premium*');
+assert.equal(await pembeli.locator('#rl-ujian').count(), 0);
+await pembeli.getByText('Paket ini untuk CPNS').waitFor();
+await pembeli.getByText('12 bulan').first().click();
+assert.equal(await pembeli.locator('[data-ujian]').innerText(), 'CPNS');
+lulus('dari paket terkunci, ujiannya sudah terisi tanpa pilihan');
 await pembeli.goto(`${ALAMAT}/langganan/?paket=premium`);
 assert.deepEqual(await pembeli.locator('.rl-pilihan-bayar').first().locator('strong').allInnerTexts(), ['1 bulan', '12 bulan']);
 const ujian = pembeli.locator('#rl-ujian');
 const ringkasan = pembeli.locator('[data-ujian]');
 
-if (await ujian.locator('option').count() > 1) {
+// Pilihan ujian hanya muncul bila pembeli datang tanpa ujian dan ada lebih dari satu yang dijual.
+if (await ujian.count() > 0) {
   assert.equal(await ringkasan.innerText(), 'Belum dipilih');
+  await ujian.selectOption({ label: 'CPNS' });
 }
 
-await ujian.selectOption({ label: 'CPNS' });
 assert.equal(await ringkasan.innerText(), 'CPNS');
 const total = pembeli.locator('.is-total dd');
+assert.equal(await total.innerText(), '-');
+assert.equal(await pembeli.locator('[name="durasi"]:checked').count(), 0);
+assert.match(await pembeli.locator('.rl-durasi-ingat').innerText(), /Pilih dulu: mau 1 bulan atau 12 bulan/);
+assert.equal(await pembeli.locator('.rl-banding-harga', { hasText: 'per tahun' }).count(), 0);
+await pembeli.getByRole('button', { name: 'Buat pesanan' }).click();
+assert.match(await pembeli.locator('[name="durasi"]').first().evaluate((p) => p.validationMessage), /Pilih dulu lamanya/);
+await potret(pembeli, 'hp-belum-pilih');
+await pembeli.locator('.rl-durasi label').first().click();
 assert.equal(await total.innerText(), 'Rp35.000');
-await pembeli.getByText('12 bulan').first().click();
+await pembeli.locator('.rl-durasi label').nth(1).click();
 assert.equal(await total.innerText(), 'Rp99.000');
 assert.equal(await pembeli.locator('[data-durasi]').innerText(), '12 bulan');
 await potret(pembeli, 'hp-pilih');
@@ -114,48 +136,35 @@ for (const halaman of [pembeli, lebar]) {
 }
 lulus('pilihan 1 bulan dan 12 bulan, ringkasan mengikuti pilihan');
 
-await pembeli.getByRole('button', { name: 'Buat pesanan' }).click();
-await pembeli.waitForURL('**pesanan=RL**');
-const jumlah = Number((await pembeli.locator('.rl-pesan-jumlah strong').innerText()).replace(/\D/g, ''));
-assert.ok(jumlah > 99_000 && jumlah <= 99_999);
-await pembeli.getByText('0000000000').waitFor();
-await potret(pembeli, 'hp-bayar');
-await lebar.goto(pembeli.url());
-await potret(lebar, 'laptop-bayar');
-await tamu.goto(pembeli.url());
+assert.deepEqual(await pembeli.locator('[name="cara"]').evaluateAll((pilihan) => pilihan.map((p) => p.value)), ['midtrans']);
+assert.equal(await pembeli.getByText('Kode unik').count(), 0);
+const [jawab] = await Promise.all([
+  pembeli.waitForResponse((r) => r.request().method() === 'POST' && r.status() === 302),
+  pembeli.getByRole('button', { name: 'Buat pesanan' }).click(),
+]);
+assert.ok((await jawab.headerValue('location')).includes('/redirection/uji'));
+const lagi = await pembeli.context().newPage();
+await lagi.goto(`${ALAMAT}/dasbor/`);
+await lagi.getByRole('link', { name: 'Menunggu pembayaran' }).click();
+await lagi.getByRole('link', { name: 'Bayar sekarang' }).waitFor();
+assert.equal(await lagi.locator('[name="payer_name"]').count(), 0);
+await potret(lagi, 'hp-bayar');
+await tamu.goto(lagi.url());
 await tamu.waitForURL('**/masuk/**');
-await admin.goto(pembeli.url());
-assert.equal(await admin.getByText('0000000000').count(), 0);
-lulus('petunjuk bayar dengan kode unik hanya terlihat oleh pembelinya');
-
-await pembeli.fill('[name="payer_name"]', 'Pembeli Uji');
-await pembeli.getByRole('button', { name: 'Saya sudah membayar' }).click();
-await pembeli.getByRole('heading', { name: 'Pembayaranmu sedang diperiksa' }).waitFor();
-await pembeli.goto(`${ALAMAT}/dasbor/`);
-await pembeli.getByText('Kamu memakai paket gratis').waitFor();
-lulus('menekan sudah membayar tidak mengaktifkan paket');
+lulus('satu cara bayar, pesanan menuju halaman bayar dan hanya terlihat oleh pembelinya');
 
 await admin.goto(wpAdmin('rl-pembayaran'));
 const baris = admin.getByRole('row', { name: new RegExp(akun) });
-await baris.getByText('Perlu diperiksa').waitFor();
 await potret(admin, 'admin-pesanan');
-await baris.getByText('Belum ditemukan').click();
-await baris.getByRole('textbox').fill('Jumlahnya berbeda');
-await baris.getByRole('button', { name: 'Kirim kabar' }).click();
-await admin.locator('.notice-success').waitFor();
-await pembeli.goto(`${ALAMAT}/dasbor/`);
-await pembeli.getByRole('link', { name: 'Pembayaran belum ditemukan' }).click();
-await pembeli.getByText('Catatan: Jumlahnya berbeda').waitFor();
-await pembeli.getByRole('button', { name: 'Saya sudah membayar' }).click();
-await pembeli.getByRole('heading', { name: 'Pembayaranmu sedang diperiksa' }).waitFor();
-await admin.goto(wpAdmin('rl-pembayaran'));
 await baris.getByRole('button', { name: 'Uang sudah masuk' }).click();
 await admin.getByText('Pesanannya sudah dibuka').waitFor();
 await baris.getByText('Lunas').waitFor();
-await pembeli.goto(`${ALAMAT}/dasbor/`);
-await pembeli.getByText('Premium untuk CPNS').waitFor();
-await pembeli.goto(`${ALAMAT}/ruang/asn/cpns/`);
-await pembeli.locator('button.rl-paket-kartu', { hasText: 'Paket 2' }).first().waitFor();
+await pembeli.close();
+const aktif = lagi;
+await aktif.goto(`${ALAMAT}/dasbor/`);
+await aktif.getByText('Premium untuk CPNS').waitFor();
+await aktif.goto(`${ALAMAT}/ruang/asn/cpns/`);
+await aktif.locator('button.rl-paket-kartu', { hasText: 'Paket 2' }).first().waitFor();
 await admin.goto(`${ALAMAT}/wp-admin/users.php?s=${akun}`);
 assert.equal(await peran(), 'Premium');
 lulus('setelah diterima pengelola, paket aktif dan sebutan akun menjadi Premium');
@@ -165,7 +174,7 @@ await admin.getByLabel('Buka pembelian untuk semua akun').uncheck();
 await admin.getByRole('button', { name: 'Simpan', exact: true }).click();
 await admin.locator('.notice-success').waitFor();
 await tamu.goto(`${ALAMAT}/`);
-assert.equal(await tamu.locator('a[href*="/langganan/"]').count(), 0);
+assert.equal(await tamu.getByRole('link', { name: 'Pilih Premium' }).count(), 0);
 lulus('pembelian bisa ditutup lagi');
 
 await browser.close();

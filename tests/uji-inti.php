@@ -16,6 +16,8 @@ use RuangLulus\Core\Account\AccountStatus;
 use RuangLulus\Core\Account\ActivationToken;
 use RuangLulus\Core\Account\GuardianConsents;
 use RuangLulus\Core\Account\Profile;
+use RuangLulus\Core\Account\RecoveryCode;
+use RuangLulus\Core\Account\RecoveryEmail;
 use RuangLulus\Core\Account\Registration;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CatalogSeeder;
@@ -43,7 +45,7 @@ $yearsAgo = static fn (int $years, string $shift = ''): string
 $goal = rl_category('sekolah/tka-smp')->id;
 $form = static fn (array $changes = []): array => $changes + [
     'full_name' => 'Siswa Uji',
-    'email' => 'uji-' . wp_generate_password(8, false) . '@example.com',
+    'username' => 'uji' . strtolower(wp_generate_password(8, false)),
     'password' => 'kalimat sandi uji',
     'birth_date' => $yearsAgo(20),
     'guardian_email' => '',
@@ -83,8 +85,7 @@ $check('usia 12 ditolak', isset(Registration::validate($form(['birth_date' => $y
 $check('tepat 13 tahun diterima dengan wali', Registration::validate($form(['birth_date' => $yearsAgo(13), 'guardian_email' => 'wali@example.com'])) === []);
 $check('17 tahun tanpa wali ditolak', isset(Registration::validate($form(['birth_date' => $yearsAgo(18, '+1 day')]))['guardian_email']));
 $check('tepat 18 tahun tidak perlu wali', Registration::validate($form(['birth_date' => $yearsAgo(18)])) === []);
-$same = $form(['birth_date' => $yearsAgo(15)]);
-$check('email wali sama dengan email anak ditolak', isset(Registration::validate(['guardian_email' => strtoupper($same['email'])] + $same)['guardian_email']));
+$check('nama pengguna berspasi, terlalu pendek, atau berupa email ditolak', array_all(['siswa uji', 'ab', 'a@b.com', 'admin'], static fn (string $name): bool => isset(Registration::validate($form(['username' => $name]))['username'])));
 $check('anak tanpa tujuan belajar ditolak', isset(Registration::validate($form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'wali@example.com', 'goal' => 0]))['goal']));
 $check('dewasa tidak perlu tujuan belajar', Registration::validate($form(['goal' => 0])) === []);
 $named = static fn (string $name): bool => ! isset(Registration::validate($form(['full_name' => $name]))['full_name']);
@@ -94,81 +95,87 @@ $check('tanpa persetujuan ditolak', isset(Registration::validate($form(['agree' 
 
 WP_CLI::log('Alur akun');
 $adult = $form();
-Registration::register($adult);
-$user = get_user_by('email', $adult['email']);
-$check('akun baru belum aktif', AccountStatus::of($user->ID) === AccountStatus::PendingEmail);
+$emails = [];
+$made = Registration::register($adult);
+$user = get_user_by('login', $adult['username']);
+$check('dewasa langsung aktif tanpa email', AccountStatus::of($user->ID) === AccountStatus::Active && $user->user_email === '' && $emails === []);
 $check('akun baru hanya berperan siswa', $user->roles === [Roles::STUDENT] && ! $user->has_cap('edit_posts'));
-$check('login ditolak sebelum aktif', is_wp_error(wp_authenticate($adult['email'], $adult['password'])));
-$token = ActivationToken::Email->issue($user->ID);
-$check('token benar diterima, token salah ditolak', ActivationToken::Email->isValid($user->ID, $token) && ! ActivationToken::Email->isValid($user->ID, 'salah'));
-$check('token email tidak berlaku untuk wali', ! ActivationToken::Guardian->isValid($user->ID, $token));
-$check('dewasa langsung aktif setelah verifikasi', Registration::confirmEmail($user) === AccountStatus::Active);
-$check('token hanya sekali pakai', ! ActivationToken::Email->isValid($user->ID, $token));
-$check('login berhasil setelah aktif', wp_authenticate($adult['email'], $adult['password']) instanceof WP_User);
+$check('nama pengguna tidak muncul di alamat halaman penulis', ! str_contains($user->user_nicename, $adult['username']));
+$check('dewasa bisa masuk dengan nama pengguna', wp_authenticate($adult['username'], $adult['password']) instanceof WP_User);
+$check('nama pengguna yang sudah dipakai ditolak, juga beda huruf besar', isset(Registration::validate($form(['username' => strtoupper($adult['username'])]))['username']));
+$check('mendaftar memakai nama akun aktif tidak mengubahnya', Registration::register(['password' => 'sandi penyerang'] + $adult) === null
+    && wp_authenticate($adult['username'], $adult['password']) instanceof WP_User);
+$code = $made['code'];
+$check('kode pemulihan cocok, huruf kecil dan tanpa strip diterima', preg_match('/^[2-9A-Z]{6}$/', $code) === 1
+    && RecoveryCode::matches($user->ID, strtolower($code)));
+$check('kode salah ditolak dan kode tidak disimpan apa adanya', ! RecoveryCode::matches($user->ID, 'AAAAAA')
+    && ! str_contains((string) get_user_meta($user->ID, 'rl_recovery', true), $code));
+$newCode = RecoveryCode::issue($user->ID);
+$check('kode baru mematikan kode lama', RecoveryCode::matches($user->ID, $newCode) && ! RecoveryCode::matches($user->ID, $code));
+$check('akun tanpa email tetap bisa disimpan', ! is_wp_error(wp_update_user(['ID' => $user->ID, 'display_name' => 'Siswa Uji'])));
 
 $child = $form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'wali-uji@example.com']);
 $emails = [];
 Registration::register($child);
-$minor = get_user_by('email', $child['email']);
+$minor = get_user_by('login', $child['username']);
 $check('anak menunggu wali', AccountStatus::of($minor->ID) === AccountStatus::PendingGuardian);
-$check('hanya wali yang menerima email, berisi manfaat dan tujuan belajar', array_column($emails, 'to') === ['wali-uji@example.com']
-    && str_contains($emails[0]['message'], GuardianConsents::BENEFITS[0]) && str_contains($emails[0]['message'], 'persiapan TKA SMP'));
-$check('anak belum bisa login', is_wp_error(wp_authenticate($child['email'], $child['password'])));
+$check('hanya wali yang menerima email, berisi nama pengguna, manfaat, dan tujuan belajar', array_column($emails, 'to') === ['wali-uji@example.com']
+    && str_contains($emails[0]['message'], $child['username']) && str_contains($emails[0]['message'], GuardianConsents::BENEFITS[0]) && str_contains($emails[0]['message'], 'persiapan TKA SMP'));
+$check('email wali punya tombol VERIFIKASI', str_contains($emails[0]['message'], '>VERIFIKASI</a>'));
+$check('anak belum bisa login', is_wp_error(wp_authenticate($child['username'], $child['password'])));
 Registration::approveByGuardian($minor);
 $approved = end($emails);
-$check('email ke anak memuat nama pengguna tanpa kata sandi', $approved['to'] === $child['email'] && str_contains($approved['message'], "Nama pengguna (emailmu): {$child['email']}")
-    && ! str_contains($approved['message'], $child['password']) && str_contains($approved['message'], wp_lostpassword_url()));
-$check('akun menyala setelah anak membuka tautannya', Registration::confirmEmail($minor) === AccountStatus::Active);
-$check('anak aktif setelah disetujui', wp_authenticate($child['email'], $child['password']) instanceof WP_User);
+$check('setelah setuju, wali dikirimi nama pengguna tanpa kata sandi', $approved['to'] === 'wali-uji@example.com' && str_contains($approved['message'], "Nama pengguna: {$child['username']}")
+    && ! str_contains($approved['message'], $child['password']));
+$check('anak bisa masuk setelah disetujui', wp_authenticate($child['username'], $child['password']) instanceof WP_User);
 $check('bukti persetujuan tersimpan', GuardianConsents::find($minor->ID)->status === 'approved');
+$emails = [];
+retrieve_password($child['username']);
+$check('tautan lupa sandi bawaan untuk anak dikirim ke wali', array_column($emails, 'to') === ['wali-uji@example.com']);
 
 $rejected = $form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'wali-uji@example.com']);
 Registration::register($rejected);
-$rejectedUser = get_user_by('email', $rejected['email']);
+$rejectedUser = get_user_by('login', $rejected['username']);
 Registration::rejectByGuardian($rejectedUser);
-$check('penolakan wali menghapus akun dan datanya', ! get_user_by('email', $rejected['email']) && GuardianConsents::find($rejectedUser->ID) === null);
+$check('penolakan wali menghapus akun dan datanya', ! get_user_by('login', $rejected['username']) && GuardianConsents::find($rejectedUser->ID) === null);
 
 $forgetful = $form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'wali-uji@example.com']);
 Registration::register($forgetful);
-$forgotten = get_user_by('email', $forgetful['email']);
+$forgotten = get_user_by('login', $forgetful['username']);
 reset_password($forgotten, 'sandi baru sekali');
 $check('lupa kata sandi tidak melewati persetujuan wali', AccountStatus::of($forgotten->ID) === AccountStatus::PendingGuardian);
-Registration::approveByGuardian($forgotten);
-reset_password($forgotten, 'sandi baru lagi');
-$check('kata sandi baru lewat email mengaktifkan akun yang sudah disetujui', wp_authenticate($forgetful['email'], 'sandi baru lagi') instanceof WP_User);
 
 $typo = $form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'salah-tulis@example.com']);
 Registration::register($typo);
 $emails = [];
 Registration::register(['guardian_email' => 'wali-uji@example.com'] + $typo);
 $check('mendaftar lagi memperbaiki email wali yang salah tulis', array_column($emails, 'to') === ['wali-uji@example.com']);
+$check('orang lain tidak bisa merebut nama yang menunggu wali', Registration::register(['password' => 'sandi penyerang'] + $typo) === null);
+$owner = get_user_by('login', $typo['username']);
+$check('orang tua bisa minta kirim ulang memakai emailnya', in_array($owner->ID, GuardianConsents::pendingFor('wali-uji@example.com'), true));
+update_user_meta($owner->ID, '_rl_token_wali', ['hash' => hash('sha256', 'tautan-versi-lama'), 'expires' => 1]);
+$check('tautan versi lama yang sudah lewat 3 hari diterima lagi', ActivationToken::Guardian->isValid($owner->ID, 'tautan-versi-lama'));
 
-$again = $form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'wali-uji@example.com']);
+$mailbox = 'gmail-' . strtolower(wp_generate_password(6, false)) . '@example.com';
 $emails = [];
-Registration::register($again);
-$first = get_user_by('email', $again['email']);
-Registration::register($again);
-$second = get_user_by('email', $again['email']);
-$tokens = array_map(static function (array $mail): string {
-    preg_match('/token=([a-f0-9]{64})/', $mail['message'], $found);
-
-    return $found[1] ?? '';
-}, $emails);
-$check('mendaftar ulang dengan wali yang sama tidak mematikan tautan lama', $first->ID === $second->ID && count($tokens) === 2
-    && array_all($tokens, static fn (string $token): bool => ActivationToken::Guardian->isValid($first->ID, $token)));
-$check('email wali punya tombol VERIFIKASI', str_contains($emails[0]['message'], '>VERIFIKASI</a>'));
-$check('orang tua bisa minta kirim ulang memakai emailnya', in_array($first->ID, GuardianConsents::pendingFor('wali-uji@example.com'), true));
-update_user_meta($first->ID, '_rl_token_wali', ['hash' => hash('sha256', 'tautan-versi-lama'), 'expires' => 1]);
-$check('tautan versi lama yang sudah lewat 3 hari diterima lagi', ActivationToken::Guardian->isValid($first->ID, 'tautan-versi-lama'));
-
-$hijack = $form(['password' => 'sandi milik penyerang']);
-Registration::register($hijack);
-Registration::register(['password' => 'sandi pemilik asli'] + $hijack);
-$owner = get_user_by('email', $hijack['email']);
-$check('pendaftaran ulang mengganti sandi yang belum terverifikasi', wp_check_password('sandi pemilik asli', $owner->user_pass, $owner->ID));
+RecoveryEmail::request($user, $mailbox);
+preg_match('/token=([a-f0-9]{64})/', $emails[0]['message'], $found);
+$check('email pemulihan belum tersimpan sebelum dikonfirmasi', $emails[0]['to'] === $mailbox && get_userdata($user->ID)->user_email === ''
+    && RecoveryEmail::pending($user->ID, $found[1]) === $mailbox && RecoveryEmail::pending($user->ID, 'salah') === null);
+$check('setelah dikonfirmasi tersimpan, dan tautannya sekali pakai', RecoveryEmail::save($user->ID, $mailbox)
+    && get_userdata($user->ID)->user_email === $mailbox && RecoveryEmail::pending($user->ID, $found[1]) === null);
+$check('email milik akun lain ditolak', ! RecoveryEmail::save($minor->ID, $mailbox));
 $emails = [];
-Registration::register(['password' => 'sandi baru penyerang'] + $adult);
-$check('mendaftar dengan email aktif tidak mengubah akun', wp_authenticate($adult['email'], $adult['password']) instanceof WP_User && str_contains($emails[0]['subject'], 'sudah punya akun'));
+retrieve_password($adult['username']);
+$check('tautan ganti sandi masuk ke email itu', array_column($emails, 'to') === [$mailbox] && str_contains($emails[0]['message'], 'action=rp'));
+
+$legacy = get_userdata(wp_insert_user(['user_login' => 'siswa_' . bin2hex(random_bytes(6)), 'user_email' => 'lama-' . wp_generate_password(6, false) . '@example.com', 'user_pass' => 'sandi akun lama', 'role' => Roles::STUDENT]));
+$check('akun lama tetap bisa masuk dengan email', wp_authenticate($legacy->user_email, 'sandi akun lama') instanceof WP_User);
+AccountStatus::PendingEmail->saveFor($legacy->ID);
+$token = ActivationToken::Email->issue($legacy->ID);
+$check('tautan verifikasi akun lama masih berlaku', ActivationToken::Email->isValid($legacy->ID, $token) && ! ActivationToken::Guardian->isValid($legacy->ID, $token)
+    && Registration::confirmEmail($legacy) === AccountStatus::Active);
+Registration::delete($legacy->ID);
 
 $wpdb->update($wpdb->users, ['user_registered' => Time::now('-8 days')], ['ID' => $owner->ID]);
 $wpdb->update($wpdb->users, ['user_registered' => Time::now('-8 days')], ['ID' => $user->ID]);
@@ -184,9 +191,9 @@ RateLimiter::hit("{$key}-basi", 60);
 $wpdb->query($wpdb->prepare('UPDATE %i SET expires_at = %s WHERE hits = 1', Table::RateLimits->name(), Time::now('-1 minute')));
 $check('jendela kedaluwarsa mulai dari satu', RateLimiter::hit("{$key}-basi", 60) === 1);
 for ($i = 0; $i < 5; $i++) {
-    wp_authenticate($adult['email'], 'salah');
+    wp_authenticate($adult['username'], 'salah');
 }
-$locked = wp_authenticate($adult['email'], $adult['password']);
+$locked = wp_authenticate($adult['username'], $adult['password']);
 $check('terkunci setelah lima kali salah', is_wp_error($locked) && $locked->get_error_code() === 'rl_locked');
 
 WP_CLI::log('Hak akses membership');

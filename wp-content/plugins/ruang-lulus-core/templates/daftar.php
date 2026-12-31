@@ -13,13 +13,26 @@ use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Support\Settings;
 
 defined('ABSPATH') || exit;
+
+if (FormState::old('kode') !== '') {
+    echo View::render('kode-pemulihan');
+
+    return;
+}
 ?>
 <form class="rl-form" method="post" data-rl-daftar data-usia-dewasa="<?php echo esc_attr((string) Settings::ADULT_AGE); ?>">
     <?php
     View::alert();
     View::action('daftar');
     View::field('full_name', 'Nama', attributes: ['autocomplete' => 'name', 'required' => true, 'maxlength' => 60]);
-    View::field('email', 'Email', 'email', attributes: ['autocomplete' => 'email', 'required' => true]);
+    View::field('username', 'Nama pengguna', 'text', 'Bebas, dipakai untuk masuk. 3 sampai 30 huruf atau angka, tanpa spasi.', [
+        'autocomplete' => 'username',
+        'autocapitalize' => 'none',
+        'spellcheck' => 'false',
+        'required' => true,
+        'maxlength' => 30,
+        'pattern' => Registration::USERNAME_PATTERN,
+    ]);
     View::field(
         'password',
         'Kata sandi',
