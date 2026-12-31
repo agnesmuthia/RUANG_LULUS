@@ -110,8 +110,11 @@ final class AccountForms
             $errors[''] = 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi satu jam lagi.';
         }
 
-        if ($errors === [] && (self::tooManyEmails($data['email']) || ($next['info'] === 'cek-wali' && self::tooManyEmails($data['guardian_email'])))) {
-            $errors[''] = 'Kami sudah mengirim beberapa email ke alamat itu. Cek folder spam atau coba lagi satu jam lagi.';
+        // Yang dibatasi alamat penerima: untuk anak hanya orang tuanya, karena email anak belum dikirimi apa pun.
+        $recipient = $next['info'] === 'cek-wali' ? $data['guardian_email'] : $data['email'];
+
+        if ($errors === [] && self::tooManyEmails($recipient)) {
+            $errors[''] = "Kami sudah mengirim beberapa email ke {$recipient}. Periksa ejaan alamatnya dan folder spam, atau coba lagi satu jam lagi.";
         }
 
         if ($errors === [] && ! Registration::register($data)) {
