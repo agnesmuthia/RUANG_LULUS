@@ -178,8 +178,11 @@ final class AccountForms
         $email = sanitize_email(self::raw('email'));
         $user = get_user_by('email', $email);
 
-        if ($user && ! self::tooManyEmails($email)) {
-            Registration::resend($user);
+        // Orang tua biasanya mengetik emailnya sendiri, jadi alamat wali juga diterima.
+        $users = $user ? [$user] : array_filter(array_map(get_userdata(...), $email === '' ? [] : GuardianConsents::pendingFor($email)));
+
+        if ($users !== [] && ! self::tooManyEmails($email)) {
+            array_walk($users, static fn (WP_User $pending) => Registration::resend($pending));
         }
 
         // Jawaban selalu sama agar tidak membocorkan email mana yang terdaftar.

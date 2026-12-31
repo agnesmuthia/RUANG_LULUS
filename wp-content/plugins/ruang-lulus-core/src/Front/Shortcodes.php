@@ -10,6 +10,7 @@ use RuangLulus\Core\Access\MembershipAccess;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Account\AccountForms;
 use RuangLulus\Core\Account\ActivationToken;
+use RuangLulus\Core\Account\GuardianConsents;
 use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Account\Registration;
 use RuangLulus\Core\Catalog\Catalog;
@@ -53,11 +54,20 @@ final class Shortcodes
         $purpose = ActivationToken::tryFrom(sanitize_key(wp_unslash($_GET['untuk'] ?? '')));
         $user = $purpose ? AccountForms::userFromToken($purpose) : null;
 
+        $token = sanitize_text_field(wp_unslash($_GET['token'] ?? ''));
+        $info = sanitize_key(wp_unslash($_GET['info'] ?? ''));
+        $account = absint($_GET['akun'] ?? 0);
+
+        // Tautan wali yang dibuka lagi setelah disetujui bukan tautan rusak.
+        if (! $user && $info === '' && $purpose === ActivationToken::Guardian && $purpose->isValid($account, $token) && GuardianConsents::isApproved($account)) {
+            $info = 'sudah-setuju';
+        }
+
         return View::render('verifikasi', [
             'purpose' => $purpose,
             'user' => $user,
-            'info' => sanitize_key(wp_unslash($_GET['info'] ?? '')),
-            'token' => sanitize_text_field(wp_unslash($_GET['token'] ?? '')),
+            'info' => $info,
+            'token' => $token,
         ]);
     }
 

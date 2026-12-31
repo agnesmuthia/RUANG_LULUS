@@ -8,7 +8,10 @@ use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Support\Settings;
 use WP_User;
 
-/** Semua email akun. Dikirim sebagai teks biasa agar mudah lolos filter spam. */
+/**
+ * Semua email akun. Dikirim sebagai teks biasa agar mudah lolos filter spam. Yang meminta orang
+ * menekan sesuatu untuk membuka akun juga punya versi bertombol, dengan teks biasa sebagai cadangan.
+ */
 final class Mailer
 {
     public static function verifyEmail(WP_User $user): bool
@@ -22,8 +25,8 @@ final class Mailer
 
             {$link}
 
-            Tautan berlaku 3 hari. Kalau kamu tidak merasa mendaftar, abaikan email ini dan akunnya akan terhapus otomatis.
-            TEXT);
+            Kalau kamu tidak merasa mendaftar, abaikan email ini dan akunnya akan terhapus otomatis.
+            TEXT, ['VERIFIKASI', $link]);
     }
 
     public static function askGuardian(WP_User $user, string $guardianEmail): bool
@@ -48,8 +51,8 @@ final class Mailer
 
             Kebijakan privasi: {$privacy}
 
-            Tautan berlaku 3 hari. Bila Anda menolak atau tidak mengenal anak ini, pilih tolak dan datanya langsung dihapus. Bila tidak ada jawaban, akun terhapus otomatis.
-            TEXT);
+            Bila Anda menolak atau tidak mengenal anak ini, pilih tolak dan datanya langsung dihapus. Bila tidak ada jawaban, akun terhapus otomatis.
+            TEXT, ['VERIFIKASI', $link]);
     }
 
     /** Kata sandi tidak pernah ditulis di email. Yang lupa memakai halaman lupa kata sandi. */
@@ -75,7 +78,7 @@ final class Mailer
             {$reset}
 
             Demi keamananmu, kami tidak menulis kata sandi di email. Jangan bagikan email ini kepada orang lain.
-            TEXT);
+            TEXT, ['MASUK', $link]);
     }
 
     public static function alreadyRegistered(WP_User $user): bool
@@ -167,11 +170,41 @@ final class Mailer
         ], Pages::url('verifikasi'));
     }
 
-    private static function send(string $to, string $subject, string $body): bool
+    /** @param ?array{string, string} $button Tulisan dan alamat tombol. Alamatnya harus ada di satu baris sendiri dalam $body. */
+    private static function send(string $to, string $subject, string $body, ?array $button = null): bool
     {
         $contact = Settings::get('contact_email');
         $footer = "\n\n--\nRUANG LULUS\n" . home_url('/') . ($contact !== '' ? "\nBantuan: {$contact}" : '');
 
-        return wp_mail($to, "{$subject} | RUANG LULUS", $body . $footer);
+        $subject = "{$subject} | RUANG LULUS";
+        $text = $body . $footer;
+
+        if ($button === null) {
+            return wp_mail($to, $subject, $text);
+        }
+
+        $fallback = static function (object $mailer) use ($text): void {
+            $mailer->AltBody = $text;
+        };
+        add_action('phpmailer_init', $fallback);
+        $isSent = wp_mail($to, $subject, self::html($text, ...$button), ['Content-Type: text/html; charset=UTF-8']);
+        remove_action('phpmailer_init', $fallback);
+
+        return $isSent;
+    }
+
+    /** Tombol ditulis dengan tabel dan gaya sebaris, karena itu yang dipahami aplikasi email. */
+    private static function html(string $text, string $label, string $link): string
+    {
+        $url = esc_url($link);
+        $button = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td bgcolor="#1d4ed8" style="border-radius:10px">'
+            . '<a href="' . $url . '" style="display:inline-block;padding:18px 48px;font-size:22px;font-weight:bold;color:#ffffff;text-decoration:none">' . esc_html($label) . '</a></td></tr></table>'
+            . '<p style="font-size:13px;color:#555555">Tombol tidak bisa ditekan? Buka tautan ini:<br><a href="' . $url . '" style="word-break:break-all">' . esc_html($link) . '</a></p>';
+        [$before, $after] = [...explode($link, $text, 2), ''];
+        // Hanya alamat web yang dijadikan tautan; alamat email dibiarkan apa adanya.
+        $paragraphs = static fn (string $part): string => nl2br((string) preg_replace('~https?://[^\s<]+~', '<a href="$0">$0</a>', esc_html(trim($part))), false);
+
+        return '<!doctype html><html><body style="margin:0;padding:24px;font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#17195C">'
+            . '<div style="max-width:560px">' . $paragraphs($before) . $button . '<p>' . $paragraphs($after) . '</p></div></body></html>';
     }
 }

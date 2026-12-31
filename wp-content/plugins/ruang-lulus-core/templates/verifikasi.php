@@ -18,6 +18,7 @@ $messages = [
     'cek-wali' => ['Minta orang tuamu membuka emailnya', 'Kami sudah mengirim email ke orang tua atau walimu. Setelah mereka menyetujui, kamu menerima email berisi tautan untuk masuk. Belum ada? Minta mereka memeriksa folder spam. Kalau alamatnya salah tulis, cukup daftar sekali lagi.'],
     'tunggu-wali' => ['Tinggal satu langkah lagi', 'Emailmu sudah terverifikasi. Kami sudah meminta persetujuan orang tua atau walimu lewat email. Kamu akan dikabari begitu mereka menyetujui.'],
     'wali-setuju' => ['Terima kasih, persetujuan Anda tersimpan', 'Kami sudah mengirim email ke anak Anda, berisi nama pengguna dan tautan untuk masuk. Anda bisa meminta salinan atau penghapusan datanya kapan saja lewat kontak di Kebijakan Privasi.'],
+    'sudah-setuju' => ['Akun ini sudah disetujui', 'Persetujuan Anda sudah tersimpan. Minta anak Anda membuka email berjudul "Akunmu sudah disetujui" untuk masuk.'],
     'wali-tolak' => ['Akun sudah dihapus', 'Terima kasih atas jawaban Anda. Akun dan data pendaftarannya sudah kami hapus.'],
     'akun-dihapus' => ['Akunmu sudah dihapus', 'Data belajar dan data pribadimu sudah dihapus dari RUANG LULUS. Semoga sukses dengan ujianmu.'],
 ];
@@ -53,6 +54,14 @@ $user = $data['user'];
                 Tujuan belajar anak Anda: <strong>persiapan <?php echo esc_html(implode(', ', $goals)); ?></strong>.
             <?php endif; ?>
         </p>
+        <?php
+        View::alert();
+        View::action('keputusan_wali');
+        ?>
+        <input type="hidden" name="akun" value="<?php echo esc_attr((string) $user->ID); ?>">
+        <input type="hidden" name="token" value="<?php echo esc_attr($data['token']); ?>">
+        <p>Dengan menekan tombol di bawah, saya menyatakan bahwa saya orang tua atau walinya dan setuju akun ini dibuat.</p>
+        <button class="rl-btn rl-verifikasi" type="submit" name="keputusan" value="setuju">VERIFIKASI</button>
         <p>Manfaat akun ini:</p>
         <ul>
             <?php foreach (GuardianConsents::BENEFITS as $benefit) : ?>
@@ -69,22 +78,15 @@ $user = $data['user'];
             Data ini tidak ditampilkan kepada pengguna lain.
             <a href="<?php echo esc_url(get_privacy_policy_url()); ?>" target="_blank">Baca Kebijakan Privasi</a>
         </p>
-        <?php
-        View::alert();
-        View::action('keputusan_wali');
-        ?>
-        <input type="hidden" name="akun" value="<?php echo esc_attr((string) $user->ID); ?>">
-        <input type="hidden" name="token" value="<?php echo esc_attr($data['token']); ?>">
-        <button class="rl-btn" type="submit" name="keputusan" value="setuju">Saya orang tua atau walinya, dan setuju</button>
         <button class="rl-btn garis" type="submit" name="keputusan" value="tolak">Tolak dan hapus akun</button>
     </form>
 <?php else : ?>
     <form class="rl-form" method="post">
         <h2>Tautan sudah tidak berlaku</h2>
-        <p>Tautan ini sudah dipakai atau lebih dari 3 hari. Kalau akunmu belum aktif, minta tautan baru.</p>
+        <p>Tautan ini sudah dipakai, atau sudah diganti oleh pendaftaran yang lebih baru. Kalau akunnya belum aktif, minta email baru.</p>
         <?php
         View::action('kirim_ulang');
-        View::field('email', 'Email yang dipakai mendaftar', 'email', attributes: ['autocomplete' => 'email', 'required' => true]);
+        View::field('email', 'Email anak atau email orang tua', 'email', attributes: ['autocomplete' => 'email', 'required' => true]);
         ?>
         <button class="rl-btn" type="submit">Kirim tautan baru</button>
         <p class="rl-form-kaki">Akun sudah aktif? <a href="<?php echo esc_url(Pages::url('masuk')); ?>">Masuk</a></p>

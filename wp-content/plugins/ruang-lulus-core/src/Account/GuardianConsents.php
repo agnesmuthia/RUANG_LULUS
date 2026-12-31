@@ -46,6 +46,18 @@ final class GuardianConsents
         return self::find($userId)?->status === 'approved';
     }
 
+    /** @return list<int> Akun anak yang masih menunggu persetujuan dari alamat ini, terbaru lebih dulu. */
+    public static function pendingFor(string $guardianEmail): array
+    {
+        global $wpdb;
+
+        return array_map(intval(...), $wpdb->get_col($wpdb->prepare(
+            "SELECT user_id FROM %i WHERE guardian_email = %s AND status <> 'approved' ORDER BY requested_at DESC LIMIT 3",
+            Table::GuardianConsents->name(),
+            $guardianEmail,
+        )));
+    }
+
     public static function find(int $userId): ?object
     {
         global $wpdb;
