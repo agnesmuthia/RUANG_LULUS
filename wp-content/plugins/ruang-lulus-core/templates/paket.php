@@ -17,7 +17,6 @@ use RuangLulus\Core\Exams\FreePlan;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Payments\Checkout;
-use RuangLulus\Core\Payments\PaymentSettings;
 use RuangLulus\Core\Support\Time;
 
 defined('ABSPATH') || exit;
@@ -41,8 +40,7 @@ $minutes = $isPartial ? AttemptService::freeMinutes($exam, (int) $exam->question
 [$state, $action] = match (true) {
     $isDraft && ! $isTeam => ['tunggu', 'Segera hadir'],
     $isScheduled => ['tunggu', 'Dibuka ' . Time::show($exam->starts_at, 'l, j F Y, H.i')],
-    $isLocked && PaymentSettings::isOpen() => ['terkunci', 'Buka dengan ' . $required->label()],
-    $isLocked => ['terkunci', 'Khusus ' . ($required === Tier::Pro ? 'Pro' : 'Premium dan Pro')],
+    $isLocked => ['terkunci', 'Buka dengan ' . $required->label()],
     $userId === 0 => ['masuk', 'Masuk untuk mulai'],
     $isRunning => ['mulai', 'Lanjutkan'],
     $left === 0 => ['tunggu', 'Jatah simulasi gratis tujuh hari ini sudah terpakai.'],
@@ -52,7 +50,8 @@ $minutes = $isPartial ? AttemptService::freeMinutes($exam, (int) $exam->question
 };
 $link = match ($state) {
     'masuk' => $loginUrl,
-    'terkunci' => PaymentSettings::isOpen() ? Checkout::url($required, (int) $exam->term_id) : '',
+    // Selalu bisa ditekan: halaman pilihan paket menjelaskan kelebihannya, juga saat pembelian belum dibuka.
+    'terkunci' => Checkout::url($required, (int) $exam->term_id),
     default => '',
 };
 $tag = $state === 'mulai' ? 'button' : ($link !== '' ? 'a' : 'div');

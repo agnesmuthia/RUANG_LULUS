@@ -13,6 +13,7 @@ use RuangLulus\Core\Front\FormState;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Payments\Checkout;
+use RuangLulus\Core\Payments\Midtrans;
 use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Payments\OrderStatus;
 use RuangLulus\Core\Payments\PaymentMethod;
@@ -30,6 +31,8 @@ $method = PaymentMethod::from($order->method);
 $settings = PaymentSettings::all();
 $isExpired = OrderRepository::isExpired($order);
 $canPay = $status->canBeClaimed() && ! $isExpired;
+// Pembayaran Midtrans dipastikan sendiri oleh situs, jadi pembeli tidak perlu mengabari.
+$canClaim = $canPay && $method !== PaymentMethod::Midtrans;
 $deadline = gmdate('Y-m-d H:i:s', (int) strtotime("{$order->created_at} UTC") + OrderRepository::VALID_HOURS * HOUR_IN_SECONDS);
 $isEbook = (int) $order->ebook_id > 0;
 $ebook = $isEbook ? EbookRepository::find((int) $order->ebook_id) : null;
@@ -53,6 +56,14 @@ $checkTime = $settings['check_time'] !== '' ? " {$settings['check_time']}" : '';
                     <h2>Pesanan ini sudah tidak berlaku</h2>
                     <p>Jangan membayar memakai jumlah di pesanan ini. Kalau sudah telanjur membayar, <a href="<?php echo esc_url(Pages::url('kontak')); ?>">hubungi kami</a> dan sebutkan nomor pesanannya.</p>
                     <p><a class="rl-btn" href="<?php echo esc_url($again); ?>">Buat pesanan baru</a></p>
+                <?php elseif ($method === PaymentMethod::Midtrans) : ?>
+                    <h2>Menunggu pembayaran</h2>
+                    <p class="rl-pesan-jumlah"><strong><?php echo esc_html(Plan::rupiah((int) $order->amount)); ?></strong></p>
+                    <p>Selesaikan pembayaran di halaman Midtrans sebelum <?php echo esc_html(Time::show($deadline, 'l, j F Y, H.i')); ?>. Paketmu terbuka otomatis setelah uang masuk.</p>
+                    <?php if (Midtrans::isPayPage($order->pay_url)) : ?>
+                        <p><a class="rl-btn" href="<?php echo esc_url($order->pay_url); ?>">Bayar sekarang</a></p>
+                    <?php endif; ?>
+                    <p><a href="<?php echo esc_url(Checkout::orderUrl($order)); ?>">Sudah membayar? Cek status</a></p>
                 <?php else : ?>
                     <?php if ($status === OrderStatus::Rejected) : ?>
                         <p class="rl-pesan rl-pesan-salah" role="status"><?php echo esc_html('Pembayaranmu belum kami temukan.' . ($order->note !== '' ? " Catatan: {$order->note}" : ' Periksa jumlah dan nama pengirimnya, lalu kabari kami lagi.')); ?></p>
@@ -76,7 +87,7 @@ $checkTime = $settings['check_time'] !== '' ? " {$settings['check_time']}" : '';
                     <?php endif; ?>
                 <?php endif; ?>
             </section>
-            <?php if ($canPay) : ?>
+            <?php if ($canClaim) : ?>
                 <section>
                     <h2>Sudah membayar?</h2>
                     <form method="post" action="<?php echo esc_url(Checkout::orderUrl($order)); ?>">
@@ -105,7 +116,9 @@ $checkTime = $settings['check_time'] !== '' ? " {$settings['check_time']}" : '';
                 <?php if ((int) $order->discount > 0) : ?>
                     <div><dt>Voucher <?php echo esc_html(Vouchers::find((int) $order->voucher_id)->code ?? ''); ?></dt><dd><?php echo esc_html('-' . Plan::rupiah((int) $order->discount)); ?></dd></div>
                 <?php endif; ?>
-                <div><dt>Kode unik</dt><dd><?php echo esc_html(Plan::rupiah((int) $order->amount - (int) $order->price + (int) $order->discount)); ?></dd></div>
+                <?php if ($method !== PaymentMethod::Midtrans) : ?>
+                    <div><dt>Kode unik</dt><dd><?php echo esc_html(Plan::rupiah((int) $order->amount - (int) $order->price + (int) $order->discount)); ?></dd></div>
+                <?php endif; ?>
                 <div class="is-total"><dt>Total</dt><dd><?php echo esc_html(Plan::rupiah((int) $order->amount)); ?></dd></div>
             </dl>
             <p><small>Status: <?php echo esc_html($isExpired ? 'Kedaluwarsa' : $status->label()); ?></small></p>

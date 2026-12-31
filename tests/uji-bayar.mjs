@@ -43,8 +43,8 @@ const tamu = await buka();
 await tamu.goto(`${ALAMAT}/ruang/asn/cpns/`);
 await tamu.locator('.rl-paket-kartu', { hasText: 'Masuk untuk mulai' }).first().waitFor();
 assert.equal(await tamu.getByRole('button', { name: /Mulai simulasi/ }).count(), 0);
-assert.equal(await tamu.locator('a[href*="/langganan/"]').count(), 0);
-lulus('Paket 1 penuh hanya untuk yang sudah masuk, dan pembelian masih tertutup');
+await tamu.locator('a.rl-paket-kartu[href*="/langganan/"]').first().waitFor();
+lulus('Paket 1 penuh hanya untuk yang sudah masuk, dan paket terkunci mengarah ke pilihan paket');
 
 // Pembeli masuk lewat alamat langganan, lalu kembali ke paket yang dipilih.
 const pembeli = await buka(390);
@@ -54,8 +54,14 @@ await pembeli.fill('[name="email"]', akun);
 await pembeli.fill('[name="password"]', 'kalimat sandi coba');
 await pembeli.locator('form:has([name="password"]) button').last().click();
 await pembeli.waitForURL('**/langganan/?paket=pro*');
-await pembeli.getByRole('heading', { name: 'Pembelian belum dibuka' }).waitFor();
-lulus('pembeli melihat halaman tertutup sebelum dibuka');
+await pembeli.getByRole('heading', { name: 'Pilih cara belajarmu' }).waitFor();
+assert.equal(await pembeli.getByRole('button', { name: 'Buat pesanan' }).count(), 0);
+await potret(pembeli, 'hp-tertutup');
+await pembeli.goto(`${ALAMAT}/ruang/asn/cpns/`);
+await pembeli.locator('a.rl-paket-kartu', { hasText: 'Paket 2' }).first().click();
+await pembeli.waitForURL('**/langganan/?paket=premium*');
+await pembeli.getByRole('heading', { name: 'Pilih cara belajarmu' }).waitFor();
+lulus('akun gratis yang menekan paket terkunci melihat pilihan paket, walau pembelian tertutup');
 
 await admin.goto(wpAdmin('rl-pembayaran'));
 await admin.fill('#rl-bank_number', '0000000000');
@@ -165,7 +171,7 @@ await admin.getByLabel('Buka pembelian untuk semua akun').uncheck();
 await admin.getByRole('button', { name: 'Simpan', exact: true }).click();
 await admin.locator('.notice-success').waitFor();
 await tamu.goto(`${ALAMAT}/`);
-assert.equal(await tamu.locator('a[href*="/langganan/"]').count(), 0);
+assert.equal(await tamu.getByRole('link', { name: 'Pilih Premium' }).count(), 0);
 lulus('pembelian bisa ditutup lagi');
 
 await browser.close();

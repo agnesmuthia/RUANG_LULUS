@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 23;
+    public const int VERSION = 24;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -259,6 +259,7 @@ price int(10) unsigned NOT NULL,
 discount int(10) unsigned NOT NULL DEFAULT 0,
 amount int(10) unsigned NOT NULL,
 method varchar(20) NOT NULL,
+pay_url varchar(255) NOT NULL DEFAULT '',
 status varchar(20) NOT NULL DEFAULT 'pending',
 payer_name varchar(190) NOT NULL DEFAULT '',
 note varchar(255) NOT NULL DEFAULT '',

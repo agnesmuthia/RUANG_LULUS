@@ -39,6 +39,13 @@ final class OrderRepository
         return $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id = %d', Table::Orders->name(), $id));
     }
 
+    public static function findByCode(string $code): ?object
+    {
+        global $wpdb;
+
+        return $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE code = %s', Table::Orders->name(), $code));
+    }
+
     /** Hanya mengembalikan pesanan milik pengguna itu. */
     public static function findOwned(string $code, int $userId): ?object
     {

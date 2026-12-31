@@ -22,7 +22,7 @@ $cut = $voucher['row'] === null ? 0 : Vouchers::discount($voucher['row'], $price
 ?>
 <div class="rl-pesan-paket">
     <?php if (! PaymentSettings::isOpen()) : ?>
-        <p class="rl-pesan">Pembelian belum dibuka. Halaman ini hanya terlihat oleh pengelola untuk dicoba.</p>
+        <p class="rl-pesan">Mode uji: pembelian belum dibuka untuk umum. Halaman ini hanya terlihat oleh pengelola dan akun penguji.</p>
     <?php endif; ?>
     <?php View::alert(); ?>
     <?php if ($methods === []) : ?>

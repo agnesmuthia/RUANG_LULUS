@@ -31,12 +31,10 @@ $premium = $exam === null ? 'Premium' : "Premium untuk {$exam}";
             <a class="rl-btn" href="<?php echo esc_url(add_query_arg('lanjut', "materi-{$data['termId']}", Pages::url('masuk'))); ?>">Masuk</a>
             <a href="<?php echo esc_url(Pages::url('materi') . '#rl-banding'); ?>">Lihat pilihan paket</a>
         </p>
-    <?php elseif (PaymentSettings::isOpen()) : ?>
+    <?php else : ?>
         <p>
-            <a class="rl-btn" href="<?php echo esc_url(Checkout::url(Tier::Premium, $data['termId'])); ?>">Pilih Premium</a>
+            <a class="rl-btn" href="<?php echo esc_url(Checkout::url(Tier::Premium, $data['termId'])); ?>"><?php echo PaymentSettings::canOrder() ? 'Pilih Premium' : 'Lihat paket Premium'; ?></a>
             <a href="<?php echo esc_url(Pages::url('materi') . '#rl-banding'); ?>">Lihat pilihan paket</a>
         </p>
-    <?php else : ?>
-        <p><small>Pembelian Premium dan Pro belum dibuka.</small></p>
     <?php endif; ?>
 </div>

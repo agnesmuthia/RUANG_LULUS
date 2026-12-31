@@ -17,6 +17,7 @@ use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Payments\Checkout;
 use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Payments\OrderStatus;
+use RuangLulus\Core\Payments\PaymentMethod;
 use RuangLulus\Core\Payments\PaymentSettings;
 use RuangLulus\Core\Plans\Plan;
 use RuangLulus\Core\Vouchers\Vouchers;
@@ -37,11 +38,13 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
 ?>
 <div class="rl-pesan-paket">
     <?php if (! PaymentSettings::isOpen()) : ?>
-        <p class="rl-pesan">Pembelian belum dibuka. Halaman ini hanya terlihat oleh pengelola untuk dicoba.</p>
+        <p class="rl-pesan">Mode uji: pembelian belum dibuka untuk umum. Halaman pemesanan ini hanya terlihat oleh pengelola dan akun penguji.</p>
     <?php endif; ?>
     <?php View::alert(); ?>
 
-    <nav class="rl-pilah" aria-label="Pilih paket">
+    <?php echo View::render('pilihan-paket', ['termId' => $examId]); ?>
+
+    <nav class="rl-pilah" id="pesan" aria-label="Pilih paket">
         <?php foreach ([Tier::Premium, Tier::Pro] as $option) : ?>
             <a href="<?php echo esc_url(Checkout::url($option)); ?>"<?php echo $option === $tier ? ' aria-current="page"' : ''; ?>><?php echo esc_html($option->label()); ?></a>
         <?php endforeach; ?>
@@ -115,10 +118,10 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
                     <?php if ($voucher['row'] !== null) : ?>
                         <div><dt>Voucher <?php echo esc_html($voucher['code']); ?></dt><dd data-potongan><?php echo esc_html('-' . Plan::rupiah($cut($chosen))); ?></dd></div>
                     <?php endif; ?>
-                    <div><dt>Kode unik</dt><dd>Rp1 sampai Rp999</dd></div>
+                    <div data-unik<?php echo $methods[0] === PaymentMethod::Midtrans && in_array(FormState::old('cara'), ['', 'midtrans'], true) ? ' hidden' : ''; ?>><dt>Kode unik</dt><dd>Rp1 sampai Rp999</dd></div>
                     <div class="is-total"><dt>Total</dt><dd data-total><?php echo esc_html(Plan::rupiah($chosen->due() - $cut($chosen))); ?></dd></div>
                 </dl>
-                <p><small>Belum termasuk kode unik. Angka kecil itu membantu kami mengenali pembayaranmu. Jumlah pastinya tampil setelah pesanan dibuat.</small></p>
+                <p data-unik<?php echo $methods[0] === PaymentMethod::Midtrans && in_array(FormState::old('cara'), ['', 'midtrans'], true) ? ' hidden' : ''; ?>><small>Transfer dan QRIS manual ditambah kode unik, angka kecil yang membantu kami mengenali pembayaranmu. Jumlah pastinya tampil setelah pesanan dibuat.</small></p>
                 <?php if ($needsGuardian) : ?>
                     <label class="rl-setuju"><input type="checkbox" name="izin" value="1" required> <span>Orang tua atau waliku tahu dan mengizinkan pembelian ini.</span></label>
                 <?php endif; ?>

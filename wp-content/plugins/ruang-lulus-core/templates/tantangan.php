@@ -13,7 +13,6 @@ use RuangLulus\Core\Front\ExamForms;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Payments\Checkout;
-use RuangLulus\Core\Payments\PaymentSettings;
 
 defined('ABSPATH') || exit;
 
@@ -45,9 +44,7 @@ $next = $row['kind'] === StudyKind::Daily ? 'Soal baru besok.' : 'Soal baru hari
             <input type="hidden" name="kategori" value="<?php echo esc_attr((string) $exam->id); ?>">
             <button class="rl-btn<?php echo $isMain ? '' : ' garis'; ?>" aria-label="<?php echo esc_attr("Mulai {$row['kind']->label()}"); ?>">Mulai</button>
         </form>
-    <?php elseif (PaymentSettings::isOpen()) : ?>
-        <a class="rl-tautan" href="<?php echo esc_url(Checkout::url($row['tier'], $exam->id)); ?>">Buka dengan <?php echo esc_html($row['tier']->label()); ?></a>
     <?php else : ?>
-        <p><small>Untuk member <?php echo esc_html($row['tier']->label()); ?>.</small></p>
+        <a class="rl-tautan" href="<?php echo esc_url(Checkout::url($row['tier'], $exam->id)); ?>">Buka dengan <?php echo esc_html($row['tier']->label()); ?></a>
     <?php endif; ?>
 </div>

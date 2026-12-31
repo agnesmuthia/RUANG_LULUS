@@ -167,7 +167,7 @@ await admin.getByLabel('Buka pembelian untuk semua akun').uncheck();
 await admin.getByRole('button', { name: 'Simpan', exact: true }).click();
 await admin.locator('.notice-success').waitFor();
 await lain.goto(halamanBuku);
-await lain.getByText('Pembelian belum dibuka').waitFor();
+await lain.getByRole('heading', { name: 'Pilih cara belajarmu' }).waitFor();
 assert.equal(await lain.getByRole('link', { name: 'Beli e-book' }).count(), 0);
 lulus('pembelian ditutup, tombol beli hilang');
 

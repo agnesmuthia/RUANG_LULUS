@@ -15,6 +15,7 @@ use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Exams\ExamRepository;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Payments\Checkout;
+use RuangLulus\Core\Payments\Midtrans;
 use RuangLulus\Core\Payments\OrderError;
 use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Payments\PaymentMethod;
@@ -116,6 +117,55 @@ $check('habis masanya: kembali ke Gratis', MembershipAccess::tierFor($user, $cpn
 $role = apply_filters('get_role_list', [Roles::STUDENT => 'Member'], get_userdata($user));
 Entitlements::grant($user, Tier::Pro, 0, 5, 'uji');
 $check('sebutan akun mengikuti paket', $role === [Roles::STUDENT => 'Gratis'] && apply_filters('get_role_list', [Roles::STUDENT => 'Member'], get_userdata($user)) === [Roles::STUDENT => 'Pro']);
+
+WP_CLI::log('Midtrans (jawaban tiruan)');
+$answers = ['transaction_status' => 'pending'];
+$asked = [];
+$fake = static function (mixed $pre, array $args, string $url) use (&$answers, &$asked): array {
+    $asked[] = $url;
+    $body = str_contains($url, '/snap/')
+        ? ['token' => 'uji', 'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/uji']
+        : $answers;
+
+    return ['headers' => [], 'body' => wp_json_encode($body), 'response' => ['code' => str_contains($url, '/snap/') ? 201 : 200, 'message' => ''], 'cookies' => [], 'filename' => null];
+};
+add_filter('pre_http_request', $fake, 10, 3);
+$tester = $student();
+$testerEmail = get_userdata($tester)->user_email;
+$sandbox = ['midtrans_key' => 'SB-Mid-server-uji', 'testers' => strtoupper($testerEmail), 'enabled' => 1] + $input;
+PaymentSettings::save($sandbox, null);
+wp_set_current_user($user);
+$check('mode uji tidak terlihat oleh akun biasa', ! in_array(PaymentMethod::Midtrans, PaymentSettings::methods(), true));
+PaymentSettings::save(['enabled' => 0] + $sandbox, null);
+$check('selagi tertutup akun biasa tidak bisa memesan', ! PaymentSettings::canOrder());
+wp_set_current_user($tester);
+$check('akun penguji bisa mencoba selagi tertutup', PaymentSettings::canOrder() && PaymentSettings::methods()[0] === PaymentMethod::Midtrans);
+$check('kunci lama tetap dipakai bila isiannya kosong', (static function () use ($sandbox): bool {
+    PaymentSettings::save(['midtrans_key' => ''] + $sandbox, null);
+
+    return PaymentSettings::all()['midtrans_key'] === 'SB-Mid-server-uji';
+})());
+$online = Checkout::place($tester, $monthly->id, $cpns, PaymentMethod::Midtrans, false);
+$check('tanpa kode unik, halaman bayar tersimpan', (int) $online->amount === $monthly->due() && Midtrans::isPayPage($online->pay_url) && str_contains($asked[0], 'app.sandbox.midtrans.com'));
+$check('alamat di luar Midtrans ditolak', ! Midtrans::isPayPage('https://midtrans.com.contoh.id/x') && ! Midtrans::isPayPage('http://app.midtrans.com/x'));
+$check('pesanan otomatis tidak memakai tombol sudah bayar', $rejects(static fn () => Checkout::claim($online, 'Pembeli Uji')));
+$notify = static function (string $signature) use ($online): int {
+    $request = new WP_REST_Request('POST', '/ruang-lulus/v1/midtrans');
+    $request->set_body_params(['order_id' => $online->code, 'status_code' => '200', 'gross_amount' => "{$online->amount}.00", 'signature_key' => $signature, 'transaction_status' => 'settlement']);
+
+    return rest_do_request($request)->get_status();
+};
+$signed = hash('sha512', "{$online->code}200{$online->amount}.00SB-Mid-server-uji");
+$check('kabar bertanda tangan palsu ditolak', $notify('palsu') === 403);
+$check('kabar saja tidak cukup: status di Midtrans masih menunggu', $notify($signed) === 200 && MembershipAccess::tierFor($tester, $cpns) === Tier::Free);
+$answers = ['transaction_status' => 'settlement', 'order_id' => $online->code, 'gross_amount' => '1.00'];
+$check('jumlah yang berbeda tidak membuka paket', $notify($signed) === 200 && MembershipAccess::tierFor($tester, $cpns) === Tier::Free);
+$answers['gross_amount'] = "{$online->amount}.00";
+$check('lunas menurut Midtrans: paket aktif', $notify($signed) === 200 && MembershipAccess::tierFor($tester, $cpns) === Tier::Premium);
+$check('kabar dua kali hanya memberi satu paket', $notify($signed) === 200 && count(Entitlements::forUser($tester)) === 1);
+remove_filter('pre_http_request', $fake, 10);
+wp_set_current_user(0);
+wp_delete_user($tester);
 
 WP_CLI::log('Membersihkan');
 wp_delete_user($user);

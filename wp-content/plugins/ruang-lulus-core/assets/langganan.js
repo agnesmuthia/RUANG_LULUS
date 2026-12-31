@@ -11,6 +11,12 @@ const ringkas = () => {
     formulir.querySelector('[data-ujian]').textContent = ujian.value ? ujian.selectedOptions[0].text : 'Belum dipilih';
   }
 
+  const cara = formulir.querySelector('[name="cara"]:checked');
+
+  formulir.querySelectorAll('[data-unik]').forEach((baris) => {
+    baris.hidden = cara?.value === 'midtrans';
+  });
+
   if (durasi) {
     formulir.querySelector('[data-durasi]').textContent = durasi.dataset.nama;
     formulir.querySelector('[data-harga-pilihan]').textContent = durasi.dataset.harga;

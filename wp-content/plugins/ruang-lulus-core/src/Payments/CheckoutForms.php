@@ -43,11 +43,13 @@ final class CheckoutForms
 
         // Pesanan yang sudah dibuat tetap bisa dilihat walau pembelian ditutup lagi.
         if ($order !== null) {
-            return View::render('pesanan', ['order' => $order]);
+            return View::render('pesanan', ['order' => Midtrans::refresh($order)]);
         }
 
+        $termId = absint(FormState::old('ujian') ?: wp_unslash($_GET['ujian'] ?? 0));
+
         if (! PaymentSettings::canOrder()) {
-            return View::render('langganan-tutup');
+            return View::render('langganan-tutup', ['termId' => $termId]);
         }
 
         $slug = sanitize_title(wp_unslash($_REQUEST['ebook'] ?? ''));
@@ -72,7 +74,7 @@ final class CheckoutForms
             'tier' => $tier,
             'plans' => PlanRepository::shown($tier),
             'exams' => Checkout::exams(),
-            'examId' => absint(FormState::old('ujian') ?: wp_unslash($_GET['ujian'] ?? 0)),
+            'examId' => $termId,
             'methods' => PaymentSettings::methods(),
             'needsGuardian' => Checkout::needsGuardian($userId),
             'orders' => OrderRepository::forUser($userId),
@@ -146,6 +148,12 @@ final class CheckoutForms
             FormState::fail(['' => $error->getMessage()], $old);
 
             return;
+        }
+
+        // Pembayaran otomatis langsung dibawa ke halaman Midtrans. Alamatnya sudah diperiksa saat disimpan.
+        if ($action === 'pesan' && Midtrans::isPayPage($order->pay_url)) {
+            wp_redirect($order->pay_url);
+            exit;
         }
 
         wp_safe_redirect(Checkout::orderUrl($order));

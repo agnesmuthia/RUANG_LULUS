@@ -28,7 +28,7 @@ use RuangLulus\Core\Support\Settings;
 use RuangLulus\Core\Support\Time;
 use RuangLulus\Core\Vouchers\Vouchers;
 
-/** Aturan pemesanan. Paket hanya aktif lewat approve(), setelah pengelola melihat uangnya masuk. */
+/** Aturan pemesanan. Paket hanya aktif lewat approve(): setelah pengelola melihat uangnya masuk, atau Midtrans memastikannya. */
 final class Checkout
 {
     private const int HIGHEST_UNIQUE = 999;
@@ -149,7 +149,7 @@ final class Checkout
         }
 
         // Kuota voucher diperiksa di dalam antrean yang sama, jadi dua orang tidak bisa memakai sisa terakhirnya bersamaan.
-        return self::locked(static function () use ($userId, $price, $tier, $method, $code, $item): object {
+        $order = self::locked(static function () use ($userId, $price, $tier, $method, $code, $item): object {
             $voucher = $code === '' ? null : Vouchers::check($code, $userId, $tier);
             $discount = $voucher === null ? 0 : Vouchers::discount($voucher, $price);
             OrderRepository::cancelUnpaid($userId);
@@ -162,10 +162,26 @@ final class Checkout
                 'campaign_id' => Attribution::campaignFor($userId),
                 'price' => $price,
                 'discount' => $discount,
-                'amount' => $price - $discount + self::uniqueNumber($price - $discount),
+                // Kode unik hanya untuk transfer yang dicocokkan dengan mata; Midtrans mengenali nomor pesanannya.
+                'amount' => $price - $discount + ($method === PaymentMethod::Midtrans ? 0 : self::uniqueNumber($price - $discount)),
                 'method' => $method->value,
             ])) ?? throw new OrderError('Pesanan belum tersimpan. Coba lagi.');
         });
+
+        if ($method !== PaymentMethod::Midtrans) {
+            return $order;
+        }
+
+        // Di luar antrean, supaya jaringan yang lambat tidak menahan pembeli lain.
+        try {
+            Midtrans::start($order);
+        } catch (OrderError $error) {
+            OrderRepository::cancelUnpaid($userId);
+
+            throw $error;
+        }
+
+        return OrderRepository::find((int) $order->id) ?? $order;
     }
 
     /** Kabar dari pemesan. Ini belum membuka paket apa pun. */
@@ -173,7 +189,7 @@ final class Checkout
     {
         $status = OrderStatus::from($order->status);
 
-        if (! $status->canBeClaimed()) {
+        if (! $status->canBeClaimed() || $order->method === PaymentMethod::Midtrans->value) {
             throw new OrderError('Pesanan ini tidak bisa dikonfirmasi lagi.');
         }
 

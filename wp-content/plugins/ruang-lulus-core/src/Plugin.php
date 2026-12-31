@@ -52,6 +52,7 @@ use RuangLulus\Core\Learning\ReportMail;
 use RuangLulus\Core\Marketing\Attribution;
 use RuangLulus\Core\Contact\ContactForm;
 use RuangLulus\Core\Payments\CheckoutForms;
+use RuangLulus\Core\Payments\Midtrans;
 use RuangLulus\Core\Plans\PlanSeeder;
 use RuangLulus\Core\Rewards\Experience;
 use RuangLulus\Core\Sources\SourceSeeder;
@@ -90,6 +91,7 @@ final class Plugin
         AssistantApi::register();
         ContactForm::register();
         CheckoutForms::register();
+        Midtrans::register();
         EbookType::register();
         Download::register();
         Seo::register();

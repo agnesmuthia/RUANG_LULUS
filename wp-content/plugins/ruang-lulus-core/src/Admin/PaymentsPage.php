@@ -7,6 +7,7 @@ namespace RuangLulus\Core\Admin;
 use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Payments\Checkout;
+use RuangLulus\Core\Payments\Midtrans;
 use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Payments\OrderStatus;
 use RuangLulus\Core\Payments\PaymentMethod;
@@ -37,7 +38,7 @@ final class PaymentsPage
             <h1>Pembayaran</h1>
             <?php Notice::show(); ?>
             <h2>Pesanan</h2>
-            <p>Buka mutasi rekening atau riwayat QRIS-mu dulu. Tekan <strong>Uang sudah masuk</strong> hanya bila jumlahnya sama persis. Paket atau e-booknya langsung terbuka dan pembeli mendapat email.</p>
+            <p>Pembayaran lewat Midtrans dibuka otomatis. Untuk transfer dan QRIS pribadi, buka mutasi rekening atau riwayat QRIS-mu dulu. Tekan <strong>Uang sudah masuk</strong> hanya bila jumlahnya sama persis. Paket atau e-booknya langsung terbuka dan pembeli mendapat email.</p>
             <?php if ($orders === []) : ?>
                 <p>Belum ada pesanan.</p>
             <?php else : ?>
@@ -175,6 +176,19 @@ final class PaymentsPage
                         <label><input type="checkbox" name="bayar[qris_hapus]" value="1"> Berhenti memakai QRIS ini</label><br>
                     <?php endif; ?>
                     <input type="file" id="rl-qris" name="qris" accept="image/png,image/jpeg,image/webp"></p>
+                <h3>Pembayaran otomatis (Midtrans)</h3>
+                <p><label for="rl-midtrans_key">Server Key</label><br>
+                    <input class="regular-text" type="password" id="rl-midtrans_key" name="bayar[midtrans_key]" value="" autocomplete="new-password">
+                    <br><small><?php echo $settings['midtrans_key'] === '' ? 'Salin dari dasbor Midtrans, Settings > Access Keys.' : 'Sudah tersimpan. Biarkan kosong bila tidak diganti.'; ?></small></p>
+                <?php if ($settings['midtrans_key'] !== '') : ?>
+                    <p><label><input type="checkbox" name="bayar[midtrans_hapus]" value="1"> Hapus Server Key</label></p>
+                <?php endif; ?>
+                <p><label><input type="checkbox" name="bayar[midtrans_live]" value="1" <?php checked($settings['midtrans_live'], 1); ?>> Mode produksi (uang sungguhan)</label><br>
+                    <small>Biarkan kosong selagi memakai kunci Sandbox. Dalam mode uji, hanya pengelola dan akun penguji yang melihat Midtrans.</small></p>
+                <p>Payment Notification URL, tempel di dasbor Midtrans:<br><code><?php echo esc_html(Midtrans::notificationUrl()); ?></code></p>
+                <p><label for="rl-testers">Akun penguji (satu email per baris)</label><br>
+                    <textarea class="regular-text" id="rl-testers" name="bayar[testers]" rows="3"><?php echo esc_textarea($settings['testers']); ?></textarea><br>
+                    <small>Akun ini bisa mencoba memesan walau pembelian masih ditutup.</small></p>
                 <p><label><input type="checkbox" name="bayar[enabled]" value="1" <?php checked($settings['enabled'], 1); ?>> Buka pembelian untuk semua akun</label></p>
                 <button class="button button-primary">Simpan</button>
             </form>

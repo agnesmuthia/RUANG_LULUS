@@ -158,11 +158,7 @@ $groups = array_filter([
                 </ul>
             </header>
             <?php if ($tier !== Tier::Free && array_any($packages, static fn (object $exam): bool => ! MembershipAccess::tierFor($userId, (int) $exam->term_id)->covers($tier))) : ?>
-                <?php if (PaymentSettings::isOpen()) : ?>
-                    <p class="rl-paket-tutup"><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($tier, $termId)); ?>">Pilih <?php echo esc_html($tier->label()); ?></a></p>
-                <?php else : ?>
-                    <p class="rl-paket-tutup">Pembelian belum dibuka. Sambil menunggu, kerjakan paket gratisnya dulu.</p>
-                <?php endif; ?>
+                <p class="rl-paket-tutup"><a class="rl-btn t" href="<?php echo esc_url(Checkout::url($tier, $termId)); ?>"><?php echo esc_html((PaymentSettings::canOrder() ? 'Pilih ' : 'Lihat paket ') . $tier->label()); ?></a></p>
             <?php endif; ?>
             <?php foreach ($bySeries($packages) as $name => $items) : ?>
                 <?php if ($name !== '') : ?>
