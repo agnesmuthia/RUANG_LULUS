@@ -58,7 +58,7 @@ final class Mailer
     /** Kata sandi tidak pernah ditulis di email. Yang lupa memakai halaman lupa kata sandi. */
     public static function accountApproved(WP_User $user): bool
     {
-        $link = self::link(ActivationToken::Email, $user);
+        $link = Pages::url('masuk');
         $reset = wp_lostpassword_url();
 
         return self::send($user->user_email, 'Akunmu sudah disetujui', <<<TEXT

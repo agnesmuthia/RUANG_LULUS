@@ -17,8 +17,8 @@ $messages = [
     'cek-email' => ['Cek emailmu', 'Kalau alamatnya benar, email dari kami akan masuk dalam beberapa menit. Buka tautan di dalamnya untuk melanjutkan. Belum ada? Periksa folder spam.'],
     'cek-wali' => ['Minta orang tuamu membuka emailnya', 'Kami sudah mengirim email ke orang tua atau walimu. Setelah mereka menyetujui, kamu menerima email berisi tautan untuk masuk. Belum ada? Minta mereka memeriksa folder spam. Kalau alamatnya salah tulis, cukup daftar sekali lagi.'],
     'tunggu-wali' => ['Tinggal satu langkah lagi', 'Emailmu sudah terverifikasi. Kami sudah meminta persetujuan orang tua atau walimu lewat email. Kamu akan dikabari begitu mereka menyetujui.'],
-    'wali-setuju' => ['Terima kasih, persetujuan Anda tersimpan', 'Kami sudah mengirim email ke anak Anda, berisi nama pengguna dan tautan untuk masuk. Anda bisa meminta salinan atau penghapusan datanya kapan saja lewat kontak di Kebijakan Privasi.'],
-    'sudah-setuju' => ['Akun ini sudah disetujui', 'Persetujuan Anda sudah tersimpan. Minta anak Anda membuka email berjudul "Akunmu sudah disetujui" untuk masuk.'],
+    'wali-setuju' => ['Terima kasih, persetujuan Anda tersimpan', 'Akun anak Anda sudah aktif. Ia bisa langsung masuk dengan email dan kata sandinya. Anda bisa meminta salinan atau penghapusan datanya kapan saja lewat kontak di Kebijakan Privasi.'],
+    'sudah-setuju' => ['Akun ini sudah disetujui', 'Persetujuan Anda sudah tersimpan. Anak Anda bisa masuk dengan email dan kata sandinya.'],
     'wali-tolak' => ['Akun sudah dihapus', 'Terima kasih atas jawaban Anda. Akun dan data pendaftarannya sudah kami hapus.'],
     'akun-dihapus' => ['Akunmu sudah dihapus', 'Data belajar dan data pribadimu sudah dihapus dari RUANG LULUS. Semoga sukses dengan ujianmu.'],
 ];

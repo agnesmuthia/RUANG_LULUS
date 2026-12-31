@@ -118,8 +118,10 @@ Registration::approveByGuardian($minor);
 $approved = end($emails);
 $check('email ke anak memuat nama pengguna tanpa kata sandi', $approved['to'] === $child['email'] && str_contains($approved['message'], "Nama pengguna (emailmu): {$child['email']}")
     && ! str_contains($approved['message'], $child['password']) && str_contains($approved['message'], wp_lostpassword_url()));
-$check('akun menyala setelah anak membuka tautannya', Registration::confirmEmail($minor) === AccountStatus::Active);
-$check('anak aktif setelah disetujui', wp_authenticate($child['email'], $child['password']) instanceof WP_User);
+$check('anak langsung bisa masuk setelah disetujui, tanpa membuka email', wp_authenticate($child['email'], $child['password']) instanceof WP_User);
+AccountStatus::PendingEmail->saveFor($minor->ID);
+$check('akun setuju dari versi lama menyala saat anak masuk', wp_authenticate($child['email'], $child['password']) instanceof WP_User
+    && AccountStatus::of($minor->ID) === AccountStatus::Active);
 $check('bukti persetujuan tersimpan', GuardianConsents::find($minor->ID)->status === 'approved');
 
 $rejected = $form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'wali-uji@example.com']);

@@ -215,12 +215,13 @@ final class Registration
         return AccountStatus::Active;
     }
 
-    /** Akun menyala begitu anak membuka tautan di email "disetujui", yang sekaligus membuktikan emailnya benar. */
+    /** Akun langsung menyala, supaya anak tidak perlu satu langkah lagi. Email anak tidak dibuktikan terpisah. */
     public static function approveByGuardian(WP_User $user): void
     {
         // Tokennya disimpan supaya tautan yang dibuka lagi bisa menjawab "sudah disetujui".
         GuardianConsents::approve($user->ID);
-        AccountStatus::PendingEmail->saveFor($user->ID);
+        AccountStatus::Active->saveFor($user->ID);
+        ActivationToken::Email->revoke($user->ID);
         AuditLog::record('guardian_approved', 'user', $user->ID);
         Mailer::accountApproved($user);
     }

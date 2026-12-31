@@ -38,6 +38,11 @@ final class LoginGuard
         }
 
         if ($user instanceof WP_User) {
+            // Akun yang disetujui sebelum versi 0.21.2 masih menunggu tautan email. Kata sandinya sudah cocok, jadi diaktifkan.
+            if (AccountStatus::of($user->ID) === AccountStatus::PendingEmail && GuardianConsents::isApproved($user->ID)) {
+                AccountStatus::Active->saveFor($user->ID);
+            }
+
             return match (AccountStatus::of($user->ID)) {
                 AccountStatus::Active => $user,
                 AccountStatus::PendingEmail => new WP_Error(
