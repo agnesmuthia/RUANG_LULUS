@@ -5,7 +5,7 @@ const formulir = document.querySelector('[data-rl-pesan]');
 
 const ringkas = () => {
   const durasi = formulir.querySelector('[name="durasi"]:checked');
-  const ujian = formulir.querySelector('[name="ujian"]');
+  const ujian = formulir.querySelector('select[name="ujian"]');
 
   if (ujian) {
     formulir.querySelector('[data-ujian]').textContent = ujian.value ? ujian.selectedOptions[0].text : 'Belum dipilih';

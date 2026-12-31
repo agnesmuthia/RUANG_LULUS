@@ -94,16 +94,25 @@ await tamu.getByRole('link', { name: 'Pilih Premium' }).first().waitFor();
 await tamu.goto(`${ALAMAT}/ruang/asn/cpns/`);
 await potret(tamu, 'cpns-terbuka');
 
+await pembeli.goto(`${ALAMAT}/ruang/asn/cpns/`);
+await pembeli.locator('a.rl-paket-kartu', { hasText: 'Paket 2' }).first().click();
+await pembeli.waitForURL('**/langganan/?paket=premium*');
+assert.equal(await pembeli.locator('#rl-ujian').count(), 0);
+await pembeli.getByText('Paket ini untuk CPNS').waitFor();
+await pembeli.getByText('12 bulan').first().click();
+assert.equal(await pembeli.locator('[data-ujian]').innerText(), 'CPNS');
+lulus('dari paket terkunci, ujiannya sudah terisi tanpa pilihan');
 await pembeli.goto(`${ALAMAT}/langganan/?paket=premium`);
 assert.deepEqual(await pembeli.locator('.rl-pilihan-bayar').first().locator('strong').allInnerTexts(), ['1 bulan', '12 bulan']);
 const ujian = pembeli.locator('#rl-ujian');
 const ringkasan = pembeli.locator('[data-ujian]');
 
-if (await ujian.locator('option').count() > 1) {
+// Pilihan ujian hanya muncul bila pembeli datang tanpa ujian dan ada lebih dari satu yang dijual.
+if (await ujian.count() > 0) {
   assert.equal(await ringkasan.innerText(), 'Belum dipilih');
+  await ujian.selectOption({ label: 'CPNS' });
 }
 
-await ujian.selectOption({ label: 'CPNS' });
 assert.equal(await ringkasan.innerText(), 'CPNS');
 const total = pembeli.locator('.is-total dd');
 assert.equal(await total.innerText(), 'Rp35.000');

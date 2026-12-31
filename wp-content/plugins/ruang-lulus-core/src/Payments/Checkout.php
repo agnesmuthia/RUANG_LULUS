@@ -38,7 +38,8 @@ final class Checkout
     {
         return add_query_arg(array_filter([
             'paket' => $tier === null ? null : strtolower($tier->name),
-            'ujian' => $tier === Tier::Premium && $termId > 0 ? Catalog::examOf($termId)?->id : null,
+            // Ikut dibawa di halaman Pro, supaya tidak hilang saat pembeli kembali ke Premium.
+            'ujian' => $termId > 0 ? Catalog::examOf($termId)?->id : null,
         ]), Pages::url('langganan'));
     }
 

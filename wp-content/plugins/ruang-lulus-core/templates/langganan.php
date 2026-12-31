@@ -32,6 +32,8 @@ $monthly = array_find($plans, static fn (Plan $plan): bool => $plan->days === 30
 $saving = static fn (Plan $plan): int => $plan->days === 365 && $monthly !== null ? max(0, 12 * $monthly->due() - $plan->due()) : 0;
 // Tanpa pilihan yang jelas, pembeli memilih sendiri supaya tidak membeli ujian yang salah.
 $exam = count($exams) === 1 ? $exams[0] : array_find($exams, static fn (Category $exam): bool => $exam->id === $examId);
+// Datang dari paket terkunci: ujiannya sudah diketahui, jadi tidak ditanyakan lagi.
+$isFixed = $exam !== null && ! $tier->coversAllExams();
 $cut = static fn (Plan $plan): int => $voucher['row'] === null ? 0 : Vouchers::discount($voucher['row'], $plan->due());
 $isReady = $chosen !== null && $exams !== [] && $methods !== [];
 $orders = array_filter($orders, static fn (object $order): bool => $order->status !== OrderStatus::Cancelled->value && ! OrderRepository::isExpired($order));
@@ -46,7 +48,7 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
 
     <nav class="rl-pilah" id="pesan" aria-label="Pilih paket">
         <?php foreach ([Tier::Premium, Tier::Pro] as $option) : ?>
-            <a href="<?php echo esc_url(Checkout::url($option)); ?>"<?php echo $option === $tier ? ' aria-current="page"' : ''; ?>><?php echo esc_html($option->label()); ?></a>
+            <a href="<?php echo esc_url(Checkout::url($option, $examId)); ?>"<?php echo $option === $tier ? ' aria-current="page"' : ''; ?>><?php echo esc_html($option->label()); ?></a>
         <?php endforeach; ?>
     </nav>
 
@@ -57,18 +59,24 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
             default => 'Cara bayar belum diisi. Pengelola mengisinya di RUANG LULUS > Pembayaran.',
         }); ?></p>
     <?php else : ?>
-        <form method="post" action="<?php echo esc_url(Checkout::url($tier)); ?>" data-rl-pesan>
+        <form method="post" action="<?php echo esc_url(Checkout::url($tier, $examId)); ?>" data-rl-pesan>
             <?php View::action('pesan'); ?>
             <div class="rl-pesan-isi">
                 <section>
                     <h2>Paket <?php echo esc_html($tier->label()); ?></h2>
-                    <p><?php echo $tier->coversAllExams() ? 'Berlaku untuk semua ujian di Ruang Lulus.' : 'Berlaku untuk satu ujian yang kamu pilih.'; ?></p>
-                    <?php foreach (array_filter(ExamRepository::packetsByExam($tier), static fn (array $summary): bool => $summary['opened'] > 0) as $name => $summary) : ?>
+                    <p><?php echo esc_html(match (true) {
+                        $tier->coversAllExams() => 'Berlaku untuk semua ujian di Ruang Lulus.',
+                        $isFixed => "Paket ini untuk {$exam->name}. Perlu semua ujian? Pilih Pro.",
+                        default => 'Berlaku untuk satu ujian yang kamu pilih.',
+                    }); ?></p>
+                    <?php foreach (array_filter(ExamRepository::packetsByExam($tier), static fn (array $summary, string $name): bool => $summary['opened'] > 0 && (! $isFixed || $name === $exam->name), ARRAY_FILTER_USE_BOTH) as $name => $summary) : ?>
                         <p><?php echo esc_html("Untuk {$name}: {$summary['total']} paket. " . ($summary['opened'] === $summary['total']
                             ? 'Semuanya sudah terbuka.'
                             : 'Sekarang terbuka ' . ($summary['ready'] ?: "{$summary['opened']} paket") . ', sisanya masih ditulis dan dibuka bertahap.')); ?></p>
                     <?php endforeach; ?>
-                    <?php if (! $tier->coversAllExams()) : ?>
+                    <?php if ($isFixed) : ?>
+                        <input type="hidden" name="ujian" value="<?php echo esc_attr((string) $exam->id); ?>">
+                    <?php elseif (! $tier->coversAllExams()) : ?>
                         <div class="rl-isian">
                             <label for="rl-ujian">Ujian</label>
                             <select name="ujian" id="rl-ujian" required>
