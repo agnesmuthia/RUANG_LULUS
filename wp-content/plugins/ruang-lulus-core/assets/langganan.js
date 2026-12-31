@@ -25,6 +25,12 @@ const ringkas = () => {
 
 if (formulir) {
   formulir.addEventListener('change', ringkas);
+  // Pesan bawaan browser berbahasa Inggris di banyak HP, jadi diganti.
+  const pilihan = [...formulir.querySelectorAll('[name="durasi"]')];
+  const ingatkan = () => pilihan.forEach((p) => p.setCustomValidity(pilihan.some((q) => q.checked) ? '' : 'Pilih dulu lamanya: 1 bulan atau 12 bulan.'));
+  formulir.addEventListener('change', ingatkan);
+  addEventListener('pageshow', ingatkan);
+  ingatkan();
   // Browser bisa memulihkan pilihan lama saat pengunjung menekan tombol kembali.
   addEventListener('pageshow', ringkas);
 }

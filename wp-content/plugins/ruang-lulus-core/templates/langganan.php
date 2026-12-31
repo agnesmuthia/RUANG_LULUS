@@ -25,7 +25,8 @@ defined('ABSPATH') || exit;
 
 ['tier' => $tier, 'plans' => $plans, 'exams' => $exams, 'examId' => $examId, 'methods' => $methods, 'needsGuardian' => $needsGuardian, 'orders' => $orders, 'voucher' => $voucher] = $data;
 
-$chosen = array_find($plans, static fn (Plan $plan): bool => (string) $plan->id === FormState::old('durasi')) ?? $plans[0] ?? null;
+// Lamanya tidak dipilihkan: pembeli menekan sendiri 1 bulan atau 12 bulan.
+$chosen = array_find($plans, static fn (Plan $plan): bool => (string) $plan->id === FormState::old('durasi')) ?? (count($plans) === 1 ? $plans[0] : null);
 $monthly = array_find($plans, static fn (Plan $plan): bool => $plan->days === 30);
 /** Penghematan nyata dibanding membayar bulanan selama 12 bulan. */
 $saving = static fn (Plan $plan): int => $plan->days === 365 && $monthly !== null ? max(0, 12 * $monthly->due() - $plan->due()) : 0;
@@ -34,7 +35,7 @@ $exam = count($exams) === 1 ? $exams[0] : array_find($exams, static fn (Category
 // Datang dari paket terkunci: ujiannya sudah diketahui, jadi tidak ditanyakan lagi.
 $isFixed = $exam !== null && ! $tier->coversAllExams();
 $cut = static fn (Plan $plan): int => $voucher['row'] === null ? 0 : Vouchers::discount($voucher['row'], $plan->due());
-$isReady = $chosen !== null && $exams !== [] && $methods !== [];
+$isReady = $plans !== [] && $exams !== [] && $methods !== [];
 $orders = array_filter($orders, static fn (object $order): bool => $order->status !== OrderStatus::Cancelled->value && ! OrderRepository::isExpired($order));
 ?>
 <div class="rl-pesan-paket">
@@ -54,7 +55,7 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
     <?php if (! $isReady) : ?>
         <p class="rl-pesan"><?php echo esc_html(match (true) {
             $exams === [] => 'Paket soal member belum terbit, jadi belum ada yang bisa dibeli.',
-            $chosen === null => "Paket {$tier->label()} sedang tidak dijual.",
+            $plans === [] => "Paket {$tier->label()} sedang tidak dijual.",
             default => 'Pembayaran otomatis belum diisi. Pengelola mengisinya di RUANG LULUS > Pembayaran.',
         }); ?></p>
     <?php else : ?>
@@ -88,12 +89,22 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
                             </select>
                         </div>
                     <?php endif; ?>
-                    <fieldset class="rl-pilihan-bayar">
-                        <legend>Durasi</legend>
+                    <style>
+                        .rl-durasi label::after { content: "Pilih \203A"; flex: none; padding: 6px 12px; border-radius: 99px; background: var(--rl-ungu); color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; }
+                        .rl-durasi label:has(:checked)::after { content: "\2713 Dipilih"; }
+                        .rl-durasi label strong, .rl-durasi em { white-space: nowrap; }
+                        @media (max-width: 520px) { .rl-durasi label { flex-wrap: wrap; } .rl-durasi label::after { flex-basis: 100%; box-sizing: border-box; text-align: center; } }
+                        .rl-durasi p.rl-durasi-ingat { margin: 0 0 10px; padding: 12px 16px; border-radius: var(--rl-r-kontrol); background: var(--rl-toska); color: var(--rl-navy); font-weight: 700; }
+                    </style>
+                    <fieldset class="rl-pilihan-bayar rl-durasi">
+                        <legend style="white-space:nowrap">Durasi</legend>
+                        <?php if (count($plans) > 1) : ?>
+                            <p class="rl-durasi-ingat" id="rl-durasi-ingat">&#128071; Pilih dulu: mau <?php echo esc_html(implode(' atau ', array_map(static fn (Plan $plan): string => $plan->duration(), $plans))); ?>? Tekan salah satu di bawah ini.</p>
+                        <?php endif; ?>
                         <?php foreach ($plans as $plan) : ?>
                             <label>
                                 <input type="radio" name="durasi" value="<?php echo esc_attr((string) $plan->id); ?>" required<?php checked($plan === $chosen); ?>
-                                    data-nama="<?php echo esc_attr($plan->duration()); ?>" data-harga="<?php echo esc_attr(Plan::rupiah($plan->due())); ?>"
+                                    aria-describedby="rl-durasi-ingat" data-nama="<?php echo esc_attr($plan->duration()); ?>" data-harga="<?php echo esc_attr(Plan::rupiah($plan->due())); ?>"
                                     data-potongan="<?php echo esc_attr('-' . Plan::rupiah($cut($plan))); ?>" data-total="<?php echo esc_attr(Plan::rupiah($plan->due() - $cut($plan))); ?>">
                                 <span>
                                     <strong><?php echo esc_html($plan->duration()); ?></strong>
@@ -119,13 +130,13 @@ $orders = array_filter($orders, static fn (object $order): bool => $order->statu
             <aside>
                 <h2>Ringkasan pesanan</h2>
                 <dl>
-                    <div><dt>Paket <?php echo esc_html($tier->label()); ?></dt><dd data-durasi><?php echo esc_html($chosen->duration()); ?></dd></div>
+                    <div><dt>Paket <?php echo esc_html($tier->label()); ?></dt><dd data-durasi><?php echo esc_html($chosen?->duration() ?? 'Belum dipilih'); ?></dd></div>
                     <div><dt>Untuk</dt><dd data-ujian><?php echo esc_html($tier->coversAllExams() ? 'Semua ujian' : $exam->name ?? 'Belum dipilih'); ?></dd></div>
-                    <div><dt>Harga</dt><dd data-harga-pilihan><?php echo esc_html(Plan::rupiah($chosen->due())); ?></dd></div>
+                    <div><dt>Harga</dt><dd data-harga-pilihan><?php echo esc_html($chosen === null ? '-' : Plan::rupiah($chosen->due())); ?></dd></div>
                     <?php if ($voucher['row'] !== null) : ?>
-                        <div><dt>Voucher <?php echo esc_html($voucher['code']); ?></dt><dd data-potongan><?php echo esc_html('-' . Plan::rupiah($cut($chosen))); ?></dd></div>
+                        <div><dt>Voucher <?php echo esc_html($voucher['code']); ?></dt><dd data-potongan><?php echo esc_html($chosen === null ? '-' : '-' . Plan::rupiah($cut($chosen))); ?></dd></div>
                     <?php endif; ?>
-                    <div class="is-total"><dt>Total</dt><dd data-total><?php echo esc_html(Plan::rupiah($chosen->due() - $cut($chosen))); ?></dd></div>
+                    <div class="is-total"><dt>Total</dt><dd data-total><?php echo esc_html($chosen === null ? '-' : Plan::rupiah($chosen->due() - $cut($chosen))); ?></dd></div>
                 </dl>
                 <?php if ($needsGuardian) : ?>
                     <label class="rl-setuju"><input type="checkbox" name="izin" value="1" required> <span>Orang tua atau waliku tahu dan mengizinkan pembelian ini.</span></label>

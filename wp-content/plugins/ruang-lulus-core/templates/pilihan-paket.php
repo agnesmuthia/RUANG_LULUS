@@ -112,7 +112,7 @@ $plans = [
                 <?php if ($tier === Tier::Free) : ?>
                     <p class="rl-banding-harga"><strong>Rp0</strong> <span>selamanya</span></p>
                 <?php endif; ?>
-                <?php foreach ($tier === Tier::Free ? [] : PlanRepository::shown($tier) as $plan) : ?>
+                <?php foreach ($tier === Tier::Free ? [] : PlanRepository::headline($tier) as $plan) : ?>
                     <p class="rl-banding-harga">
                         <?php if ($plan->salePrice !== null) : ?>
                             <s><span class="rl-sr">Harga biasa </span><?php echo esc_html(Plan::rupiah($plan->price)); ?></s>

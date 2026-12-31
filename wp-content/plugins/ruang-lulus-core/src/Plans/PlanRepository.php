@@ -21,6 +21,14 @@ final class PlanRepository
         )));
     }
 
+    /** Harga yang ditulis di kartu: bulanan saja. Lamanya dipilih di halaman pemesanan. @return list<Plan> */
+    public static function headline(Tier $tier): array
+    {
+        $plans = self::shown($tier);
+
+        return array_values(array_filter($plans, static fn (Plan $plan): bool => $plan->days === 30)) ?: array_slice($plans, 0, 1);
+    }
+
     /** @return list<Plan> Hanya yang ditampilkan kepada pengunjung. */
     public static function shown(Tier $tier): array
     {

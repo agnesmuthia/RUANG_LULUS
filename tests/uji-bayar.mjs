@@ -114,8 +114,16 @@ if (await ujian.count() > 0) {
 
 assert.equal(await ringkasan.innerText(), 'CPNS');
 const total = pembeli.locator('.is-total dd');
+assert.equal(await total.innerText(), '-');
+assert.equal(await pembeli.locator('[name="durasi"]:checked').count(), 0);
+assert.match(await pembeli.locator('.rl-durasi-ingat').innerText(), /Pilih dulu: mau 1 bulan atau 12 bulan/);
+assert.equal(await pembeli.locator('.rl-banding-harga', { hasText: 'per tahun' }).count(), 0);
+await pembeli.getByRole('button', { name: 'Buat pesanan' }).click();
+assert.match(await pembeli.locator('[name="durasi"]').first().evaluate((p) => p.validationMessage), /Pilih dulu lamanya/);
+await potret(pembeli, 'hp-belum-pilih');
+await pembeli.locator('.rl-durasi label').first().click();
 assert.equal(await total.innerText(), 'Rp35.000');
-await pembeli.getByText('12 bulan').first().click();
+await pembeli.locator('.rl-durasi label').nth(1).click();
 assert.equal(await total.innerText(), 'Rp99.000');
 assert.equal(await pembeli.locator('[data-durasi]').innerText(), '12 bulan');
 await potret(pembeli, 'hp-pilih');
