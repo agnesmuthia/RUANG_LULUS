@@ -64,10 +64,10 @@ final class Registration
             $errors['full_name'] = 'Tulis nama dengan huruf saja. Beri spasi setelah titik, misalnya M. Rizky.';
         }
 
-        if (preg_match('/^' . self::USERNAME_PATTERN . '$/D', $data['username']) !== 1) {
-            $errors['username'] = 'Pakai 3 sampai 30 huruf atau angka tanpa spasi. Boleh titik, garis bawah, atau tanda minus.';
-        } elseif (in_array(strtolower($data['username']), self::RESERVED, true) || self::isTaken($data['username'], $data['password'])) {
-            $errors['username'] = 'Nama pengguna ini sudah dipakai. Coba tambahkan angka.';
+        $usernameProblem = self::usernameProblem($data['username'], $data['password']);
+
+        if ($usernameProblem !== '') {
+            $errors['username'] = $usernameProblem;
         }
 
         if (mb_strlen($data['password']) < self::MIN_PASSWORD_LENGTH) {
@@ -114,11 +114,11 @@ final class Registration
         $existing = get_user_by('login', $data['username']);
         $isMinor = self::age($data['birth_date']) < Settings::ADULT_AGE;
 
-        if ($existing instanceof WP_User) {
-            if (self::isTaken($data['username'], $data['password'])) {
-                return null;
-            }
+        if (self::usernameProblem($data['username'], $data['password']) !== '') {
+            return null;
+        }
 
+        if ($existing instanceof WP_User) {
             self::delete($existing->ID);
         }
 
@@ -157,14 +157,59 @@ final class Registration
         return ['user' => $user, 'code' => $code, 'emailed' => Mailer::askGuardian($user, $data['guardian_email'])];
     }
 
-    /** Nama pengguna akun yang masih menunggu wali bisa didaftarkan ulang, tetapi hanya oleh yang tahu kata sandinya. */
-    private static function isTaken(string $username, string $password): bool
+    /**
+     * Alasan sebuah nama pengguna tidak boleh dipakai, atau teks kosong bila boleh.
+     * Akun yang masih menunggu wali bisa didaftarkan ulang dengan nama yang sama, tetapi hanya oleh yang tahu kata sandinya.
+     */
+    public static function usernameProblem(string $username, string $password = ''): string
     {
+        if (preg_match('/^' . self::USERNAME_PATTERN . '$/D', $username) !== 1) {
+            return 'Pakai 3 sampai 30 huruf atau angka tanpa spasi. Boleh titik, garis bawah, atau tanda minus.';
+        }
+
+        $taken = 'Nama pengguna ini sudah dipakai. Coba nama lain atau tambahkan angka.';
         $user = get_user_by('login', $username);
 
-        return $user instanceof WP_User
-            && (AccountStatus::of($user->ID) !== AccountStatus::PendingGuardian
-                || ! wp_check_password($password, $user->user_pass, $user->ID));
+        if ($user instanceof WP_User) {
+            $canRetry = $password !== ''
+                && AccountStatus::of($user->ID) === AccountStatus::PendingGuardian
+                && wp_check_password($password, $user->user_pass, $user->ID);
+
+            return $canRetry ? '' : $taken;
+        }
+
+        $key = self::usernameKey($username);
+
+        if (array_any(self::RESERVED, static fn (string $name): bool => self::usernameKey($name) === $key)) {
+            return $taken;
+        }
+
+        return self::hasSimilarUsername($key)
+            ? 'Nama pengguna ini terlalu mirip dengan yang sudah dipakai. Coba nama lain atau tambahkan angka.'
+            : '';
+    }
+
+    /**
+     * Bentuk dasar nama pengguna untuk menemukan yang serupa: huruf besar dan kecil dianggap sama, titik,
+     * garis bawah, dan tanda minus diabaikan, serta angka 0 dan 1 disamakan dengan huruf yang mirip (o, l, i).
+     * Jadi "Budi.Santoso", "budi_santoso", dan "bud1santos0" terhitung serupa.
+     */
+    public static function usernameKey(string $username): string
+    {
+        return strtr(strtolower($username), ['.' => '', '_' => '', '-' => '', '0' => 'o', '1' => 'l', 'i' => 'l']);
+    }
+
+    private static function hasSimilarUsername(string $key): bool
+    {
+        global $wpdb;
+
+        // Urutan REPLACE harus menghasilkan bentuk yang sama dengan usernameKey().
+        return $wpdb->get_var($wpdb->prepare(
+            "SELECT 1 FROM {$wpdb->users}
+             WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(user_login), '.', ''), '_', ''), '-', ''), '0', 'o'), '1', 'l'), 'i', 'l') = %s
+             LIMIT 1",
+            $key,
+        )) !== null;
     }
 
     public static function resend(WP_User $user): bool
