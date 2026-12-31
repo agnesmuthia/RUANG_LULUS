@@ -203,3 +203,4 @@ body { margin: 0; background: var(--rl-putih); }
 /* Sembilan pintu: tiga kali tiga di tablet, lima dan empat di layar lebar */
 @media (min-width: 640px) { .rl-pintu { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 960px) { .rl-pintu { grid-template-columns: repeat(5, 1fr); } }
+.rl .rl-btn.rl-verifikasi { background: #1d4ed8; min-height: 64px; font-size: 24px; letter-spacing: .04em; }

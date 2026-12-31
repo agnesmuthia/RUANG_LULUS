@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Catalog\CategoryStatus;
+use RuangLulus\Core\Store\EbookKind;
+use RuangLulus\Core\Store\Shelf;
 
 defined('ABSPATH') || exit;
 
@@ -120,10 +122,22 @@ function rl_theme_header_menu(): array
         ];
     }
 
+    $isStore = is_post_type_archive('rl_ebook') || is_singular('rl_ebook');
+    $shelves = [$page('Semua e-book', rl_ebooks_url(), false)];
+
+    foreach (Shelf::all() as $key => $name) {
+        $shelves[] = $page($name, add_query_arg('rak', $key, rl_ebooks_url()), false);
+    }
+
+    foreach ([EbookKind::Lesson, EbookKind::Article] as $kind) {
+        $shelves[] = $page($kind->label(), add_query_arg('jenis', $kind->value, rl_ebooks_url()), false);
+    }
+
     return [
         $page('Beranda', home_url('/'), is_front_page()),
         $page('Materi', rl_knowledge_url(), rl_is_knowledge()),
         ...$menu,
+        ['title' => 'E-book', 'url' => '', 'soon' => false, 'active' => $isStore, 'children' => $shelves],
         $page('Simulasi', rl_url('simulasi'), rl_is_page('simulasi')),
     ];
 }

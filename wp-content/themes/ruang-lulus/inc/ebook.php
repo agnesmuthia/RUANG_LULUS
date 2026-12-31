@@ -61,7 +61,7 @@ function rl_theme_ebook_grid(array $ebooks, string $heading = 'h3'): void
         printf('<li><a href="%s">', esc_url($ebook->url));
         rl_theme_ebook_cover($ebook);
         printf('<%1$s>%2$s</%1$s>', tag_escape($heading), esc_html($ebook->title));
-        printf('<p>%s</p>', esc_html($ebook->category()->name ?? 'Umum'));
+        printf('<p>%s</p>', esc_html(implode(', ', array_filter([$ebook->category()->name ?? 'Umum', $ebook->subject]))));
         rl_theme_ebook_price($ebook);
         echo '</a></li>';
     }

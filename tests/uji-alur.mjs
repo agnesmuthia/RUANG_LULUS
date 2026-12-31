@@ -26,7 +26,8 @@ const halamanBaru = async (opsi = {}) => {
 const potret = (page, nama) => (GAMBAR ? page.screenshot({ path: `${GAMBAR}/${nama}.png`, fullPage: true }) : null);
 const tautanUntuk = (alamat) => {
   const email = readFileSync(EMAIL_LOG, 'utf8').trim().split('\n').map(JSON.parse).filter((e) => e.to === alamat).at(-1);
-  return email.message.match(/https?:\S+token=\S+/)[0];
+  // Email bertombol berbentuk HTML, jadi & di alamatnya tertulis sebagai entitas.
+  return email.message.match(/https?:[^\s"<]+token=[^\s"<]+/)[0].replaceAll(/&#038;|&amp;/g, '&');
 };
 const isiLahir = async (page, usia) => {
   await page.getByLabel('Tanggal', { exact: true }).selectOption('1');
@@ -199,14 +200,15 @@ const wali = await halamanBaru();
 await wali.goto(tautanUntuk(emailWali));
 await potret(wali, 'wali');
 await wali.getByText('persiapan TKA SMP').waitFor();
-await wali.getByRole('button', { name: /setuju/ }).click();
+await wali.getByRole('button', { name: 'VERIFIKASI' }).click();
 await wali.getByText('persetujuan Anda tersimpan').waitFor();
 await verifikasi(anak, emailAnak);
 await anak.waitForURL('**/dasbor/');
 lulus('siswa di bawah umur baru bisa masuk setelah wali setuju');
 await wali.goto(tautanUntuk(emailWali));
-assert.ok(await wali.getByText('Tautan sudah tidak berlaku').isVisible());
-lulus('tautan wali tidak bisa dipakai dua kali');
+await wali.getByText('Akun ini sudah disetujui').waitFor();
+assert.equal(await wali.getByRole('button', { name: 'VERIFIKASI' }).count(), 0);
+lulus('tautan wali yang dibuka lagi hanya memberi tahu sudah disetujui');
 
 await anak.goto(`${ALAMAT}/profil/`);
 await anak.getByText('Hapus akun', { exact: true }).click();

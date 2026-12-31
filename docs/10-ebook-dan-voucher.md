@@ -10,6 +10,12 @@
 
 E-book terbit muncul di `/e-book/` dan di beranda. Bila belum ada sampul, situs membuatnya dari judul.
 
+## Rak, jenis, dan artikel
+
+Menu **E-book** di kepala situs membagi isi per ujian (pilihan **Untuk ujian**; tanpa pilihan masuk rak Umum) dan per **Jenis**: E-book, RPP dan perangkat ajar, atau Artikel. Kolom **Mata pelajaran atau topik** boleh dikosongkan.
+
+Artikel boleh terbit tanpa file, asalkan ada tulisannya. Semua orang bisa membacanya. Untuk membagikan file gratis, unggah di **File** dengan harga 0: pengunduhnya harus daftar sebagai member. File yang disisipkan lewat **Add Media** ke dalam tulisan bisa diunduh siapa saja.
+
 ## Dua cara menjual
 
 | Cara | Yang diisi | Yang terjadi |

@@ -143,6 +143,24 @@ $emails = [];
 Registration::register(['guardian_email' => 'wali-uji@example.com'] + $typo);
 $check('mendaftar lagi memperbaiki email wali yang salah tulis', array_column($emails, 'to') === ['wali-uji@example.com']);
 
+$again = $form(['birth_date' => $yearsAgo(15), 'guardian_email' => 'wali-uji@example.com']);
+$emails = [];
+Registration::register($again);
+$first = get_user_by('email', $again['email']);
+Registration::register($again);
+$second = get_user_by('email', $again['email']);
+$tokens = array_map(static function (array $mail): string {
+    preg_match('/token=([a-f0-9]{64})/', $mail['message'], $found);
+
+    return $found[1] ?? '';
+}, $emails);
+$check('mendaftar ulang dengan wali yang sama tidak mematikan tautan lama', $first->ID === $second->ID && count($tokens) === 2
+    && array_all($tokens, static fn (string $token): bool => ActivationToken::Guardian->isValid($first->ID, $token)));
+$check('email wali punya tombol VERIFIKASI', str_contains($emails[0]['message'], '>VERIFIKASI</a>'));
+$check('orang tua bisa minta kirim ulang memakai emailnya', in_array($first->ID, GuardianConsents::pendingFor('wali-uji@example.com'), true));
+update_user_meta($first->ID, '_rl_token_wali', ['hash' => hash('sha256', 'tautan-versi-lama'), 'expires' => 1]);
+$check('tautan versi lama yang sudah lewat 3 hari diterima lagi', ActivationToken::Guardian->isValid($first->ID, 'tautan-versi-lama'));
+
 $hijack = $form(['password' => 'sandi milik penyerang']);
 Registration::register($hijack);
 Registration::register(['password' => 'sandi pemilik asli'] + $hijack);

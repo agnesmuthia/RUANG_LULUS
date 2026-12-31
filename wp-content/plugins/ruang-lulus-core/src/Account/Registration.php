@@ -105,10 +105,16 @@ final class Registration
     public static function register(array $data): bool
     {
         $existing = get_user_by('email', $data['email']);
+        $isMinor = self::age($data['birth_date']) < Settings::ADULT_AGE;
 
         if ($existing instanceof WP_User) {
             if (AccountStatus::of($existing->ID) === AccountStatus::Active) {
                 return Mailer::alreadyRegistered($existing);
+            }
+
+            // Mendaftar ulang dengan penerima email yang sama: akunnya diperbarui, supaya tautan yang sudah terkirim tetap bisa dibuka.
+            if (self::hasSameRecipient($existing->ID, $isMinor, $data['guardian_email'])) {
+                return self::renew($existing->ID, $data, $isMinor);
             }
 
             // Email belum terbukti milik siapa pun, jadi pendaftaran terbaru menggantikan yang lama.
@@ -116,7 +122,6 @@ final class Registration
             self::delete($existing->ID);
         }
 
-        $isMinor = self::age($data['birth_date']) < Settings::ADULT_AGE;
         $userId = wp_insert_user([
             // Nama pengguna acak supaya nama asli atau email tidak muncul di URL mana pun.
             'user_login' => 'siswa_' . bin2hex(random_bytes(6)),
@@ -147,6 +152,33 @@ final class Registration
         GuardianConsents::request($userId, $data['guardian_email'], self::policyVersion());
 
         return Mailer::askGuardian($user, $data['guardian_email']);
+    }
+
+    private static function hasSameRecipient(int $userId, bool $isMinor, string $guardianEmail): bool
+    {
+        $consent = GuardianConsents::find($userId);
+
+        return $isMinor
+            ? $consent !== null && $consent->status !== 'approved' && strcasecmp($consent->guardian_email, $guardianEmail) === 0
+            : $consent === null;
+    }
+
+    /** @param array{full_name: string, password: string, birth_date: string, goal: int} $data */
+    private static function renew(int $userId, array $data, bool $isMinor): bool
+    {
+        // Tidak lewat wp_update_user untuk kata sandi, supaya tidak ada email "kata sandi diubah".
+        wp_set_password($data['password'], $userId);
+        wp_update_user(['ID' => $userId, 'display_name' => $data['full_name'], 'first_name' => $data['full_name']]);
+        update_user_meta($userId, 'rl_birth_date', $data['birth_date']);
+        update_user_meta($userId, 'rl_policy_accepted', self::policyVersion());
+
+        if ($isMinor) {
+            Profile::saveTargets($userId, [$data['goal']]);
+        }
+
+        clean_user_cache($userId);
+
+        return self::resend(new WP_User($userId));
     }
 
     public static function resend(WP_User $user): bool
@@ -186,7 +218,7 @@ final class Registration
     /** Akun menyala begitu anak membuka tautan di email "disetujui", yang sekaligus membuktikan emailnya benar. */
     public static function approveByGuardian(WP_User $user): void
     {
-        ActivationToken::Guardian->revoke($user->ID);
+        // Tokennya disimpan supaya tautan yang dibuka lagi bisa menjawab "sudah disetujui".
         GuardianConsents::approve($user->ID);
         AccountStatus::PendingEmail->saveFor($user->ID);
         AuditLog::record('guardian_approved', 'user', $user->ID);
