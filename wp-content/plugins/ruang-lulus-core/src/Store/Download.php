@@ -8,10 +8,13 @@ use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\View;
 use RuangLulus\Core\Support\RateLimiter;
 
-/** Halaman /e-book-saya/ dan pengiriman filenya. File selalu lewat PHP, setelah kepemilikannya diperiksa. */
+/** Halaman /e-book-saya/ dan pengiriman filenya. File selalu lewat PHP, setelah hak unduhnya diperiksa. */
 final class Download
 {
     private const int PER_DAY = 30;
+
+    /** Longgar karena satu sekolah atau operator seluler bisa berbagi satu alamat IP. */
+    private const int GUEST_PER_DAY = 200;
 
     public static function register(): void
     {
@@ -24,12 +27,13 @@ final class Download
 
     public static function url(Ebook $ebook): string
     {
-        return add_query_arg('unduh', $ebook->id, Pages::url('e-book-saya'));
+        // Halaman E-book saya mengharuskan masuk, jadi yang gratis diunduh dari halaman e-booknya sendiri.
+        return add_query_arg('unduh', $ebook->id, $ebook->isFree() ? $ebook->url : Pages::url('e-book-saya'));
     }
 
     private static function send(): void
     {
-        if (! isset($_GET['unduh']) || ! Pages::is('e-book-saya')) {
+        if (! isset($_GET['unduh']) || ! (Pages::is('e-book-saya') || is_singular(EbookType::NAME))) {
             return;
         }
 
@@ -46,11 +50,15 @@ final class Download
             self::stop('File e-book ini sedang tidak tersedia. Kabari kami lewat halaman Hubungi kami, dan kami akan memperbaikinya.', 404);
         }
 
-        if (RateLimiter::hit("unduh:{$userId}", DAY_IN_SECONDS) > self::PER_DAY) {
+        [$who, $limit] = $userId > 0 ? [(string) $userId, self::PER_DAY] : ['ip:' . RateLimiter::clientIp(), self::GUEST_PER_DAY];
+
+        if (RateLimiter::hit("unduh:{$who}", DAY_IN_SECONDS) > $limit) {
             self::stop('Kamu sudah mengunduh banyak file hari ini. Coba lagi besok.', 429);
         }
 
-        Library::countDownload($userId, $ebook->id);
+        if ($userId > 0) {
+            Library::countDownload($userId, $ebook->id);
+        }
 
         while (ob_get_level() > 0) {
             ob_end_clean();
@@ -69,7 +77,7 @@ final class Download
     private static function stop(string $message, int $code): never
     {
         wp_die(
-            esc_html($message) . '<p><a href="' . esc_url(Pages::url('e-book-saya')) . '">Kembali ke E-book saya</a></p>',
+            esc_html($message) . '<p><a href="' . esc_url(EbookType::url()) . '">Kembali ke E-book</a></p>',
             'RUANG LULUS',
             ['response' => $code],
         );

@@ -186,7 +186,7 @@ final class EbooksPage
         <a class="page-title-action" href="<?php echo esc_url(Menu::url(self::SLUG, ['tampil' => 'tambah'])); ?>">Tambah e-book</a>
         <hr class="wp-header-end">
         <?php Notice::show(); ?>
-        <p>E-book terbit tampil di <a href="<?php echo esc_url(EbookType::url()); ?>">halaman toko</a> dan di beranda. File aslinya hanya bisa diunduh akun yang memilikinya.</p>
+        <p>E-book terbit tampil di <a href="<?php echo esc_url(EbookType::url()); ?>">halaman toko</a> dan di beranda. <strong>Harga 0 berarti gratis: siapa saja bisa mengunduhnya tanpa akun.</strong> Yang berbayar hanya bisa diunduh akun yang memilikinya.</p>
         <table class="widefat striped">
             <thead><tr><th>Judul</th><th>Jenis</th><th>Harga</th><th>Dijual lewat</th><th>Pemilik</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -273,8 +273,8 @@ final class EbooksPage
             <h2>Harga dan penjualan</h2>
             <div class="rl-baris">
                 <p><label for="rl-price">Harga (Rp)</label>
-                    <input type="text" id="rl-price" name="price" inputmode="numeric" required value="<?php echo esc_attr($value('price', $ebook->price ?? '')); ?>">
-                    <small>Isi 0 untuk e-book gratis.</small></p>
+                    <input type="text" id="rl-price" name="price" inputmode="numeric" required value="<?php echo esc_attr($value('price', $ebook->price ?? 0)); ?>">
+                    <small>Biarkan 0 untuk berbagi gratis: siapa saja bisa mengunduh tanpa akun.</small></p>
                 <p><label for="rl-sale_price">Harga diskon (Rp)</label>
                     <input type="text" id="rl-sale_price" name="sale_price" inputmode="numeric" value="<?php echo esc_attr($value('sale_price', $ebook?->salePrice)); ?>">
                     <small>Kosongkan bila tidak ada diskon.</small></p>

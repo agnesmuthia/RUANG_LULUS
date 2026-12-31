@@ -96,8 +96,8 @@ WP_CLI::log('Toko');
 $check('folder file berada di luar situs', ! PrivateFiles::isInsideSite());
 $check('nama file di luar pola ditolak', PrivateFiles::path('../wp-config.php') === null && PrivateFiles::path(str_repeat('a', 32) . '.pdf') === null);
 $check('harga diskon dan e-book gratis', $book->due() === 30_000 && $free->isFree() && $free->priceLabel() === 'Gratis');
-$check('tombol sesuai keadaan', Offer::for($book, $user)->label === 'Beli e-book' && Offer::for($lynk, $user)->isExternal && Offer::for($free, 0)->label === 'Masuk untuk mengunduh' && Offer::for($free, $user)->label === 'Unduh e-book');
-$check('belum membeli, belum boleh mengunduh', ! Library::canDownload($user, $book) && ! Library::canDownload(0, $free) && Library::canDownload($user, $free));
+$check('tombol sesuai keadaan', Offer::for($book, $user)->label === 'Beli e-book' && Offer::for($lynk, $user)->isExternal && Offer::for($free, 0)->label === 'Unduh e-book' && Offer::for($free, $user)->label === 'Unduh e-book');
+$check('belum membeli, belum boleh mengunduh', ! Library::canDownload($user, $book) && Library::canDownload(0, $free) && Library::canDownload($user, $free) && ! Library::canDownload(0, $draft));
 $check('draf, gratis, dan Lynk.id tidak bisa dipesan', array_all([$draft, $free, $lynk], static fn (Ebook $ebook): bool => $rejects(static fn () => $buy($user, $ebook), 'tidak dijual')));
 
 WP_CLI::log('Pembelian e-book');
