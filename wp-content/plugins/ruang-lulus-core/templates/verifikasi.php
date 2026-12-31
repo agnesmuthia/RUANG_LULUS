@@ -17,8 +17,8 @@ $messages = [
     'cek-email' => ['Cek emailmu', 'Kalau alamatnya benar, email dari kami akan masuk dalam beberapa menit. Buka tautan di dalamnya untuk melanjutkan. Belum ada? Periksa folder spam.'],
     'cek-wali' => ['Minta orang tuamu membuka emailnya', 'Kami sudah mengirim email ke orang tua atau walimu. Setelah mereka menyetujui, kamu menerima email berisi tautan untuk masuk. Belum ada? Minta mereka memeriksa folder spam. Kalau alamatnya salah tulis, cukup daftar sekali lagi.'],
     'tunggu-wali' => ['Tinggal satu langkah lagi', 'Emailmu sudah terverifikasi. Kami sudah meminta persetujuan orang tua atau walimu lewat email. Kamu akan dikabari begitu mereka menyetujui.'],
-    'wali-setuju' => ['Terima kasih, persetujuan Anda tersimpan', 'Akun anak Anda sudah aktif. Ia bisa langsung masuk dengan email dan kata sandinya. Anda bisa meminta salinan atau penghapusan datanya kapan saja lewat kontak di Kebijakan Privasi.'],
-    'sudah-setuju' => ['Akun ini sudah disetujui', 'Persetujuan Anda sudah tersimpan. Anak Anda bisa masuk dengan email dan kata sandinya.'],
+    'wali-setuju' => ['Terima kasih, persetujuan Anda tersimpan', 'Akun anak Anda sudah aktif. Ia bisa langsung masuk dengan nama pengguna dan kata sandinya. Anda bisa meminta salinan atau penghapusan datanya kapan saja lewat kontak di Kebijakan Privasi.'],
+    'sudah-setuju' => ['Akun ini sudah disetujui', 'Persetujuan Anda sudah tersimpan. Anak Anda bisa masuk dengan nama pengguna dan kata sandinya.'],
     'wali-tolak' => ['Akun sudah dihapus', 'Terima kasih atas jawaban Anda. Akun dan data pendaftarannya sudah kami hapus.'],
     'akun-dihapus' => ['Akunmu sudah dihapus', 'Data belajar dan data pribadimu sudah dihapus dari RUANG LULUS. Semoga sukses dengan ujianmu.'],
 ];
@@ -34,7 +34,7 @@ $user = $data['user'];
     <form class="rl-form" method="post">
         <h2>Halo, <?php echo esc_html($user->display_name); ?></h2>
         <p>Ketik kata sandi yang kamu buat saat mendaftar untuk mengaktifkan akun.</p>
-        <p>Nama penggunamu: <strong><?php echo esc_html($user->user_email); ?></strong></p>
+        <p>Nama penggunamu: <strong><?php echo esc_html($user->user_login); ?></strong></p>
         <?php
         View::alert();
         View::action('verifikasi_email');
@@ -70,7 +70,7 @@ $user = $data['user'];
         </ul>
         <p>Data yang kami simpan:</p>
         <ul>
-            <li>nama, email, dan tanggal lahir anak</li>
+            <li>nama, nama pengguna, dan tanggal lahir anak</li>
             <li>email Anda sebagai bukti persetujuan</li>
             <li>ujian yang dipilih, jawaban latihan, dan nilainya</li>
         </ul>
@@ -86,7 +86,7 @@ $user = $data['user'];
         <p>Tautan ini sudah dipakai, atau sudah diganti oleh pendaftaran yang lebih baru. Kalau akunnya belum aktif, minta email baru.</p>
         <?php
         View::action('kirim_ulang');
-        View::field('email', 'Email anak atau email orang tua', 'email', attributes: ['autocomplete' => 'email', 'required' => true]);
+        View::field('username', 'Nama pengguna anak atau email orang tua', 'text', attributes: ['autocapitalize' => 'none', 'required' => true]);
         ?>
         <button class="rl-btn" type="submit">Kirim tautan baru</button>
         <p class="rl-form-kaki">Akun sudah aktif? <a href="<?php echo esc_url(Pages::url('masuk')); ?>">Masuk</a></p>

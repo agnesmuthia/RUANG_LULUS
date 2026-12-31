@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RuangLulus\Core\Account;
 
+use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Support\RateLimiter;
 use WP_Error;
 use WP_User;
@@ -20,6 +21,8 @@ final class LoginGuard
     public static function register(): void
     {
         add_filter('authenticate', self::check(...), 99, 2);
+        add_filter('retrieve_password_notification_email', self::sendResetToGuardian(...), 10, 4);
+        add_action('user_profile_update_errors', self::allowNoEmail(...), 10, 3);
         add_action('wp_login_failed', self::countFailure(...), 10, 2);
         add_action('wp_login', static fn (string $login, WP_User $user) => self::clear($login, $user), 10, 2);
     }
@@ -58,10 +61,33 @@ final class LoginGuard
 
         // Pesan bawaan WordPress membedakan "email tidak ada" dan "sandi salah", yang membocorkan siapa yang terdaftar.
         if ($user instanceof WP_Error && self::isWrongCredentials($user)) {
-            return new WP_Error('rl_credentials', 'Email atau kata sandi salah.');
+            return new WP_Error('rl_credentials', 'Nama pengguna atau kata sandi salah.');
         }
 
         return $user;
+    }
+
+    /**
+     * @param array{to: string, subject: string, message: string, headers: string} $mail
+     * @return array{to: string, subject: string, message: string, headers: string}
+     */
+    private static function sendResetToGuardian(array $mail, string $key, string $login, WP_User $user): array
+    {
+        if ($user->user_email === '' && GuardianConsents::isApproved($user->ID)) {
+            $mail['to'] = (string) GuardianConsents::find($user->ID)?->guardian_email;
+        }
+
+        return $mail;
+    }
+
+    /** wp-admin mewajibkan email saat profil disimpan. Akun siswa memang boleh tanpa email. */
+    private static function allowNoEmail(WP_Error $errors, bool $update, object $user): void
+    {
+        $saved = $update ? get_userdata((int) $user->ID) : false;
+
+        if ($saved && $saved->user_email === '' && in_array(Roles::STUDENT, $saved->roles, true)) {
+            $errors->remove('empty_email');
+        }
     }
 
     private static function countFailure(string $username, WP_Error $error): void
@@ -72,7 +98,7 @@ final class LoginGuard
         }
     }
 
-    private static function clear(string $login, WP_User $user): void
+    public static function clear(string $login, WP_User $user): void
     {
         RateLimiter::clear(self::accountKey($login));
         RateLimiter::clear(self::accountKey($user->user_email));

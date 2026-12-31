@@ -55,16 +55,20 @@ final class PaymentSettings
         return self::all()['enabled'] && self::missing() === [];
     }
 
-    /** Pengelola, atau akun yang emailnya didaftarkan sebagai penguji. */
+    /** Pengelola, atau akun yang nama pengguna atau emailnya didaftarkan sebagai penguji. */
     public static function isTester(): bool
     {
         if (Capability::ManageSettings->allowed()) {
             return true;
         }
 
-        $email = strtolower(wp_get_current_user()->user_email ?? '');
+        $user = wp_get_current_user();
+        $testers = self::testers(self::all()['testers']);
 
-        return $email !== '' && in_array($email, self::emails(self::all()['testers']), true);
+        return array_any(
+            [$user->user_login ?? '', $user->user_email ?? ''],
+            static fn (string $name): bool => $name !== '' && in_array(strtolower($name), $testers, true),
+        );
     }
 
     /** Selama pembelian tertutup, hanya penguji yang bisa memesan. */
@@ -74,10 +78,10 @@ final class PaymentSettings
     }
 
     /** @return list<string> */
-    private static function emails(string $value): array
+    private static function testers(string $value): array
     {
         return array_values(array_filter(array_map(
-            static fn (string $email): string => strtolower(sanitize_email($email)),
+            static fn (string $name): string => strtolower(sanitize_user($name, true)),
             preg_split('/[\s,;]+/', $value) ?: [],
         )));
     }
@@ -92,7 +96,7 @@ final class PaymentSettings
                 ? (mb_substr((string) preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($input['midtrans_key'] ?? '')), 0, 80) ?: self::all()['midtrans_key'])
                 : '',
             'midtrans_live' => empty($input['midtrans_live']) ? 0 : 1,
-            'testers' => implode("\n", self::emails((string) ($input['testers'] ?? ''))),
+            'testers' => implode("\n", self::testers((string) ($input['testers'] ?? ''))),
         ], false);
 
         if (! empty($input['enabled']) && self::missing() === []) {

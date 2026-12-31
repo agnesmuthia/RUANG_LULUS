@@ -14,6 +14,7 @@ use RuangLulus\Core\Payments\Checkout;
 use RuangLulus\Core\Payments\CheckoutForms;
 use RuangLulus\Core\Questions\QuestionRepository;
 use RuangLulus\Core\Store\EbookRepository;
+use RuangLulus\Core\Support\AuditLog;
 use RuangLulus\Core\Support\RateLimiter;
 use RuangLulus\Core\Support\Settings;
 use WP_User;
@@ -46,6 +47,8 @@ final class AccountForms
             'daftar' => self::signUp(),
             'masuk' => self::signIn(),
             'kirim_ulang' => self::resend(),
+            'sandi_baru' => self::resetPassword(),
+            'kode_baru' => self::newRecoveryCode(),
             'verifikasi_email' => self::confirmEmail(),
             'keputusan_wali' => self::guardianDecision(),
             'profil' => self::saveProfile(),
@@ -57,7 +60,7 @@ final class AccountForms
 
     private static function redirectByLoginState(): void
     {
-        if (is_user_logged_in() && (Pages::is('masuk') || Pages::is('daftar'))) {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && is_user_logged_in() && (Pages::is('masuk') || Pages::is('daftar'))) {
             self::go('dasbor');
         }
 
@@ -85,7 +88,7 @@ final class AccountForms
 
         $data = [
             'full_name' => self::text('full_name'),
-            'email' => sanitize_email(self::raw('email')),
+            'username' => trim(self::raw('username')),
             'password' => self::raw('password'),
             'birth_date' => sprintf(
                 '%04d-%02d-%02d',
@@ -98,27 +101,28 @@ final class AccountForms
             'agree' => self::raw('agree') === '1',
         ];
         $age = Registration::age($data['birth_date']);
-        $next = ['info' => $age !== null && $age < Settings::ADULT_AGE ? 'cek-wali' : 'cek-email'];
-        $errors = Registration::validate($data);
+        $isMinor = $age !== null && $age < Settings::ADULT_AGE;
 
         // Kolom jebakan yang tidak terlihat manusia. Bot yang mengisinya diberi kesan berhasil.
         if (self::raw('website') !== '') {
-            self::go('verifikasi', $next);
+            self::go('verifikasi', ['info' => 'cek-wali']);
         }
 
-        if ($errors === [] && RateLimiter::hit('daftar:' . RateLimiter::clientIp(), HOUR_IN_SECONDS) > 40) {
-            $errors[''] = 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi satu jam lagi.';
+        // Dihitung sebelum diperiksa, supaya formulir ini tidak bisa dipakai menebak nama pengguna tanpa batas.
+        $errors = RateLimiter::hit('daftar:' . RateLimiter::clientIp(), HOUR_IN_SECONDS) > 40
+            ? ['' => 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi satu jam lagi.']
+            : Registration::validate($data);
+
+        if ($errors === [] && $isMinor && self::tooManyEmails($data['guardian_email'])) {
+            $errors[''] = "Kami sudah mengirim beberapa email ke {$data['guardian_email']}. Periksa ejaan alamatnya dan folder spam, atau coba lagi satu jam lagi.";
         }
 
-        // Yang dibatasi alamat penerima: untuk anak hanya orang tuanya, karena email anak belum dikirimi apa pun.
-        $recipient = $next['info'] === 'cek-wali' ? $data['guardian_email'] : $data['email'];
+        $account = $errors === [] ? Registration::register($data) : null;
 
-        if ($errors === [] && self::tooManyEmails($recipient)) {
-            $errors[''] = "Kami sudah mengirim beberapa email ke {$recipient}. Periksa ejaan alamatnya dan folder spam, atau coba lagi satu jam lagi.";
-        }
-
-        if ($errors === [] && ! Registration::register($data)) {
-            $errors[''] = 'Emailnya belum berhasil dikirim. Coba lagi beberapa menit lagi.';
+        if ($errors === [] && $account === null) {
+            $errors[''] = 'Akunnya belum berhasil dibuat. Coba lagi beberapa menit lagi.';
+        } elseif ($account !== null && ! $account['emailed']) {
+            $errors[''] = 'Email untuk orang tuamu belum berhasil dikirim. Tekan tombol daftar sekali lagi beberapa menit lagi.';
         }
 
         if ($errors !== []) {
@@ -128,14 +132,76 @@ final class AccountForms
             return;
         }
 
-        self::go('verifikasi', $next);
+        if (! $isMinor) {
+            wp_set_auth_cookie($account['user']->ID, true);
+        }
+
+        // Tidak dialihkan: kodenya hanya ada di jawaban ini, tidak di alamat halaman atau database.
+        FormState::keep([
+            'kode' => $account['code'],
+            'username' => $account['user']->user_login,
+            'next' => $isMinor ? 'wali' : 'dasbor',
+        ]);
+    }
+
+    /** Lupa kata sandi: nama pengguna dan kode pemulihan, tanpa email. */
+    private static function resetPassword(): void
+    {
+        $username = trim(self::text('username'));
+        $password = self::raw('password');
+        $user = get_user_by('login', $username);
+        $errors = [];
+
+        if (
+            RateLimiter::hit('pulih:' . RateLimiter::clientIp() . ':' . mb_strtolower($username), HOUR_IN_SECONDS) > 5
+            || RateLimiter::hit('pulih-ip:' . RateLimiter::clientIp(), HOUR_IN_SECONDS) > 30
+        ) {
+            $errors[''] = 'Terlalu banyak percobaan. Coba lagi satu jam lagi.';
+        } elseif (mb_strlen($password) < Registration::MIN_PASSWORD_LENGTH) {
+            $errors['password'] = 'Kata sandi minimal ' . Registration::MIN_PASSWORD_LENGTH . ' karakter.';
+        } elseif (! $user instanceof WP_User || ! RecoveryCode::matches($user->ID, self::text('recovery_code'))) {
+            $errors[''] = 'Nama pengguna atau kode pemulihan salah.';
+        }
+
+        if ($errors !== []) {
+            FormState::fail($errors, ['username' => $username]);
+
+            return;
+        }
+
+        wp_set_password($password, $user->ID);
+        LoginGuard::clear($user->user_login, $user);
+        AuditLog::record('password_recovered', 'user', $user->ID);
+        // Kode yang sudah dipakai diganti.
+        FormState::keep(['kode' => RecoveryCode::issue($user->ID), 'username' => $user->user_login, 'next' => 'masuk']);
+    }
+
+    /** Untuk yang kehilangan kodenya selagi masih bisa masuk, dan akun lama yang belum punya kode. */
+    private static function newRecoveryCode(): void
+    {
+        $user = wp_get_current_user();
+
+        if (! $user->exists()) {
+            return;
+        }
+
+        if (
+            RateLimiter::hit("kode:{$user->ID}", HOUR_IN_SECONDS) > 10
+            || ! wp_check_password(self::raw('current_password'), $user->user_pass, $user->ID)
+        ) {
+            FormState::fail(['current_password' => 'Kata sandi salah, kode tidak diganti.']);
+
+            return;
+        }
+
+        FormState::keep(['kode' => RecoveryCode::issue($user->ID), 'username' => $user->user_login, 'next' => 'profil']);
     }
 
     private static function signIn(): void
     {
-        $email = self::text('email');
+        $username = self::text('username');
         $user = wp_signon([
-            'user_login' => $email,
+            'user_login' => $username,
             'user_password' => self::raw('password'),
             'remember' => self::raw('remember') === '1',
         ]);
@@ -143,8 +209,8 @@ final class AccountForms
         if (is_wp_error($user)) {
             $isOurs = str_starts_with((string) $user->get_error_code(), 'rl_');
             FormState::fail(
-                ['' => $isOurs ? $user->get_error_message() : 'Isi email dan kata sandi dengan benar.'],
-                ['email' => $email, 'inactive' => $user->get_error_code() === 'rl_inactive' ? '1' : ''],
+                ['' => $isOurs ? $user->get_error_message() : 'Isi nama pengguna dan kata sandi dengan benar.'],
+                ['username' => $username, 'inactive' => $user->get_error_code() === 'rl_inactive' ? '1' : ''],
             );
 
             return;
@@ -178,17 +244,22 @@ final class AccountForms
 
     private static function resend(): void
     {
-        $email = sanitize_email(self::raw('email'));
-        $user = get_user_by('email', $email);
+        $input = trim(self::text('username'));
+        $email = sanitize_email($input);
+        $user = get_user_by(is_email($input) ? 'email' : 'login', $input);
 
         // Orang tua biasanya mengetik emailnya sendiri, jadi alamat wali juga diterima.
-        $users = $user ? [$user] : array_filter(array_map(get_userdata(...), $email === '' ? [] : GuardianConsents::pendingFor($email)));
+        $users = $user ? [$user] : array_filter(array_map(get_userdata(...), is_email($email) ? GuardianConsents::pendingFor($email) : []));
 
-        if ($users !== [] && ! self::tooManyEmails($email)) {
-            array_walk($users, static fn (WP_User $pending) => Registration::resend($pending));
+        foreach ($users as $pending) {
+            $recipient = GuardianConsents::find($pending->ID)?->guardian_email ?? $pending->user_email;
+
+            if ($recipient !== '' && ! self::tooManyEmails($recipient)) {
+                Registration::resend($pending);
+            }
         }
 
-        // Jawaban selalu sama agar tidak membocorkan email mana yang terdaftar.
+        // Jawaban selalu sama agar tidak membocorkan akun mana yang terdaftar.
         self::go('verifikasi', ['info' => 'cek-email']);
     }
 

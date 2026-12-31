@@ -40,7 +40,7 @@ final class Mailer
         return self::send($guardianEmail, 'Persetujuan akun belajar anak Anda', <<<TEXT
             Bapak/Ibu,
 
-            {$user->display_name} ingin membuat akun belajar di RUANG LULUS, tempat latihan persiapan ujian, dan menuliskan email ini sebagai email orang tua atau wali.{$goal}
+            {$user->display_name} (nama pengguna: {$user->user_login}) ingin membuat akun belajar di RUANG LULUS, tempat latihan persiapan ujian, dan menuliskan email ini sebagai email orang tua atau wali.{$goal}
 
             Manfaat akun ini untuk anak Anda:
             {$benefits}
@@ -55,47 +55,33 @@ final class Mailer
             TEXT, ['VERIFIKASI', $link]);
     }
 
-    /** Kata sandi tidak pernah ditulis di email. Yang lupa memakai halaman lupa kata sandi. */
+    /** Untuk akun yang punya email dikirim ke pemiliknya; selain itu ke orang tua yang baru menyetujui. */
     public static function accountApproved(WP_User $user): bool
     {
         $link = Pages::url('masuk');
-        $reset = wp_lostpassword_url();
+        $reset = Pages::url('masuk') . '?lupa=1';
+        $isOwn = $user->user_email !== '';
+        $to = $isOwn ? $user->user_email : (string) GuardianConsents::find($user->ID)?->guardian_email;
+        $opening = $isOwn
+            ? "Halo {$user->display_name},\n\nKabar baik, orang tua atau walimu sudah menyetujui akun RUANG LULUS milikmu."
+            : "Bapak/Ibu,\n\nTerima kasih. Akun RUANG LULUS milik {$user->display_name} sudah aktif. Tolong kabari anak Anda.";
 
-        return self::send($user->user_email, 'Akunmu sudah disetujui', <<<TEXT
-            Halo {$user->display_name},
+        return self::send($to, 'Akun sudah disetujui', <<<TEXT
+            {$opening}
 
-            Kabar baik, orang tua atau walimu sudah menyetujui akun RUANG LULUS milikmu.
+            Nama pengguna: {$user->user_login}
+            Kata sandi: yang dibuat saat mendaftar
 
-            Nama pengguna (emailmu): {$user->user_email}
-            Kata sandi: yang kamu buat saat mendaftar
-
-            Masuk ke akunmu di sini:
+            Masuk di sini:
 
             {$link}
 
-            Lupa kata sandinya? Buat yang baru lewat email di sini:
+            Lupa kata sandinya? Pakai kode pemulihan yang tampil saat mendaftar:
 
             {$reset}
 
-            Demi keamananmu, kami tidak menulis kata sandi di email. Jangan bagikan email ini kepada orang lain.
+            Demi keamanan, kami tidak menulis kata sandi di email.
             TEXT, ['MASUK', $link]);
-    }
-
-    public static function alreadyRegistered(WP_User $user): bool
-    {
-        $login = Pages::url('masuk');
-        $reset = wp_lostpassword_url();
-
-        return self::send($user->user_email, 'Kamu sudah punya akun', <<<TEXT
-            Halo {$user->display_name},
-
-            Ada yang mencoba mendaftar di RUANG LULUS memakai email ini, padahal akunnya sudah ada.
-
-            Masuk: {$login}
-            Lupa kata sandi: {$reset}
-
-            Kalau itu bukan kamu, tidak ada yang perlu dilakukan.
-            TEXT);
     }
 
     public static function paymentApproved(WP_User $user, string $package, string $code): bool
@@ -173,6 +159,11 @@ final class Mailer
     /** @param ?array{string, string} $button Tulisan dan alamat tombol. Alamatnya harus ada di satu baris sendiri dalam $body. */
     private static function send(string $to, string $subject, string $body, ?array $button = null): bool
     {
+        // Akun tanpa email memang tidak dikirimi apa pun.
+        if ($to === '') {
+            return false;
+        }
+
         $contact = Settings::get('contact_email');
         $footer = "\n\n--\nRUANG LULUS\n" . home_url('/') . ($contact !== '' ? "\nBantuan: {$contact}" : '');
 

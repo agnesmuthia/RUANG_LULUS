@@ -50,7 +50,7 @@ lulus('Paket 1 penuh hanya untuk yang sudah masuk, dan paket terkunci mengarah k
 const pembeli = await buka(390);
 await pembeli.goto(`${ALAMAT}/langganan/?paket=pro`);
 await pembeli.waitForURL('**/masuk/**');
-await pembeli.fill('[name="email"]', akun);
+await pembeli.fill('[name="username"]', akun);
 await pembeli.fill('[name="password"]', 'kalimat sandi coba');
 await pembeli.locator('form:has([name="password"]) button').last().click();
 await pembeli.waitForURL('**/langganan/?paket=pro*');

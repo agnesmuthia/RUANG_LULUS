@@ -108,7 +108,7 @@ const contoh = await tamu.getByRole('link', { name: 'Baca contohnya' }).getAttri
 assert.equal((await tamu.request.get(contoh)).status(), 200);
 await tamu.getByRole('link', { name: 'Beli e-book' }).click();
 await tamu.waitForURL('**/masuk/**');
-await tamu.fill('[name="email"]', akun);
+await tamu.fill('[name="username"]', akun);
 await tamu.fill('[name="password"]', 'kalimat sandi coba');
 await tamu.locator('form:has([name="password"]) button').last().click();
 await tamu.waitForURL(halamanBuku);

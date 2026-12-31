@@ -2,7 +2,7 @@
 //   ALAMAT=http://ruang-lulus.local EMAIL_LOG=/lokasi/log.jsonl ADMIN=admin SANDI=... node tests/uji-alur.mjs
 // EMAIL_LOG berisi satu objek JSON per baris dari setiap email keluar (to, subject, message).
 import { chromium } from 'playwright';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const { ALAMAT = 'http://localhost:8099', EMAIL_LOG, ADMIN = 'admin', SANDI, GAMBAR } = process.env;
@@ -25,7 +25,7 @@ const halamanBaru = async (opsi = {}) => {
 };
 const potret = (page, nama) => (GAMBAR ? page.screenshot({ path: `${GAMBAR}/${nama}.png`, fullPage: true }) : null);
 const tautanUntuk = (alamat) => {
-  const email = readFileSync(EMAIL_LOG, 'utf8').trim().split('\n').map(JSON.parse).filter((e) => e.to === alamat).at(-1);
+  const email = readFileSync(EMAIL_LOG, 'utf8').trim().split('\n').map(JSON.parse).filter((e) => e.to === alamat && e.message.includes('token=')).at(-1);
   // Email bertombol berbentuk HTML, jadi & di alamatnya tertulis sebagai entitas.
   return email.message.match(/https?:[^\s"<]+token=[^\s"<]+/)[0].replaceAll(/&#038;|&amp;/g, '&');
 };
@@ -46,10 +46,11 @@ process.on('uncaughtException', async (e) => {
 });
 const lulus = (teks) => console.log(`  lulus  ${teks}`);
 
-const daftar = async (page, { nama, email, usia, wali }) => {
+const daftar = async (page, { nama, pengguna, usia, wali }) => {
   await page.goto(`${ALAMAT}/daftar/`);
-  await page.getByLabel('Nama').fill(nama);
-  await page.getByLabel('Email', { exact: true }).fill(email);
+  assert.equal(await page.getByLabel('Email', { exact: true }).count(), 0);
+  await page.getByLabel('Nama', { exact: true }).fill(nama);
+  await page.getByLabel('Nama pengguna').fill(pengguna);
   await page.getByLabel('Kata sandi').fill(sandi);
   await page.getByRole('button', { name: 'Lihat', exact: true }).click();
   assert.equal(await page.getByLabel('Kata sandi').getAttribute('type'), 'text');
@@ -64,12 +65,14 @@ const daftar = async (page, { nama, email, usia, wali }) => {
   if (!wali) assert.equal(await page.getByLabel('Email orang tua atau wali').isVisible(), false);
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Buat akun gratis' }).click();
-  await page.getByRole('heading', { name: wali ? 'Minta orang tuamu membuka emailnya' : 'Cek emailmu' }).waitFor();
+  await page.getByRole('heading', { name: wali ? 'Simpan kode ini' : 'Akunmu sudah jadi' }).waitFor();
+  return (await page.locator('[data-rl-kode]').textContent()).trim();
 };
-const verifikasi = async (page, email) => {
-  await page.goto(tautanUntuk(email));
-  await page.getByLabel('Kata sandi').fill(sandi);
-  await page.getByRole('button', { name: 'Aktifkan akun' }).click();
+const masuk = async (page, pengguna, kataSandi) => {
+  await page.goto(`${ALAMAT}/masuk/`);
+  await page.getByLabel('Nama pengguna').fill(pengguna);
+  await page.getByLabel('Kata sandi').fill(kataSandi);
+  await page.getByRole('button', { name: 'Masuk' }).click();
 };
 
 const admin = await halamanBaru({ viewport: { width: 1280, height: 900 } });
@@ -127,14 +130,41 @@ assert.deepEqual(rusak, []);
 lulus('semua halaman bawaan bisa diedit di editor WordPress');
 
 const siswa = await halamanBaru();
-const emailDewasa = `dewasa${stempel}@example.com`;
+const penggunaDewasa = `dewasa${stempel}`;
 await siswa.goto(`${ALAMAT}/daftar/`);
 await potret(siswa, 'daftar');
-await daftar(siswa, { nama: "Rani D'Angelo <b>", email: emailDewasa, usia: 25 });
-await verifikasi(siswa, emailDewasa);
+const kode = await daftar(siswa, { nama: "Rani D'Angelo <b>", pengguna: penggunaDewasa, usia: 25 });
+await potret(siswa, 'kode-pemulihan');
+await siswa.getByRole('link', { name: 'Sudah saya simpan, mulai belajar' }).click();
 await siswa.waitForURL('**/dasbor/');
 assert.ok(await siswa.getByRole('heading', { name: "Halo, Rani D'Angelo" }).isVisible());
-lulus('siswa dewasa mendaftar, verifikasi, dan masuk dasbor');
+lulus('siswa dewasa mendaftar tanpa email dan langsung masuk dasbor');
+const pulih = await halamanBaru();
+await pulih.goto(`${ALAMAT}/masuk/`);
+await pulih.getByRole('link', { name: 'Lupa kata sandi?' }).click();
+await pulih.getByLabel('Nama pengguna').fill(penggunaDewasa);
+await pulih.getByLabel('Kode pemulihan').fill('AAAA-AAAA-AAAA');
+await pulih.getByLabel('Kata sandi baru').fill(`${sandi} baru`);
+await pulih.getByRole('button', { name: 'Ganti kata sandi' }).click();
+await pulih.getByText('Nama pengguna atau kode pemulihan salah').waitFor();
+await potret(pulih, 'lupa-sandi');
+await pulih.getByLabel('Kode pemulihan').fill(kode.toLowerCase());
+await pulih.getByLabel('Kata sandi baru').fill(`${sandi} baru`);
+await pulih.getByRole('button', { name: 'Ganti kata sandi' }).click();
+await pulih.getByRole('heading', { name: 'Kata sandi sudah diganti' }).waitFor();
+assert.notEqual((await pulih.locator('[data-rl-kode]').textContent()).trim(), kode);
+await masuk(pulih, penggunaDewasa, `${sandi} baru`);
+await pulih.waitForURL('**/dasbor/');
+lulus('lupa kata sandi diganti memakai kode pemulihan, lalu kodenya berganti');
+await masuk(await halamanBaru(), penggunaDewasa, sandi);
+await siswa.goto(`${ALAMAT}/profil/`);
+if (/\/masuk\//.test(siswa.url())) {
+  await siswa.getByLabel('Nama pengguna').fill(penggunaDewasa);
+  await siswa.getByLabel('Kata sandi').fill(`${sandi} baru`);
+  await siswa.getByRole('button', { name: 'Masuk' }).click();
+  await siswa.waitForURL('**/profil/');
+}
+await siswa.goto(`${ALAMAT}/dasbor/`);
 await potret(siswa, 'dasbor-kosong');
 await siswa.getByRole('checkbox', { name: 'CPNS' }).check({ force: true });
 await siswa.getByRole('checkbox', { name: 'LPDP' }).check({ force: true });
@@ -147,14 +177,19 @@ lulus('target ujian tersimpan, maksimal tiga');
 await siswa.goto(`${ALAMAT}/wp-admin/`);
 assert.match(siswa.url(), /\/dasbor\/$/);
 const ditolak = await siswa.request.get(`${ALAMAT}/wp-admin/admin.php?page=rl-anggota`);
-assert.ok(ditolak.status() === 403 && ! (await ditolak.text()).includes(emailDewasa));
+assert.ok(ditolak.status() === 403 && ! (await ditolak.text()).includes(penggunaDewasa));
 lulus('siswa tidak bisa membuka wp-admin');
 await siswa.goto(`${ALAMAT}/profil/`);
 await potret(siswa, 'profil');
-await siswa.getByLabel('Nama').fill('A');
+await siswa.getByLabel('Kata sandimu sekarang').fill(`${sandi} baru`);
+await siswa.getByRole('button', { name: 'Buat kode pemulihan baru' }).click();
+await siswa.getByRole('heading', { name: 'Ini kode pemulihan barumu' }).waitFor();
+await siswa.getByRole('link', { name: 'Sudah saya simpan' }).click();
+lulus('kode pemulihan baru bisa dibuat dari profil');
+await siswa.getByLabel('Nama', { exact: true }).fill('A');
 await siswa.getByRole('button', { name: 'Simpan perubahan' }).click();
 await siswa.getByText('Isi nama 2 sampai 60 huruf').waitFor();
-await siswa.getByLabel('Nama').fill('Sari');
+await siswa.getByLabel('Nama', { exact: true }).fill('Sari');
 await siswa.getByLabel('Target soal per hari').selectOption('20');
 await siswa.getByRole('button', { name: 'Simpan perubahan' }).click();
 await siswa.getByText('Perubahan tersimpan').waitFor();
@@ -173,27 +208,24 @@ await potret(lama, 'daftar-dewasa');
 lulus('tahun 1996 langsung dipilih, email wali hanya muncul untuk usia di bawah 18');
 
 const tanpaJs = await halamanBaru({ javaScriptEnabled: false });
-const emailTanpaJs = `tanpajs${stempel}@example.com`;
+const penggunaTanpaJs = `tanpajs${stempel}`;
 await tanpaJs.goto(`${ALAMAT}/daftar/`);
-await tanpaJs.getByLabel('Nama').fill('Rani');
-await tanpaJs.getByLabel('Email', { exact: true }).fill(emailTanpaJs);
+await tanpaJs.getByLabel('Nama', { exact: true }).fill('Rani');
+await tanpaJs.getByLabel('Nama pengguna').fill(penggunaTanpaJs);
 await tanpaJs.getByLabel('Kata sandi').fill(sandi);
 await isiLahir(tanpaJs, 15);
 await tanpaJs.getByRole('checkbox').check();
 await tanpaJs.getByRole('button', { name: 'Buat akun gratis' }).click();
 await tanpaJs.getByText('Isi email orang tua atau wali karena').waitFor();
 assert.equal(await tanpaJs.getByLabel('Tahun').inputValue(), String(new Date().getFullYear() - 15));
-assert.equal(readFileSync(EMAIL_LOG, 'utf8').includes(emailTanpaJs), false);
+assert.equal(existsSync(EMAIL_LOG) && readFileSync(EMAIL_LOG, 'utf8').includes(penggunaTanpaJs), false);
 lulus('tanpa JavaScript, server tetap meminta email wali dan isian tidak hilang');
 
 const anak = await halamanBaru();
-const emailAnak = `anak${stempel}@example.com`;
+const penggunaAnak = `anak${stempel}`;
 const emailWali = `wali${stempel}@example.com`;
-await daftar(anak, { nama: 'Bima', email: emailAnak, usia: 15, wali: emailWali });
-await anak.goto(`${ALAMAT}/masuk/`);
-await anak.getByLabel('Email').fill(emailAnak);
-await anak.getByLabel('Kata sandi').fill(sandi);
-await anak.getByRole('button', { name: 'Masuk' }).click();
+await daftar(anak, { nama: 'Bima', pengguna: penggunaAnak, usia: 15, wali: emailWali });
+await masuk(anak, penggunaAnak, sandi);
 assert.ok(await anak.getByText('menunggu persetujuan orang tua').isVisible());
 await potret(anak, 'masuk-menunggu');
 const wali = await halamanBaru();
@@ -202,10 +234,7 @@ await potret(wali, 'wali');
 await wali.getByText('persiapan TKA SMP').waitFor();
 await wali.getByRole('button', { name: 'VERIFIKASI' }).click();
 await wali.getByText('persetujuan Anda tersimpan').waitFor();
-await anak.goto(`${ALAMAT}/masuk/`);
-await anak.getByLabel('Email').fill(emailAnak);
-await anak.getByLabel('Kata sandi').fill(sandi);
-await anak.getByRole('button', { name: 'Masuk' }).click();
+await masuk(anak, penggunaAnak, sandi);
 await anak.waitForURL('**/dasbor/');
 lulus('siswa di bawah umur baru bisa masuk setelah wali setuju');
 await wali.goto(tautanUntuk(emailWali));

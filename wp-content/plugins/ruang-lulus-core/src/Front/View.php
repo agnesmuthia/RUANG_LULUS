@@ -113,7 +113,7 @@ final class View
         ];
 
         printf(
-            '<fieldset class="rl-isian rl-tanggal" aria-describedby="rl-birth_date-petunjuk%s"><legend>%s</legend><div>',
+            '<fieldset class="rl-isian rl-tanggal" aria-describedby="rl-birth_date-petunjuk%s"><legend style="white-space:nowrap">%s</legend><div>',
             $error === '' ? '' : ' rl-birth_date-salah',
             esc_html($label),
         );

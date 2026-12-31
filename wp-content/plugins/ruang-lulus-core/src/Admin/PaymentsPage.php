@@ -107,7 +107,7 @@ final class PaymentsPage
             </td>
             <td>
                 <?php if ($user !== false) : ?>
-                    <a href="<?php echo esc_url(Menu::url('rl-anggota', ['akses' => $user->ID])); ?>"><?php echo esc_html($user->display_name); ?></a><br><?php echo esc_html($user->user_email); ?>
+                    <a href="<?php echo esc_url(Menu::url('rl-anggota', ['akses' => $user->ID])); ?>"><?php echo esc_html($user->display_name); ?></a><br><?php echo esc_html($user->user_email ?: $user->user_login); ?>
                 <?php else : ?>
                     Akun sudah dihapus
                 <?php endif; ?>
@@ -161,7 +161,7 @@ final class PaymentsPage
                 <p><label><input type="checkbox" name="bayar[midtrans_live]" value="1" <?php checked($settings['midtrans_live'], 1); ?>> Mode produksi (uang sungguhan)</label><br>
                     <small>Biarkan kosong selagi memakai kunci Sandbox. Dalam mode uji, hanya pengelola dan akun penguji yang melihat Midtrans.</small></p>
                 <p>Payment Notification URL, tempel di dasbor Midtrans:<br><code><?php echo esc_html(Midtrans::notificationUrl()); ?></code></p>
-                <p><label for="rl-testers">Akun penguji (satu email per baris)</label><br>
+                <p><label for="rl-testers">Akun penguji (satu nama pengguna atau email per baris)</label><br>
                     <textarea class="regular-text" id="rl-testers" name="bayar[testers]" rows="3"><?php echo esc_textarea($settings['testers']); ?></textarea><br>
                     <small>Akun ini bisa mencoba memesan walau pembelian masih ditutup.</small></p>
                 <p><label><input type="checkbox" name="bayar[enabled]" value="1" <?php checked($settings['enabled'], 1); ?>> Buka pembelian untuk semua akun</label></p>
