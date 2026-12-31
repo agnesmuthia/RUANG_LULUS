@@ -25,6 +25,9 @@ defined('ABSPATH') || exit;
     <p>Nama pengguna: <strong><?php echo esc_html(FormState::old('username')); ?></strong></p>
     <p>Kode pemulihan:</p>
     <p data-rl-kode style="font-size:1.6rem;font-weight:700;letter-spacing:.08em;user-select:all"><?php echo esc_html(FormState::old('kode')); ?></p>
-    <p><strong>Foto atau catat kode ini.</strong> Kalau lupa kata sandi, hanya kode ini yang bisa membuka akunmu lagi. Kode tidak akan ditampilkan lagi.</p>
+    <p><strong>Tulis di catatan HP-mu.</strong> Kode ini dipakai kalau lupa kata sandi, dan tidak akan ditampilkan lagi.</p>
     <a class="rl-btn" href="<?php echo esc_url(Pages::url($page)); ?>"><?php echo esc_html($button); ?></a>
+    <?php if (FormState::old('next') === 'dasbor') : ?>
+        <p class="rl-form-kaki"><a href="<?php echo esc_url(Pages::url('profil') . '#rl-gmail'); ?>">Tambah Gmail juga (opsional)</a>, supaya tetap bisa ganti kata sandi kalau kodenya hilang.</p>
+    <?php endif; ?>
 </div>

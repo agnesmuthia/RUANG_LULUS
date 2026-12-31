@@ -21,7 +21,7 @@ final class LoginGuard
     public static function register(): void
     {
         add_filter('authenticate', self::check(...), 99, 2);
-        add_filter('retrieve_password_notification_email', self::sendResetToGuardian(...), 10, 4);
+        add_filter('retrieve_password_notification_email', self::resetMail(...), 10, 4);
         add_action('user_profile_update_errors', self::allowNoEmail(...), 10, 3);
         add_action('wp_login_failed', self::countFailure(...), 10, 2);
         add_action('wp_login', static fn (string $login, WP_User $user) => self::clear($login, $user), 10, 2);
@@ -71,13 +71,25 @@ final class LoginGuard
      * @param array{to: string, subject: string, message: string, headers: string} $mail
      * @return array{to: string, subject: string, message: string, headers: string}
      */
-    private static function sendResetToGuardian(array $mail, string $key, string $login, WP_User $user): array
+    private static function resetMail(array $mail, string $key, string $login, WP_User $user): array
     {
-        if ($user->user_email === '' && GuardianConsents::isApproved($user->ID)) {
-            $mail['to'] = (string) GuardianConsents::find($user->ID)?->guardian_email;
-        }
+        $mail['to'] = self::resetRecipient($user);
+        $link = network_site_url('wp-login.php?action=rp&key=' . $key . '&login=' . rawurlencode($login), 'login');
+        $mail['subject'] = 'Ganti kata sandi | RUANG LULUS';
+        $mail['message'] = "Halo {$user->display_name},\n\nUntuk membuat kata sandi baru akun {$login}, buka tautan ini:\n\n{$link}\n\n"
+            . "Tautan berlaku satu hari. Kalau bukan kamu yang meminta, abaikan email ini.\n";
 
         return $mail;
+    }
+
+    /** Email akun sendiri, atau email orang tua yang sudah menyetujui. Kosong bila tidak ada. */
+    public static function resetRecipient(WP_User $user): string
+    {
+        if ($user->user_email !== '') {
+            return $user->user_email;
+        }
+
+        return GuardianConsents::isApproved($user->ID) ? (string) GuardianConsents::find($user->ID)?->guardian_email : '';
     }
 
     /** wp-admin mewajibkan email saat profil disimpan. Akun siswa memang boleh tanpa email. */

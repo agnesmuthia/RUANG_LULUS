@@ -17,6 +17,7 @@ use RuangLulus\Core\Account\ActivationToken;
 use RuangLulus\Core\Account\GuardianConsents;
 use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Account\RecoveryCode;
+use RuangLulus\Core\Account\RecoveryEmail;
 use RuangLulus\Core\Account\Registration;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Catalog\CatalogSeeder;
@@ -105,10 +106,10 @@ $check('nama pengguna yang sudah dipakai ditolak, juga beda huruf besar', isset(
 $check('mendaftar memakai nama akun aktif tidak mengubahnya', Registration::register(['password' => 'sandi penyerang'] + $adult) === null
     && wp_authenticate($adult['username'], $adult['password']) instanceof WP_User);
 $code = $made['code'];
-$check('kode pemulihan cocok, huruf kecil dan tanpa strip diterima', preg_match('/^[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/', $code) === 1
-    && RecoveryCode::matches($user->ID, strtolower(str_replace('-', '', $code))));
-$check('kode salah ditolak dan kode tidak disimpan apa adanya', ! RecoveryCode::matches($user->ID, 'AAAA-AAAA-AAAA')
-    && ! str_contains((string) get_user_meta($user->ID, 'rl_recovery', true), str_replace('-', '', $code)));
+$check('kode pemulihan cocok, huruf kecil dan tanpa strip diterima', preg_match('/^[2-9A-Z]{6}$/', $code) === 1
+    && RecoveryCode::matches($user->ID, strtolower($code)));
+$check('kode salah ditolak dan kode tidak disimpan apa adanya', ! RecoveryCode::matches($user->ID, 'AAAAAA')
+    && ! str_contains((string) get_user_meta($user->ID, 'rl_recovery', true), $code));
 $newCode = RecoveryCode::issue($user->ID);
 $check('kode baru mematikan kode lama', RecoveryCode::matches($user->ID, $newCode) && ! RecoveryCode::matches($user->ID, $code));
 $check('akun tanpa email tetap bisa disimpan', ! is_wp_error(wp_update_user(['ID' => $user->ID, 'display_name' => 'Siswa Uji'])));
@@ -154,6 +155,19 @@ $owner = get_user_by('login', $typo['username']);
 $check('orang tua bisa minta kirim ulang memakai emailnya', in_array($owner->ID, GuardianConsents::pendingFor('wali-uji@example.com'), true));
 update_user_meta($owner->ID, '_rl_token_wali', ['hash' => hash('sha256', 'tautan-versi-lama'), 'expires' => 1]);
 $check('tautan versi lama yang sudah lewat 3 hari diterima lagi', ActivationToken::Guardian->isValid($owner->ID, 'tautan-versi-lama'));
+
+$mailbox = 'gmail-' . strtolower(wp_generate_password(6, false)) . '@example.com';
+$emails = [];
+RecoveryEmail::request($user, $mailbox);
+preg_match('/token=([a-f0-9]{64})/', $emails[0]['message'], $found);
+$check('email pemulihan belum tersimpan sebelum dikonfirmasi', $emails[0]['to'] === $mailbox && get_userdata($user->ID)->user_email === ''
+    && RecoveryEmail::pending($user->ID, $found[1]) === $mailbox && RecoveryEmail::pending($user->ID, 'salah') === null);
+$check('setelah dikonfirmasi tersimpan, dan tautannya sekali pakai', RecoveryEmail::save($user->ID, $mailbox)
+    && get_userdata($user->ID)->user_email === $mailbox && RecoveryEmail::pending($user->ID, $found[1]) === null);
+$check('email milik akun lain ditolak', ! RecoveryEmail::save($minor->ID, $mailbox));
+$emails = [];
+retrieve_password($adult['username']);
+$check('tautan ganti sandi masuk ke email itu', array_column($emails, 'to') === [$mailbox] && str_contains($emails[0]['message'], 'action=rp'));
 
 $legacy = get_userdata(wp_insert_user(['user_login' => 'siswa_' . bin2hex(random_bytes(6)), 'user_email' => 'lama-' . wp_generate_password(6, false) . '@example.com', 'user_pass' => 'sandi akun lama', 'role' => Roles::STUDENT]));
 $check('akun lama tetap bisa masuk dengan email', wp_authenticate($legacy->user_email, 'sandi akun lama') instanceof WP_User);

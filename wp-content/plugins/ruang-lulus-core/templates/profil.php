@@ -65,6 +65,23 @@ if (FormState::old('kode') !== '') {
         <p><a class="rl-tautan" href="<?php echo esc_url(add_query_arg('lupa', '1', Pages::url('masuk'))); ?>">Ganti kata sandi</a></p>
     </section>
 
+    <section class="rl-kotak" id="rl-gmail">
+        <h2>Gmail untuk ganti kata sandi (opsional)</h2>
+        <?php if ($user->user_email !== '') : ?>
+            <p>Tersimpan: <strong><?php echo esc_html($user->user_email); ?></strong>. Isi di bawah hanya bila ingin menggantinya.</p>
+        <?php else : ?>
+            <p>Kalau lupa kata sandi dan kodenya, tautan ganti sandi dikirim ke sini.</p>
+        <?php endif; ?>
+        <form method="post">
+            <?php
+            View::action('email_pemulihan');
+            View::field('recovery_email', 'Gmail atau email lain', 'email', attributes: ['autocomplete' => 'email', 'required' => true]);
+            View::field('email_password', 'Kata sandimu sekarang', 'password', attributes: ['autocomplete' => 'current-password', 'required' => true]);
+            ?>
+            <button class="rl-btn garis" type="submit">Kirim tautan konfirmasi</button>
+        </form>
+    </section>
+
     <?php if (in_array(Roles::STUDENT, $user->roles, true) && count($user->roles) === 1) : ?>
         <details class="rl-kotak" <?php echo FormState::error('password') !== '' ? 'open' : ''; ?>>
             <summary>Hapus akun</summary>

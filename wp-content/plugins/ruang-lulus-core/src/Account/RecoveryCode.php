@@ -12,6 +12,9 @@ final class RecoveryCode
 {
     private const string META = 'rl_recovery';
 
+    /** Pendek supaya mudah disalin. Tebakan dibatasi per akun dan per jaringan di AccountForms. */
+    private const int LENGTH = 6;
+
     /** Tanpa 0, O, 1, I, dan L, supaya tidak salah salin. */
     private const string ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
@@ -19,7 +22,7 @@ final class RecoveryCode
     public static function issue(int $userId): string
     {
         $random = new \Random\Randomizer();
-        $code = implode('-', str_split($random->getBytesFromString(self::ALPHABET, 12), 4));
+        $code = $random->getBytesFromString(self::ALPHABET, self::LENGTH);
         update_user_meta($userId, self::META, wp_hash_password(self::normalize($code)));
 
         return $code;

@@ -84,6 +84,21 @@ final class Mailer
             TEXT, ['MASUK', $link]);
     }
 
+    public static function confirmRecoveryEmail(WP_User $user, string $email, string $token): bool
+    {
+        $link = add_query_arg(['untuk' => 'email-baru', 'akun' => $user->ID, 'token' => $token], Pages::url('verifikasi'));
+
+        return self::send($email, 'Konfirmasi emailmu', <<<TEXT
+            Halo {$user->display_name},
+
+            Buka tautan ini untuk memakai email ini sebagai cara ganti kata sandi akun {$user->user_login}:
+
+            {$link}
+
+            Tautan berlaku satu hari. Kalau kamu tidak merasa meminta, abaikan email ini.
+            TEXT, ['KONFIRMASI', $link]);
+    }
+
     public static function paymentApproved(WP_User $user, string $package, string $code): bool
     {
         $link = Pages::url('dasbor');

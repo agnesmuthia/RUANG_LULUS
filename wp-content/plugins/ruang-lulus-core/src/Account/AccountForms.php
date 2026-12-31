@@ -49,6 +49,9 @@ final class AccountForms
             'kirim_ulang' => self::resend(),
             'sandi_baru' => self::resetPassword(),
             'kode_baru' => self::newRecoveryCode(),
+            'sandi_email' => self::resetByEmail(),
+            'email_pemulihan' => self::requestRecoveryEmail(),
+            'simpan_email' => self::saveRecoveryEmail(),
             'verifikasi_email' => self::confirmEmail(),
             'keputusan_wali' => self::guardianDecision(),
             'profil' => self::saveProfile(),
@@ -155,6 +158,8 @@ final class AccountForms
         if (
             RateLimiter::hit('pulih:' . RateLimiter::clientIp() . ':' . mb_strtolower($username), HOUR_IN_SECONDS) > 5
             || RateLimiter::hit('pulih-ip:' . RateLimiter::clientIp(), HOUR_IN_SECONDS) > 30
+            // Kodenya pendek, jadi satu akun juga dibatasi dari jaringan mana pun.
+            || RateLimiter::hit('pulih-akun:' . mb_strtolower($username), DAY_IN_SECONDS) > 20
         ) {
             $errors[''] = 'Terlalu banyak percobaan. Coba lagi satu jam lagi.';
         } elseif (mb_strlen($password) < Registration::MIN_PASSWORD_LENGTH) {
@@ -174,6 +179,69 @@ final class AccountForms
         AuditLog::record('password_recovered', 'user', $user->ID);
         // Kode yang sudah dipakai diganti.
         FormState::keep(['kode' => RecoveryCode::issue($user->ID), 'username' => $user->user_login, 'next' => 'masuk']);
+    }
+
+    /** Lupa kata sandi dan kodenya: tautan ke email yang sudah tersimpan di akun. */
+    private static function resetByEmail(): void
+    {
+        $input = trim(self::text('login'));
+        $user = get_user_by(is_email($input) ? 'email' : 'login', $input);
+        $recipient = $user instanceof WP_User ? LoginGuard::resetRecipient($user) : '';
+
+        if (
+            $recipient !== ''
+            && RateLimiter::hit('sandi-ip:' . RateLimiter::clientIp(), HOUR_IN_SECONDS) <= 10
+            && ! self::tooManyEmails($recipient)
+        ) {
+            retrieve_password($user->user_login);
+        }
+
+        // Jawaban selalu sama agar tidak membocorkan akun mana yang terdaftar.
+        self::go('verifikasi', ['info' => 'cek-sandi']);
+    }
+
+    private static function requestRecoveryEmail(): void
+    {
+        $user = wp_get_current_user();
+        $email = sanitize_email(self::raw('recovery_email'));
+
+        if (! $user->exists()) {
+            return;
+        }
+
+        if (! is_email($email)) {
+            FormState::fail(['recovery_email' => 'Alamat email belum benar. Contoh: nama@gmail.com'], ['recovery_email' => self::text('recovery_email')]);
+        } elseif (
+            RateLimiter::hit("email-pemulihan:{$user->ID}", HOUR_IN_SECONDS) > 10
+            || ! wp_check_password(self::raw('email_password'), $user->user_pass, $user->ID)
+        ) {
+            FormState::fail(['email_password' => 'Kata sandi salah, email tidak disimpan.'], ['recovery_email' => $email]);
+        } elseif (self::tooManyEmails($email) || ! RecoveryEmail::request($user, $email)) {
+            FormState::fail(['recovery_email' => 'Emailnya belum berhasil dikirim. Coba lagi nanti.'], ['recovery_email' => $email]);
+        } else {
+            self::go('verifikasi', ['info' => 'cek-email']);
+        }
+    }
+
+    private static function saveRecoveryEmail(): void
+    {
+        $user = get_userdata(absint($_POST['akun'] ?? 0));
+        $email = $user ? RecoveryEmail::pending($user->ID, self::text('token')) : null;
+
+        if ($email === null) {
+            return;
+        }
+
+        if (
+            RateLimiter::hit("simpan-email:{$user->ID}", HOUR_IN_SECONDS) > 10
+            || ! wp_check_password(self::raw('password'), $user->user_pass, $user->ID)
+        ) {
+            FormState::fail(['password' => 'Kata sandi salah.']);
+
+            return;
+        }
+
+        self::go('verifikasi', ['info' => RecoveryEmail::save($user->ID, $email) ? 'email-tersimpan' : 'email-dipakai']);
     }
 
     /** Untuk yang kehilangan kodenya selagi masih bisa masuk, dan akun lama yang belum punya kode. */

@@ -11,6 +11,7 @@ use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Account\AccountForms;
 use RuangLulus\Core\Account\ActivationToken;
 use RuangLulus\Core\Account\GuardianConsents;
+use RuangLulus\Core\Account\RecoveryEmail;
 use RuangLulus\Core\Account\Profile;
 use RuangLulus\Core\Account\Registration;
 use RuangLulus\Core\Catalog\Catalog;
@@ -63,7 +64,11 @@ final class Shortcodes
             $info = 'sudah-setuju';
         }
 
+        $newEmail = ($_GET['untuk'] ?? '') === 'email-baru' ? RecoveryEmail::pending($account, $token) : null;
+
         return View::render('verifikasi', [
+            'newEmail' => $newEmail,
+            'account' => $account,
             'purpose' => $purpose,
             'user' => $user,
             'info' => $info,

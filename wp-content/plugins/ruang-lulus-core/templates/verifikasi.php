@@ -20,6 +20,9 @@ $messages = [
     'wali-setuju' => ['Terima kasih, persetujuan Anda tersimpan', 'Akun anak Anda sudah aktif. Ia bisa langsung masuk dengan nama pengguna dan kata sandinya. Anda bisa meminta salinan atau penghapusan datanya kapan saja lewat kontak di Kebijakan Privasi.'],
     'sudah-setuju' => ['Akun ini sudah disetujui', 'Persetujuan Anda sudah tersimpan. Anak Anda bisa masuk dengan nama pengguna dan kata sandinya.'],
     'wali-tolak' => ['Akun sudah dihapus', 'Terima kasih atas jawaban Anda. Akun dan data pendaftarannya sudah kami hapus.'],
+    'cek-sandi' => ['Cek emailmu', 'Kalau akunmu punya email tersimpan, tautan ganti kata sandi akan masuk dalam beberapa menit. Periksa juga folder spam. Tidak ada yang masuk? Pakai kode pemulihan atau hubungi kami.'],
+    'email-tersimpan' => ['Email tersimpan', 'Sekarang kamu bisa ganti kata sandi lewat email itu.'],
+    'email-dipakai' => ['Email tidak bisa dipakai', 'Email itu sudah dipakai akun lain. Coba email yang berbeda dari halaman Profil.'],
     'akun-dihapus' => ['Akunmu sudah dihapus', 'Data belajar dan data pribadimu sudah dihapus dari RUANG LULUS. Semoga sukses dengan ujianmu.'],
 ];
 $user = $data['user'];
@@ -30,6 +33,19 @@ $user = $data['user'];
         <p><?php echo esc_html($messages[$data['info']][1]); ?></p>
         <a class="rl-btn garis" href="<?php echo esc_url(home_url('/')); ?>">Ke beranda</a>
     </div>
+<?php elseif (($data['newEmail'] ?? null) !== null) : ?>
+    <form class="rl-form" method="post">
+        <h2>Konfirmasi email</h2>
+        <p>Ketik kata sandi akunmu untuk menyimpan <strong><?php echo esc_html($data['newEmail']); ?></strong> sebagai cara ganti kata sandi.</p>
+        <?php
+        View::alert();
+        View::action('simpan_email');
+        View::field('password', 'Kata sandi', 'password', attributes: ['autocomplete' => 'current-password', 'required' => true]);
+        ?>
+        <input type="hidden" name="akun" value="<?php echo esc_attr((string) $data['account']); ?>">
+        <input type="hidden" name="token" value="<?php echo esc_attr($data['token']); ?>">
+        <button class="rl-btn" type="submit">Simpan email</button>
+    </form>
 <?php elseif ($user && $data['purpose'] === ActivationToken::Email) : ?>
     <form class="rl-form" method="post">
         <h2>Halo, <?php echo esc_html($user->display_name); ?></h2>
