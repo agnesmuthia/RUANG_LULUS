@@ -164,6 +164,12 @@ $answers['gross_amount'] = "{$online->amount}.00";
 $check('lunas menurut Midtrans: paket aktif', $notify($signed) === 200 && MembershipAccess::tierFor($tester, $cpns) === Tier::Premium);
 $check('kabar dua kali hanya memberi satu paket', $notify($signed) === 200 && count(Entitlements::forUser($tester)) === 1);
 remove_filter('pre_http_request', $fake, 10);
+$denied = static fn (): array => ['headers' => [], 'body' => '{"error_messages":["Access denied"]}', 'response' => ['code' => 401, 'message' => ''], 'cookies' => [], 'filename' => null];
+add_filter('pre_http_request', $denied);
+wp_set_current_user($tester);
+$check('penguji melihat alasan penolakan Midtrans', $rejects(static fn () => Checkout::place($tester, $pro->id, 0, PaymentMethod::Midtrans, false), 'Server Key'));
+$check('cek kunci melaporkan kunci yang ditolak', str_contains(Midtrans::problem(), '401'));
+remove_filter('pre_http_request', $denied);
 wp_set_current_user(0);
 wp_delete_user($tester);
 

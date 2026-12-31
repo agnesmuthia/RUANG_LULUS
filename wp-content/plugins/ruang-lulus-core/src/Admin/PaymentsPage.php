@@ -95,6 +95,10 @@ final class PaymentsPage
             $errors = [...$errors, 'Pembelian belum dibuka.', ...PaymentSettings::missing()];
         }
 
+        // Kunci yang salah ketahuan saat disimpan, bukan saat pembeli sudah menekan tombol bayar.
+        $problem = PaymentSettings::all()['midtrans_key'] === '' ? '' : Midtrans::problem();
+        $errors = $problem === '' ? $errors : [...$errors, $problem];
+
         AuditLog::record('payments_saved', detail: $isOpen ? 'dibuka' : 'ditutup');
         Notice::flash($errors === [] ? 'Pengaturan pembayaran disimpan.' : 'Ada yang perlu dilengkapi. Isian lainnya sudah disimpan.', $errors !== [], $errors);
         wp_safe_redirect(Menu::url(self::SLUG));
@@ -179,7 +183,7 @@ final class PaymentsPage
                 <h3>Pembayaran otomatis (Midtrans)</h3>
                 <p><label for="rl-midtrans_key">Server Key</label><br>
                     <input class="regular-text" type="password" id="rl-midtrans_key" name="bayar[midtrans_key]" value="" autocomplete="new-password">
-                    <br><small><?php echo $settings['midtrans_key'] === '' ? 'Salin dari dasbor Midtrans, Settings > Access Keys.' : 'Sudah tersimpan. Biarkan kosong bila tidak diganti.'; ?></small></p>
+                    <br><small><?php echo $settings['midtrans_key'] === '' ? 'Salin dari dasbor Midtrans, Settings > Access Keys.' : esc_html('Sudah tersimpan: ' . substr($settings['midtrans_key'], 0, 14) . '… (' . strlen($settings['midtrans_key']) . ' karakter). Biarkan kosong bila tidak diganti.'); ?></small></p>
                 <?php if ($settings['midtrans_key'] !== '') : ?>
                     <p><label><input type="checkbox" name="bayar[midtrans_hapus]" value="1"> Hapus Server Key</label></p>
                 <?php endif; ?>

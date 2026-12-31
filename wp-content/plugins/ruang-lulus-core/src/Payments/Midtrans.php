@@ -18,6 +18,9 @@ final class Midtrans
 {
     private const string ROUTE = '/midtrans';
 
+    /** Alasan permintaan terakhir ditolak, untuk ditunjukkan kepada pengelola dan penguji. */
+    private static string $problem = '';
+
     public static function register(): void
     {
         add_action('rest_api_init', static function (): void {
@@ -44,17 +47,27 @@ final class Midtrans
         $response = self::request('POST', self::host('app') . '/snap/v1/transactions', [
             'transaction_details' => ['order_id' => $order->code, 'gross_amount' => (int) $order->amount],
             'callbacks' => ['finish' => Checkout::orderUrl($order)],
-            'expiry' => ['unit' => 'hours', 'duration' => OrderRepository::VALID_HOURS],
+            'expiry' => ['unit' => 'hour', 'duration' => OrderRepository::VALID_HOURS],
         ]);
         $url = (string) ($response['redirect_url'] ?? '');
 
         if (! self::isPayPage($url)) {
-            throw new OrderError('Halaman pembayaran belum bisa dibuka. Coba lagi sebentar, atau pilih cara bayar lain.');
+            // Pembeli biasa tidak perlu melihat rincian teknisnya.
+            throw new OrderError('Halaman pembayaran belum bisa dibuka. Coba lagi sebentar, atau pilih cara bayar lain.'
+                . (PaymentSettings::isTester() && self::$problem !== '' ? ' Keterangan untuk penguji: ' . self::$problem : ''));
         }
 
         $wpdb->update(Table::Orders->name(), ['pay_url' => $url], ['id' => (int) $order->id]);
 
         return $url;
+    }
+
+    /** Mencoba kunci yang tersimpan dengan menanyakan pesanan yang tidak ada. Kosong berarti kuncinya diterima. */
+    public static function problem(): string
+    {
+        self::request('GET', self::host('api') . '/v2/cek-' . bin2hex(random_bytes(6)) . '/status');
+
+        return self::$problem;
     }
 
     /** Hanya alamat HTTPS milik Midtrans yang boleh menjadi tujuan pengalihan. */
@@ -139,13 +152,42 @@ final class Midtrans
             'body' => $body === null ? null : wp_json_encode($body),
         ]);
         $code = (int) wp_remote_retrieve_response_code($response);
+        $data = is_wp_error($response) ? [] : (array) json_decode(wp_remote_retrieve_body($response), true);
+        // API status menjawab HTTP 200 walau menolak, dengan kodenya di dalam isi.
+        $code = (int) ($data['status_code'] ?? 0) === 401 ? 401 : $code;
+        self::$problem = self::explain($response, $code, $data);
 
-        if (is_wp_error($response) || $code < 200 || $code > 299) {
-            error_log('RUANG LULUS Midtrans: ' . (is_wp_error($response) ? $response->get_error_message() : "HTTP {$code}"));
+        if (self::$problem !== '') {
+            error_log('RUANG LULUS Midtrans: ' . self::$problem);
 
             return [];
         }
 
-        return (array) json_decode(wp_remote_retrieve_body($response), true);
+        return $code >= 200 && $code <= 299 ? $data : [];
+    }
+
+    /**
+     * @param array<string, mixed>|\WP_Error $response
+     * @param array<string, mixed> $data
+     */
+    private static function explain(array|\WP_Error $response, int $code, array $data): string
+    {
+        if (is_wp_error($response)) {
+            return 'Situs tidak bisa menghubungi Midtrans: ' . $response->get_error_message();
+        }
+
+        if ($code === 401) {
+            return 'Midtrans menolak Server Key (401). Pastikan yang ditempel Server Key, bukan Client Key, dari lingkungan '
+                . (PaymentSettings::all()['midtrans_live'] ? 'Production, karena Mode produksi dicentang.' : 'Sandbox, karena Mode produksi kosong.');
+        }
+
+        // Pesanan yang belum ada di Midtrans (404) adalah jawaban wajar.
+        if (($code >= 200 && $code <= 299) || $code === 404) {
+            return '';
+        }
+
+        $messages = implode('; ', array_filter((array) ($data['error_messages'] ?? $data['status_message'] ?? []), is_string(...)));
+
+        return "Midtrans menjawab HTTP {$code}" . ($messages === '' ? '.' : ": {$messages}");
     }
 }
