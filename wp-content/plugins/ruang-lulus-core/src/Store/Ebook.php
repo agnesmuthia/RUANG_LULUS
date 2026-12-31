@@ -16,7 +16,7 @@ final readonly class Ebook
     public const string META = '_rl_ebook';
     public const array DEFAULTS = [
         'price' => 0, 'sale_price' => null, 'lynk_url' => '', 'file' => '', 'file_name' => '', 'file_size' => 0,
-        'pages' => 0, 'contents' => '', 'preview_id' => 0, 'pro_free' => 0,
+        'pages' => 0, 'contents' => '', 'preview_id' => 0, 'pro_free' => 0, 'kind' => 'ebook', 'subject' => '',
     ];
 
     /** @param list<string> $contents Daftar isi, satu baris per bab. */
@@ -37,6 +37,9 @@ final readonly class Ebook
         public array $contents,
         public int $previewId,
         public bool $isFreeForPro,
+        public EbookKind $kind,
+        /** Mata pelajaran atau topik, misalnya "Matematika". Boleh kosong. */
+        public string $subject,
     ) {
     }
 
@@ -61,12 +64,20 @@ final readonly class Ebook
             array_values(array_filter(array_map(trim(...), explode("\n", (string) $meta['contents'])))),
             (int) $meta['preview_id'],
             (bool) $meta['pro_free'],
+            EbookKind::tryFrom((string) $meta['kind']) ?? EbookKind::Ebook,
+            (string) $meta['subject'],
         );
     }
 
     public function isFree(): bool
     {
         return $this->price === 0;
+    }
+
+    /** Artikel tanpa file: cukup dibaca, tidak ada yang diunduh atau dibeli. */
+    public function isReadingOnly(): bool
+    {
+        return $this->kind === EbookKind::Article && $this->file === '' && $this->lynkUrl === '';
     }
 
     /** Harga untuk semua orang, sesudah diskon bila ada. */
@@ -77,7 +88,11 @@ final readonly class Ebook
 
     public function priceLabel(): string
     {
-        return $this->isFree() ? 'Gratis' : Plan::rupiah($this->due());
+        return match (true) {
+            $this->isReadingOnly() => 'Baca gratis',
+            $this->isFree() => 'Gratis',
+            default => Plan::rupiah($this->due()),
+        };
     }
 
     /** Ujian yang dibahas, untuk pengelompokan dan warna sampul. */

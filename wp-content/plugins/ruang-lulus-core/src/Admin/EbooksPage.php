@@ -8,6 +8,7 @@ use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Access\Tier;
 use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use RuangLulus\Core\Store\Ebook;
+use RuangLulus\Core\Store\EbookKind;
 use RuangLulus\Core\Store\EbookRepository;
 use RuangLulus\Core\Store\EbookType;
 use RuangLulus\Core\Store\Library;
@@ -55,6 +56,8 @@ final class EbooksPage
         $sale = PlansPage::amount($input['sale_price'] ?? '');
         $lynk = sanitize_url($text('lynk_url'), ['https']);
         $file = $current === null ? [] : ['file' => $current->file, 'file_name' => $current->fileName, 'file_size' => $current->fileSize];
+        $kind = EbookKind::tryFrom($text('kind')) ?? EbookKind::Ebook;
+        $content = wp_kses_post((string) ($input['content'] ?? ''));
         $errors = array_keys(array_filter([
             'E-book ini sudah tidak ada.' => $id > 0 && $current === null,
             'Judul belum diisi.' => $text('title') === '',
@@ -86,10 +89,17 @@ final class EbooksPage
         }
 
         $wantsPublish = ($input['status'] ?? '') === 'publish';
-        $isPublished = $wantsPublish && ($lynk !== '' || PrivateFiles::path($file['file'] ?? '') !== null);
+        $hasFile = PrivateFiles::path($file['file'] ?? '') !== null;
+        // Artikel boleh terbit tanpa file, asalkan ada tulisannya.
+        $isArticle = $kind === EbookKind::Article && trim(wp_strip_all_tags($content)) !== '';
+        $isPublished = $wantsPublish && ($lynk !== '' || $hasFile || $isArticle);
+
+        if ($kind === EbookKind::Article && ! $hasFile && $lynk === '') {
+            [$price, $sale] = [0, null];
+        }
 
         if ($wantsPublish && ! $isPublished) {
-            $warnings[] = 'Disimpan sebagai draf, karena belum ada file e-book atau tautan Lynk.id.';
+            $warnings[] = 'Disimpan sebagai draf, karena belum ada file atau tautan Lynk.id. Untuk artikel tanpa file, isi tulisannya.';
         }
 
         $id = (int) wp_insert_post(wp_slash([
@@ -97,7 +107,7 @@ final class EbooksPage
             'post_type' => EbookType::NAME,
             'post_title' => $text('title'),
             'post_excerpt' => sanitize_textarea_field((string) ($input['summary'] ?? '')),
-            'post_content' => wp_kses_post((string) ($input['content'] ?? '')),
+            'post_content' => $content,
             'post_status' => $isPublished ? 'publish' : 'draft',
             // Alamat yang sudah dibagikan tidak ikut berubah saat judulnya diganti.
             'post_name' => ($current->slug ?? '') !== '' ? $current->slug : sanitize_title($text('title')),
@@ -115,6 +125,8 @@ final class EbooksPage
             'contents' => sanitize_textarea_field((string) ($input['contents'] ?? '')),
             'preview_id' => $previewId,
             'pro_free' => empty($input['pro_free']) ? 0 : 1,
+            'kind' => $kind->value,
+            'subject' => mb_substr($text('subject'), 0, 60),
         ]));
 
         // File lama dihapus setelah penggantinya tersimpan.
@@ -176,15 +188,16 @@ final class EbooksPage
         <?php Notice::show(); ?>
         <p>E-book terbit tampil di <a href="<?php echo esc_url(EbookType::url()); ?>">halaman toko</a> dan di beranda. File aslinya hanya bisa diunduh akun yang memilikinya.</p>
         <table class="widefat striped">
-            <thead><tr><th>Judul</th><th>Harga</th><th>Dijual lewat</th><th>Pemilik</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Judul</th><th>Jenis</th><th>Harga</th><th>Dijual lewat</th><th>Pemilik</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 <?php if ($ebooks === []) : ?>
-                    <tr><td colspan="6">Belum ada e-book.</td></tr>
+                    <tr><td colspan="7">Belum ada e-book.</td></tr>
                 <?php endif; ?>
                 <?php foreach ($ebooks as $ebook) : ?>
                     <?php $isMissing = $ebook->file !== '' && PrivateFiles::path($ebook->file) === null; ?>
                     <tr>
-                        <td><strong><?php echo esc_html($ebook->title); ?></strong><br><?php echo esc_html($ebook->category()->name ?? 'Umum'); ?></td>
+                        <td><strong><?php echo esc_html($ebook->title); ?></strong><br><?php echo esc_html(implode(', ', array_filter([$ebook->category()->name ?? 'Umum', $ebook->subject]))); ?></td>
+                        <td><?php echo esc_html($ebook->kind->label()); ?></td>
                         <td><?php echo esc_html($ebook->priceLabel()); ?></td>
                         <td><?php echo $ebook->lynkUrl !== '' ? 'Lynk.id' : 'Situs ini'; ?></td>
                         <td><?php echo esc_html(number_format_i18n($owners[$ebook->id] ?? 0)); ?></td>
@@ -236,11 +249,23 @@ final class EbooksPage
                     ]);
                     ?></p>
             </div>
+            <div class="rl-baris">
+                <p><label for="rl-kind">Jenis</label>
+                    <select id="rl-kind" name="kind">
+                        <?php foreach (EbookKind::cases() as $kind) : ?>
+                            <option value="<?php echo esc_attr($kind->value); ?>"<?php selected($value('kind', $ebook->kind->value ?? 'ebook'), $kind->value); ?>><?php echo esc_html($kind->label()); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <small>Artikel boleh terbit tanpa file.</small></p>
+                <p><label for="rl-subject">Mata pelajaran atau topik</label>
+                    <input type="text" id="rl-subject" name="subject" maxlength="60" placeholder="Contoh: Matematika kelas X" value="<?php echo esc_attr($value('subject', $ebook->subject ?? '')); ?>">
+                    <small>Boleh dikosongkan.</small></p>
+            </div>
             <p><label for="rl-summary">Ringkasan</label>
                 <textarea id="rl-summary" name="summary" rows="2" maxlength="300"><?php echo esc_textarea($value('summary', $ebook->summary ?? '')); ?></textarea>
                 <small>Satu atau dua kalimat. Tampil di bawah judul dan di hasil pencarian Google.</small></p>
-            <p><label for="rl-content">Deskripsi</label></p>
-            <?php wp_editor($value('content', $post->post_content ?? ''), 'rl-content', ['textarea_name' => 'content', 'media_buttons' => false, 'teeny' => true, 'textarea_rows' => 10]); ?>
+            <p><label for="rl-content">Tulisan atau deskripsi</label></p>
+            <?php wp_editor($value('content', $post->post_content ?? ''), 'rl-content', ['textarea_name' => 'content', 'media_buttons' => true, 'textarea_rows' => 18]); ?>
             <p><label for="rl-contents">Daftar isi</label>
                 <textarea id="rl-contents" name="contents" rows="8"><?php echo esc_textarea($value('contents', implode("\n", $ebook->contents ?? []))); ?></textarea>
                 <small>Satu bab per baris, tanpa nomor.</small></p>

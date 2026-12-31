@@ -5,3 +5,9 @@ body.login { background: var(--rl-ungu-muda); color: var(--rl-navy); font-family
 .login form .input { min-height: 48px; border: 1.5px solid #8b8db5; border-radius: var(--rl-r-kontrol); font-size: 16px; }
 .login .button-primary.button-large { min-height: 44px; border: 0; border-radius: var(--rl-r-kontrol); background: var(--rl-ungu); font-weight: 700; }
 .login .button-primary.button-large:is(:hover, :focus) { background: var(--rl-ungu-tua); }
+.login form#loginform { display: flex; flex-direction: column; }
+.login form#loginform .forgetmenot { order: 1; float: none; }
+.login form#loginform .submit { order: 2; margin-top: 16px; }
+.login form#loginform .submit .button { float: none; width: 100%; }
+.login form#loginform .rl-daftar { order: 3; margin-top: 16px; text-align: center; font-size: 14px; }
+.login form#loginform .rl-daftar a { display: block; margin-top: 8px; padding: 11px; border: 1.5px solid var(--rl-ungu); border-radius: var(--rl-r-kontrol); color: var(--rl-ungu); font-weight: 700; text-decoration: none; }

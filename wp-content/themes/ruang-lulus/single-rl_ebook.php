@@ -15,7 +15,9 @@ $category = $ebook->category();
 $related = rl_related_ebooks($ebook);
 $memberNote = Offer::memberNote($ebook);
 $facts = array_filter([
+    'Jenis' => $ebook->kind->label(),
     'Untuk' => $category->name ?? '',
+    'Mata pelajaran' => $ebook->subject,
     'Bentuk' => $ebook->format(),
     'Tebal' => $ebook->pages > 0 ? "{$ebook->pages} halaman" : '',
 ]);
@@ -55,7 +57,9 @@ $facts = array_filter([
 <div class="rl-band rl-band-rapat">
     <div class="rl-w rl-ebook-isi">
         <div class="rl-konten">
-            <h2>Tentang e-book ini</h2>
+            <?php if (! $ebook->isReadingOnly()) : ?>
+                <h2>Tentang berkas ini</h2>
+            <?php endif; ?>
             <?php the_content(); ?>
         </div>
         <aside>
@@ -78,7 +82,7 @@ $facts = array_filter([
     </div>
     <?php if ($related !== []) : ?>
         <section class="rl-w rl-toko rl-ebook-lain">
-            <h2>E-book lainnya</h2>
+            <h2>Bacaan lainnya</h2>
             <?php rl_theme_ebook_grid($related); ?>
         </section>
     <?php endif; ?>

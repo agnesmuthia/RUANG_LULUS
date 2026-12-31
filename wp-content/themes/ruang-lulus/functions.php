@@ -42,6 +42,15 @@ add_action('login_enqueue_scripts', static function (): void {
     rl_theme_style('tokens');
     rl_theme_style('login', ['rl-tokens']);
 });
+// wp-login.php juga menawarkan pendaftaran, karena siswa bisa sampai ke sana dari tautan lama.
+add_action('login_form', static function (): void {
+    if (rl_theme_has_core()) {
+        printf('<p class="rl-daftar">Belum punya akun? <a href="%s">Daftar jadi member</a></p>', esc_url(rl_url('daftar')));
+    }
+});
+// Sesudah keluar, kembali ke halaman masuk milik situs, bukan wp-login.php.
+add_filter('logout_redirect', static fn (string $to, string $requested): string
+    => $requested === '' && rl_theme_has_core() ? rl_url('masuk') : $to, 10, 2);
 add_filter('login_headerurl', static fn (): string => home_url('/'));
 add_filter('login_headertext', static fn (): string => 'RUANG LULUS');
 

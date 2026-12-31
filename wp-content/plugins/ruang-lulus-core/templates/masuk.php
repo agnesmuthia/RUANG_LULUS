@@ -24,7 +24,8 @@ defined('ABSPATH') || exit;
         <a href="<?php echo esc_url(wp_lostpassword_url()); ?>">Lupa kata sandi?</a>
     </div>
     <button class="rl-btn" type="submit">Masuk</button>
-    <p class="rl-form-kaki">Belum punya akun? <a href="<?php echo esc_url(Pages::url('daftar')); ?>">Daftar gratis</a></p>
+    <p class="rl-form-kaki">Belum punya akun?</p>
+    <a class="rl-btn garis" href="<?php echo esc_url(Pages::url('daftar')); ?>">Daftar jadi member</a>
 </form>
 <?php if (FormState::old('inactive') === '1') : ?>
     <form class="rl-form rl-form-kecil" method="post">

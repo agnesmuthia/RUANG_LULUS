@@ -22,6 +22,7 @@ final readonly class Offer
         $hasFile = PrivateFiles::path($ebook->file) !== null;
 
         return match (true) {
+            $ebook->isReadingOnly() => new self('', '', ''),
             Library::canDownload($userId, $ebook) => $hasFile
                 ? new self('Unduh e-book', Download::url($ebook), $ebook->isFree() ? '' : 'E-book ini sudah terbuka di akunmu.')
                 : new self('', '', 'Filenya sedang disiapkan.'),

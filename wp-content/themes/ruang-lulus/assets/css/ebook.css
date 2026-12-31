@@ -58,3 +58,6 @@
 @media (min-width: 960px) {
   .rl-ebook-isi { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 64px; }
 }
+.rl .rl-toko .rl-rak-judul { margin-top: 44px; }
+.rl .rl-toko .rl-pilah + .rl-pilah { margin-top: 10px; }
+.rl .rl-toko > p { margin-top: 20px; }
