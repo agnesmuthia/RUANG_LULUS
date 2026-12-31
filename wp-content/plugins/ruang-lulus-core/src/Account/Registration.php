@@ -158,7 +158,7 @@ final class Registration
     }
 
     /**
-     * Alasan sebuah nama pengguna tidak boleh dipakai, atau teks kosong bila boleh.
+     * Alasan sebuah nama pengguna tidak boleh dipakai, atau teks kosong bila boleh. Huruf besar dan kecil dianggap sama.
      * Akun yang masih menunggu wali bisa didaftarkan ulang dengan nama yang sama, tetapi hanya oleh yang tahu kata sandinya.
      */
     public static function usernameProblem(string $username, string $password = ''): string
@@ -167,49 +167,15 @@ final class Registration
             return 'Pakai 3 sampai 30 huruf atau angka tanpa spasi. Boleh titik, garis bawah, atau tanda minus.';
         }
 
-        $taken = 'Nama pengguna ini sudah dipakai. Coba nama lain atau tambahkan angka.';
         $user = get_user_by('login', $username);
+        $canRetry = $user instanceof WP_User
+            && $password !== ''
+            && AccountStatus::of($user->ID) === AccountStatus::PendingGuardian
+            && wp_check_password($password, $user->user_pass, $user->ID);
 
-        if ($user instanceof WP_User) {
-            $canRetry = $password !== ''
-                && AccountStatus::of($user->ID) === AccountStatus::PendingGuardian
-                && wp_check_password($password, $user->user_pass, $user->ID);
-
-            return $canRetry ? '' : $taken;
-        }
-
-        $key = self::usernameKey($username);
-
-        if (array_any(self::RESERVED, static fn (string $name): bool => self::usernameKey($name) === $key)) {
-            return $taken;
-        }
-
-        return self::hasSimilarUsername($key)
-            ? 'Nama pengguna ini terlalu mirip dengan yang sudah dipakai. Coba nama lain atau tambahkan angka.'
+        return in_array(strtolower($username), self::RESERVED, true) || ($user instanceof WP_User && ! $canRetry)
+            ? 'Nama pengguna ini sudah ada yang menggunakan. Silakan ganti dengan nama pengguna baru.'
             : '';
-    }
-
-    /**
-     * Bentuk dasar nama pengguna untuk menemukan yang serupa: huruf besar dan kecil dianggap sama, titik,
-     * garis bawah, dan tanda minus diabaikan, serta angka 0 dan 1 disamakan dengan huruf yang mirip (o, l, i).
-     * Jadi "Budi.Santoso", "budi_santoso", dan "bud1santos0" terhitung serupa.
-     */
-    public static function usernameKey(string $username): string
-    {
-        return strtr(strtolower($username), ['.' => '', '_' => '', '-' => '', '0' => 'o', '1' => 'l', 'i' => 'l']);
-    }
-
-    private static function hasSimilarUsername(string $key): bool
-    {
-        global $wpdb;
-
-        // Urutan REPLACE harus menghasilkan bentuk yang sama dengan usernameKey().
-        return $wpdb->get_var($wpdb->prepare(
-            "SELECT 1 FROM {$wpdb->users}
-             WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(user_login), '.', ''), '_', ''), '-', ''), '0', 'o'), '1', 'l'), 'i', 'l') = %s
-             LIMIT 1",
-            $key,
-        )) !== null;
     }
 
     public static function resend(WP_User $user): bool

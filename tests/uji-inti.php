@@ -105,10 +105,7 @@ $check('dewasa bisa masuk dengan nama pengguna', wp_authenticate($adult['usernam
 $check('nama pengguna yang sudah dipakai ditolak, juga beda huruf besar', isset(Registration::validate($form(['username' => strtoupper($adult['username'])]))['username']));
 $serupa = static fn (string $name): bool => isset(Registration::validate($form(['username' => $name]))['username']);
 $base = $adult['username'];
-$check('nama pengguna serupa ditolak: dipisah titik, garis bawah, atau minus', array_all(['.', '_', '-'], static fn (string $mark): bool => $serupa(substr($base, 0, 3) . $mark . substr($base, 3))));
-$check('nama pengguna dengan angka tambahan masih boleh', ! $serupa($base . '7'));
-$check('angka 0 dan 1 dianggap sama dengan huruf yang mirip', Registration::usernameKey('B0d1.Sant0so') === Registration::usernameKey('bodisantoso'));
-$check('nama pengelola yang disamarkan ditolak', array_all(['adm1n', 'ad.min', 'Ruang_Lulus'], $serupa));
+$check('nama yang hanya beda titik, garis bawah, minus, atau angka tambahan boleh', ! array_any([substr($base, 0, 3) . '.' . substr($base, 3), substr($base, 0, 3) . '_' . substr($base, 3), substr($base, 0, 3) . '-' . substr($base, 3), $base . '7'], $serupa));
 $api = static function (string $name): array {
     $request = new WP_REST_Request('GET', '/ruang-lulus/v1/nama-pengguna');
     $request->set_query_params(['nama' => $name]);
@@ -135,7 +132,7 @@ if ($terms === null) {
     wp_update_post(['ID' => $terms->ID, 'post_status' => 'publish']);
 }
 
-$check('pemeriksaan langsung menolak nama yang serupa dan menerima yang baru', ($api(strtoupper($base))['boleh'] ?? null) === false && ($api('baru' . substr($base, 3))['boleh'] ?? null) === true);
+$check('pemeriksaan langsung menolak nama yang hanya beda huruf besar dan menerima yang baru', ($api(strtoupper($base))['boleh'] ?? null) === false && ($api('baru' . substr($base, 3))['boleh'] ?? null) === true);
 array_walk($temporary, static fn (int $id) => wp_delete_post($id, true));
 update_option('wp_page_for_privacy_policy', $privacyBefore);
 
