@@ -71,7 +71,8 @@ $examId = ExamRepository::save([
 ], [['term_id' => $cpns, 'question_count' => 1, 'passing_score' => null]]);
 $plans = array_column(array_map(static fn ($plan): array => ['key' => "{$plan->tier->name}-{$plan->days}", 'plan' => $plan], PlanRepository::all()), 'plan', 'key');
 wp_update_post(['ID' => $terms->ID, 'post_status' => 'publish', 'post_content' => 'Ketentuan pembayaran uji.']);
-PaymentSettings::save(['bank_name' => 'BNI', 'bank_number' => '0000000000', 'bank_holder' => 'Rekening Uji', 'enabled' => 1], null);
+add_filter('pre_http_request', static fn (): array => ['headers' => [], 'body' => '{"redirect_url":"https://app.midtrans.com/snap/v4/redirection/uji"}', 'response' => ['code' => 200, 'message' => ''], 'cookies' => [], 'filename' => null]);
+PaymentSettings::save(['midtrans_key' => 'Mid-server-uji', 'midtrans_live' => 1, 'enabled' => 1]);
 $file = bin2hex(random_bytes(16)) . '.pdf';
 file_put_contents(PrivateFiles::folder() . "/{$file}", '%PDF-1.4 uji');
 $make = static function (array $meta, string $status = 'publish') use ($file, $cpns): Ebook {
@@ -87,7 +88,7 @@ $lynk = $make(['price' => 20_000, 'lynk_url' => 'https://lynk.id/uji/buku', 'fil
 $proBook = $make(['price' => 25_000, 'pro_free' => 1]);
 $draft = $make(['price' => 10_000], 'draft');
 [$user, $other] = [$student(), $student()];
-$buy = static fn (int $userId, Ebook $ebook, string $voucher = ''): object => Checkout::placeEbook($userId, $ebook->id, PaymentMethod::Bank, false, $voucher);
+$buy = static fn (int $userId, Ebook $ebook, string $voucher = ''): object => Checkout::placeEbook($userId, $ebook->id, PaymentMethod::Midtrans, false, $voucher);
 $voucher = static fn (string $code, array $data = []): int => Vouchers::save(['code' => $code, 'kind' => 'percent', 'value' => 20, 'scope' => 'all', 'quota' => 0, 'starts_at' => null, 'ends_at' => null, 'is_active' => 1, ...$data]);
 $wpdb->query($wpdb->prepare("DELETE FROM %i WHERE code LIKE 'UJI%%'", Table::Vouchers->name()));
 
@@ -101,8 +102,7 @@ $check('draf, gratis, dan Lynk.id tidak bisa dipesan', array_all([$draft, $free,
 
 WP_CLI::log('Pembelian e-book');
 $order = $buy($user, $book);
-$check('harga dari database ditambah kode unik', (int) $order->price === 30_000 && (int) $order->ebook_id === $book->id && (int) $order->amount > 30_000 && (int) $order->amount <= 30_999);
-Checkout::claim($order, 'Pembeli Uji');
+$check('harga dari database', (int) $order->price === 30_000 && (int) $order->ebook_id === $book->id && (int) $order->amount === 30_000);
 $check('kabar sudah membayar belum memberi e-book', ! Library::canDownload($user, $book));
 $check('diterima: e-book ada di akun, sekali saja', Checkout::approve((int) $order->id) && ! Checkout::approve((int) $order->id) && Library::canDownload($user, $book) && count(Library::ownedBy($user)) === 1);
 $check('membeli e-book tidak membuka paket', MembershipAccess::displayTier($user) === Tier::Free && Entitlements::forUser($user) === []);
@@ -139,14 +139,14 @@ foreach (['SALAH' => 'tidak ditemukan', "X' OR 1" => 'tidak ditemukan', 'UJIMATI
     $check("voucher {$code} ditolak", $rejects(static fn () => $buy($other, $book, $code), $reason));
 }
 $cheap = $buy($other, $book, 'UJI20');
-$check('potongan 20 persen dari harga setelah diskon', (int) $cheap->discount === 6000 && (int) $cheap->amount > 24_000 && (int) $cheap->amount <= 24_999);
+$check('potongan 20 persen dari harga setelah diskon', (int) $cheap->discount === 6000 && (int) $cheap->amount === 24_000);
 $check('sisa bayar paling rendah Rp1.000', (int) $buy($other, $book, 'UJIBESAR')->discount === 29_000);
-$plan = Checkout::place($user, $plans['Premium-30']->id, $cpns, PaymentMethod::Bank, false, 'UJI20');
+$plan = Checkout::place($user, $plans['Premium-30']->id, $cpns, PaymentMethod::Midtrans, false, 'UJI20');
 $check('voucher juga berlaku untuk langganan', (int) $plan->discount === intdiv($plans['Premium-30']->due() * 20, 100));
-$check('voucher Pro berlaku untuk Pro', (int) Checkout::place($user, $plans['Pro-30']->id, 0, PaymentMethod::Bank, false, 'UJIPRO')->discount > 0);
+$check('voucher Pro berlaku untuk Pro', (int) Checkout::place($user, $plans['Pro-30']->id, 0, PaymentMethod::Midtrans, false, 'UJIPRO')->discount > 0);
 $buy($other, $book, 'UJISATU');
 $check('memesan ulang dengan voucher yang sama tetap boleh', (int) $buy($other, $book, 'UJISATU')->discount === 10_000);
-$check('kuota habis untuk orang berikutnya, pesanan lamanya tidak hilang', $rejects(static fn () => Checkout::place($user, $plans['Premium-30']->id, $cpns, PaymentMethod::Bank, false, 'UJISATU'), 'Kuota') && OrderRepository::openFor($user) !== null);
+$check('kuota habis untuk orang berikutnya, pesanan lamanya tidak hilang', $rejects(static fn () => Checkout::place($user, $plans['Premium-30']->id, $cpns, PaymentMethod::Midtrans, false, 'UJISATU'), 'Kuota') && OrderRepository::openFor($user) !== null);
 Checkout::approve((int) OrderRepository::openFor($other)->id);
 $check('satu akun hanya sekali memakai voucher', $rejects(static fn () => $buy($other, $proBook, 'UJISATU'), 'pernah kamu pakai'));
 $check('pemakaian voucher terhitung sekali', Vouchers::used((int) Vouchers::findByCode('UJISATU')->id) === 1);

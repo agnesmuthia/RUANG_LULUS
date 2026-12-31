@@ -283,7 +283,7 @@ final class EbooksPage
             </div>
             <p><label for="rl-lynk_url">Tautan Lynk.id</label>
                 <input class="large-text" id="rl-lynk_url" name="lynk_url" type="url" placeholder="https://lynk.id/..." value="<?php echo esc_attr($value('lynk_url', $ebook->lynkUrl ?? '')); ?>">
-                <small>Bila diisi, tombol beli membuka Lynk.id. Bila kosong, pembelian memakai transfer atau QRIS di situs ini.</small></p>
+                <small>Bila diisi, tombol beli membuka Lynk.id. Bila kosong, pembelian memakai Midtrans di situs ini.</small></p>
             <p><label><input type="checkbox" name="pro_free" value="1"<?php checked($old === [] ? ($ebook->isFreeForPro ?? false) : isset($old['pro_free'])); ?>> Member Pro boleh mengunduhnya tanpa membayar, selama paketnya aktif</label></p>
 
             <h2>File</h2>

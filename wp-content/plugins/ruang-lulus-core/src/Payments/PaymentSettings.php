@@ -8,45 +8,30 @@ use RuangLulus\Core\Access\Capability;
 use RuangLulus\Core\Account\Registration;
 use RuangLulus\Core\Front\Pages;
 
-/** Rekening dan QRIS disimpan di database situs, tidak pernah di kode. Bawaannya mati. */
+/** Server Key Midtrans disimpan di database situs, tidak pernah di kode. Pembelian bawaannya mati. */
 final class PaymentSettings
 {
     private const string OPTION = 'rl_payments';
     private const array DEFAULTS = [
-        'enabled' => 0, 'bank_name' => 'BNI', 'bank_number' => '', 'bank_holder' => '', 'qris_id' => 0, 'check_time' => '',
-        'midtrans_key' => '', 'midtrans_live' => 0, 'testers' => '',
+        'enabled' => 0, 'midtrans_key' => '', 'midtrans_live' => 0, 'testers' => '',
     ];
 
     /** Kalimat bawaan Syarat Layanan yang harus diganti sebelum menerima pembayaran. */
     private const string OLD_TERMS = 'Saat ini semua layanan gratis';
 
-    /** @return array{enabled: int, bank_name: string, bank_number: string, bank_holder: string, qris_id: int, check_time: string, midtrans_key: string, midtrans_live: int, testers: string} */
+    /** @return array{enabled: int, midtrans_key: string, midtrans_live: int, testers: string} */
     public static function all(): array
     {
         return array_merge(self::DEFAULTS, (array) get_option(self::OPTION, []));
     }
 
-    /** @return list<PaymentMethod> Cara bayar yang datanya sudah lengkap. Midtrans mode uji hanya untuk penguji. */
+    /** @return list<PaymentMethod> Kosong berarti belum bisa memesan. Kunci mode uji hanya untuk penguji. */
     public static function methods(): array
-    {
-        $methods = self::publicMethods();
-
-        return self::all()['midtrans_key'] !== '' && ! self::all()['midtrans_live'] && self::isTester()
-            ? [PaymentMethod::Midtrans, ...$methods]
-            : $methods;
-    }
-
-    /** @return list<PaymentMethod> Yang boleh dipakai semua akun. */
-    private static function publicMethods(): array
     {
         $settings = self::all();
 
-        return array_values(array_filter(PaymentMethod::cases(), static fn (PaymentMethod $method): bool => match ($method) {
-            // Kunci mode uji tidak pernah ditawarkan ke umum: pembayarannya palsu, tetapi paketnya sungguh terbuka.
-            PaymentMethod::Midtrans => $settings['midtrans_key'] !== '' && $settings['midtrans_live'],
-            PaymentMethod::Bank => $settings['bank_number'] !== '' && $settings['bank_holder'] !== '',
-            PaymentMethod::Qris => $settings['qris_id'] > 0 && wp_get_attachment_image_url($settings['qris_id'], 'full') !== false,
-        }));
+        // Kunci mode uji tidak pernah ditawarkan ke umum: pembayarannya palsu, tetapi paketnya sungguh terbuka.
+        return $settings['midtrans_key'] !== '' && ($settings['midtrans_live'] || self::isTester()) ? [PaymentMethod::Midtrans] : [];
     }
 
     public static function hasReadyTerms(): bool
@@ -60,7 +45,7 @@ final class PaymentSettings
     public static function missing(): array
     {
         return array_values(array_filter([
-            self::publicMethods() === [] ? 'Isi rekening bank, unggah QRIS, atau isi Midtrans mode produksi.' : '',
+            self::all()['midtrans_key'] === '' || ! self::all()['midtrans_live'] ? 'Isi Server Key produksi Midtrans dan centang Mode produksi.' : '',
             self::hasReadyTerms() ? '' : 'Terbitkan Syarat Layanan dan ganti kalimat "' . self::OLD_TERMS . '" dengan ketentuan pembayaran.',
         ]));
     }
@@ -98,17 +83,10 @@ final class PaymentSettings
     }
 
     /** @param array<string, mixed> $input */
-    public static function save(array $input, ?int $qrisId): void
+    public static function save(array $input): void
     {
-        $text = static fn (string $key, int $length): string => mb_substr(sanitize_text_field((string) ($input[$key] ?? '')), 0, $length);
-
         update_option(self::OPTION, [
             'enabled' => 0,
-            'bank_name' => $text('bank_name', 40) ?: 'BNI',
-            'bank_number' => mb_substr((string) preg_replace('/\D/', '', (string) ($input['bank_number'] ?? '')), 0, 25),
-            'bank_holder' => $text('bank_holder', 80),
-            'qris_id' => $qrisId ?? self::all()['qris_id'],
-            'check_time' => $text('check_time', 80),
             // Kunci tidak pernah dicetak kembali ke formulir, jadi isian kosong berarti tetap memakai yang lama.
             'midtrans_key' => empty($input['midtrans_hapus'])
                 ? (mb_substr((string) preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($input['midtrans_key'] ?? '')), 0, 80) ?: self::all()['midtrans_key'])

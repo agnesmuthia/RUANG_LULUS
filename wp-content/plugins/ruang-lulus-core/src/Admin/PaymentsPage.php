@@ -17,12 +17,10 @@ use RuangLulus\Core\Support\AuditLog;
 use RuangLulus\Core\Support\Time;
 use RuangLulus\Core\Vouchers\Vouchers;
 
-/** Halaman RUANG LULUS > Pembayaran: memeriksa pesanan, rekening, dan QRIS. */
+/** Halaman RUANG LULUS > Pembayaran: melihat pesanan dan mengatur Midtrans. */
 final class PaymentsPage
 {
     public const string SLUG = 'rl-pembayaran';
-
-    private const array IMAGE_TYPES = ['jpg|jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
 
     public static function register(): void
     {
@@ -38,7 +36,7 @@ final class PaymentsPage
             <h1>Pembayaran</h1>
             <?php Notice::show(); ?>
             <h2>Pesanan</h2>
-            <p>Pembayaran lewat Midtrans dibuka otomatis. Untuk transfer dan QRIS pribadi, buka mutasi rekening atau riwayat QRIS-mu dulu. Tekan <strong>Uang sudah masuk</strong> hanya bila jumlahnya sama persis. Paket atau e-booknya langsung terbuka dan pembeli mendapat email.</p>
+            <p>Pesanan Midtrans dibuka otomatis. Tekan <strong>Uang sudah masuk</strong> hanya bila pembayarannya terlihat di dasbor Midtrans tetapi paketnya belum terbuka.</p>
             <?php if ($orders === []) : ?>
                 <p>Belum ada pesanan.</p>
             <?php else : ?>
@@ -78,17 +76,8 @@ final class PaymentsPage
 
         $input = (array) wp_unslash($_POST['bayar'] ?? []);
         $errors = [];
-        $qrisId = empty($input['qris_hapus']) ? null : 0;
 
-        if (($_FILES['qris']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-            require_once ABSPATH . 'wp-admin/includes/image.php';
-            require_once ABSPATH . 'wp-admin/includes/file.php';
-            require_once ABSPATH . 'wp-admin/includes/media.php';
-            $uploaded = media_handle_upload('qris', 0, [], ['test_form' => false, 'mimes' => self::IMAGE_TYPES]);
-            is_wp_error($uploaded) ? $errors[] = 'Gambar QRIS belum terunggah. Pakai JPG, PNG, atau WebP.' : $qrisId = $uploaded;
-        }
-
-        PaymentSettings::save($input, $qrisId);
+        PaymentSettings::save($input);
         $isOpen = PaymentSettings::isOpen();
 
         if (! empty($input['enabled']) && ! $isOpen) {
@@ -154,33 +143,15 @@ final class PaymentsPage
     private static function settings(): void
     {
         $settings = PaymentSettings::all();
-        $qris = wp_get_attachment_image_url($settings['qris_id'], 'medium');
         $missing = PaymentSettings::missing();
         ?>
         <h2>Pengaturan pembayaran</h2>
         <div class="rl-admin-grid is-dua">
-            <form class="card" method="post" enctype="multipart/form-data" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-                <h2>Rekening dan QRIS</h2>
+            <form class="card" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <h2>Midtrans</h2>
                 <p class="rl-number"><?php echo PaymentSettings::isOpen() ? 'Dibuka' : 'Ditutup'; ?></p>
                 <input type="hidden" name="action" value="rl_payments">
                 <?php wp_nonce_field('rl_payments'); ?>
-                <?php foreach ([
-                    ['bank_name', 'Nama bank', 'Contoh: BNI', ''],
-                    ['bank_number', 'Nomor rekening', '', 'Angka saja. Hanya tampil kepada akun yang sudah membuat pesanan.'],
-                    ['bank_holder', 'Atas nama', '', 'Tulis persis seperti di buku tabungan.'],
-                    ['check_time', 'Kapan kamu memeriksa pembayaran', 'Contoh: Kami memeriksa setiap malam.', 'Boleh kosong. Tulis hanya yang sanggup kamu tepati.'],
-                ] as [$key, $label, $placeholder, $help]) : ?>
-                    <p><label for="rl-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label><br>
-                        <input class="regular-text" id="rl-<?php echo esc_attr($key); ?>" name="bayar[<?php echo esc_attr($key); ?>]" value="<?php echo esc_attr($settings[$key]); ?>" placeholder="<?php echo esc_attr($placeholder); ?>" autocomplete="off">
-                        <?php echo $help !== '' ? '<br><small>' . esc_html($help) . '</small>' : ''; ?></p>
-                <?php endforeach; ?>
-                <p><label for="rl-qris">Gambar QRIS</label><br>
-                    <?php if ($qris !== false) : ?>
-                        <img src="<?php echo esc_url($qris); ?>" alt="QRIS yang sedang dipakai" width="160"><br>
-                        <label><input type="checkbox" name="bayar[qris_hapus]" value="1"> Berhenti memakai QRIS ini</label><br>
-                    <?php endif; ?>
-                    <input type="file" id="rl-qris" name="qris" accept="image/png,image/jpeg,image/webp"></p>
-                <h3>Pembayaran otomatis (Midtrans)</h3>
                 <p><label for="rl-midtrans_key">Server Key</label><br>
                     <input class="regular-text" type="password" id="rl-midtrans_key" name="bayar[midtrans_key]" value="" autocomplete="new-password">
                     <br><small><?php echo $settings['midtrans_key'] === '' ? 'Salin dari dasbor Midtrans, Settings > Access Keys.' : esc_html('Sudah tersimpan: ' . substr($settings['midtrans_key'], 0, 14) . '… (' . strlen($settings['midtrans_key']) . ' karakter). Biarkan kosong bila tidak diganti.'); ?></small></p>
