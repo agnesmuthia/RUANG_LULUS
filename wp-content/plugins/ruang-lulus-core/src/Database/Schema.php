@@ -10,7 +10,7 @@ namespace RuangLulus\Core\Database;
  */
 final class Schema
 {
-    public const int VERSION = 24;
+    public const int VERSION = 25;
 
     private const string OPTION = 'rl_schema_version';
 
@@ -314,6 +314,23 @@ visits int(10) unsigned NOT NULL DEFAULT 0,
 signups int(10) unsigned NOT NULL DEFAULT 0,
 spend int(10) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (campaign_id,day)",
+
+            // Hanya jumlah per saluran per hari, tanpa catatan tentang siapa yang berkunjung.
+            Table::Traffic->value => "channel varchar(10) NOT NULL,
+day date NOT NULL,
+visits int(10) unsigned NOT NULL DEFAULT 0,
+visitors int(10) unsigned NOT NULL DEFAULT 0,
+clicks int(10) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (channel,day)",
+
+            Table::Subscribers->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+email varchar(190) NOT NULL,
+status varchar(10) NOT NULL DEFAULT 'pending',
+created_at datetime NOT NULL,
+confirmed_at datetime DEFAULT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY email (email),
+KEY status (status,id)",
 
             Table::GuardianConsents->value => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 user_id bigint(20) unsigned NOT NULL,

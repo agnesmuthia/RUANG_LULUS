@@ -51,6 +51,7 @@ $exams = array_filter(array_map(
                 <a href="<?php echo esc_url(rl_url('simulasi')); ?>">Coba latihannya</a></p>
         <?php endif; ?>
         <?php echo rl_ad_html(array_values($exams)[0] ?? null); ?>
+        <?php echo rl_share_html(get_the_title(), (string) get_permalink()); ?>
     </div>
     <?php if ($related->have_posts()) : ?>
         <aside class="rl-w rl-ilmu-lain">

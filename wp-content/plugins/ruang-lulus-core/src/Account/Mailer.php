@@ -162,6 +162,24 @@ final class Mailer
             TEXT);
     }
 
+    public static function newsletterConfirm(string $email, string $link): bool
+    {
+        return self::send($email, 'Konfirmasi newsletter', <<<TEXT
+            Halo,
+
+            Seseorang, mungkin kamu, meminta kabar dan tips belajar dari RUANG LULUS dikirim ke alamat ini. Konfirmasi di sini:
+
+            {$link}
+
+            Kalau bukan kamu, abaikan email ini dan tidak ada yang akan dikirim lagi.
+            TEXT, ['KONFIRMASI', $link]);
+    }
+
+    public static function newsletter(string $email, string $subject, string $body, string $unsubscribe): bool
+    {
+        return self::send($email, $subject, "{$body}\n\nTidak ingin menerima lagi? Berhenti di sini:\n{$unsubscribe}");
+    }
+
     private static function link(ActivationToken $purpose, WP_User $user): string
     {
         return add_query_arg([

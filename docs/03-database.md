@@ -24,6 +24,8 @@ Tabel dibuat otomatis saat plugin diaktifkan. Definisinya di `wp-content/plugins
 | `wp_rl_vouchers` | Voucher diskon | Versi 0.10.0 |
 | `wp_rl_campaigns` | Iklan yang kamu pasang dan kodenya | Versi 0.19.0 |
 | `wp_rl_campaign_days` | Pengunjung, pendaftar, dan biaya iklan per hari, tanpa data orangnya | Versi 0.19.0 |
+| `wp_rl_traffic` | Jumlah kunjungan per saluran bagikan per hari | Versi 0.29.0 |
+| `wp_rl_subscribers` | Email pelanggan newsletter | Versi 0.29.0 |
 | `wp_rl_experience` | XP per pengerjaan, satu baris per sesi | Versi 0.12.0 |
 | `wp_rl_badges` | Lencana yang didapat member | Versi 0.12.0 |
 | `wp_rl_bookmarks` | Soal yang disimpan member | Versi 0.11.0 |

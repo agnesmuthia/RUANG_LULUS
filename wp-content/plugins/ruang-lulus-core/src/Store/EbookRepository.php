@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace RuangLulus\Core\Store;
 
-use RuangLulus\Core\Catalog\CategoryTaxonomy;
 use WP_Post;
 
 final class EbookRepository
@@ -38,17 +37,22 @@ final class EbookRepository
         return self::query(['post_status' => ['publish', 'draft'], 'numberposts' => -1]);
     }
 
-    /** @return list<Ebook> Yang ujiannya sama lebih dulu, lalu e-book lain. */
+    /** @return list<Ebook> Yang ujian, jenis, dan kata di judulnya paling mirip lebih dulu, lalu yang terbaru. */
     public static function related(Ebook $ebook, int $limit = 4): array
     {
-        $category = $ebook->category();
-        $same = $category === null ? [] : self::published($limit, [
-            'post__not_in' => [$ebook->id],
-            'tax_query' => [['taxonomy' => CategoryTaxonomy::NAME, 'terms' => $category->id]],
-        ]);
-        $rest = $limit - count($same);
+        $words = static fn (string $title): array => array_filter(
+            preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($title), flags: PREG_SPLIT_NO_EMPTY) ?: [],
+            static fn (string $word): bool => mb_strlen($word) > 2 && ! in_array($word, ['dan', 'yang', 'untuk', 'cara', 'dengan'], true),
+        );
+        $mine = $words($ebook->title);
+        $category = $ebook->category()?->id;
+        $score = static fn (Ebook $other): int => ($category !== null && $other->category()?->id === $category ? 5 : 0)
+            + ($other->kind === $ebook->kind ? 2 : 0)
+            + count(array_intersect($mine, $words($other->title)));
+        $others = self::published(200, ['post__not_in' => [$ebook->id]]);
+        usort($others, static fn (Ebook $a, Ebook $b): int => $score($b) <=> $score($a));
 
-        return [...$same, ...($rest > 0 ? self::published($rest, ['post__not_in' => [$ebook->id, ...array_column($same, 'id')]]) : [])];
+        return array_slice($others, 0, $limit);
     }
 
     /**

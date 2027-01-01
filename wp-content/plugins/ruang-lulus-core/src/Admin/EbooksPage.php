@@ -38,6 +38,7 @@ final class EbooksPage
         match ($_GET['tampil'] ?? '') {
             'tambah' => self::form(null),
             'ubah' => self::form(EbookRepository::find(absint($_GET['id'] ?? 0))),
+            'tulis' => ArticleWriterPage::render(),
             default => self::list(),
         };
 
@@ -184,6 +185,7 @@ final class EbooksPage
         ?>
         <h1 class="wp-heading-inline">E-book</h1>
         <a class="page-title-action" href="<?php echo esc_url(Menu::url(self::SLUG, ['tampil' => 'tambah'])); ?>">Tambah e-book</a>
+        <a class="page-title-action" href="<?php echo esc_url(Menu::url(self::SLUG, ['tampil' => 'tulis'])); ?>">Tulis artikel SEO</a>
         <hr class="wp-header-end">
         <?php Notice::show(); ?>
         <p>E-book terbit tampil di <a href="<?php echo esc_url(EbookType::url()); ?>">halaman toko</a> dan di beranda. <strong>Harga 0 berarti gratis: siapa saja bisa mengunduhnya tanpa akun.</strong> Yang berbayar hanya bisa diunduh akun yang memilikinya.</p>
@@ -202,7 +204,7 @@ final class EbooksPage
                         <td><?php echo $ebook->lynkUrl !== '' ? 'Lynk.id' : 'Situs ini'; ?></td>
                         <td><?php echo esc_html(number_format_i18n($owners[$ebook->id] ?? 0)); ?></td>
                         <td><?php echo $ebook->isPublished ? 'Terbit' : 'Draf'; ?><?php echo $isMissing ? '<br><span class="rl-badge">Filenya hilang, unggah lagi</span>' : ''; ?></td>
-                        <td><a class="button" href="<?php echo esc_url(Menu::url(self::SLUG, ['tampil' => 'ubah', 'id' => $ebook->id])); ?>">Ubah</a></td>
+                        <td><a class="button" href="<?php echo esc_url(Menu::url(self::SLUG, ['tampil' => $ebook->isReadingOnly() ? 'tulis' : 'ubah', 'id' => $ebook->id])); ?>">Ubah</a></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

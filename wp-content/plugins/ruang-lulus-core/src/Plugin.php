@@ -18,9 +18,11 @@ use RuangLulus\Core\Admin\BusinessPage;
 use RuangLulus\Core\Admin\CampaignsPage;
 use RuangLulus\Core\Admin\EbooksPage;
 use RuangLulus\Core\Admin\GrowthPage;
+use RuangLulus\Core\Admin\ArticleWriterPage;
 use RuangLulus\Core\Admin\LeaderboardPage;
 use RuangLulus\Core\Admin\Menu;
 use RuangLulus\Core\Admin\PaymentsPage;
+use RuangLulus\Core\Admin\VisitorsPage;
 use RuangLulus\Core\Admin\VouchersPage;
 use RuangLulus\Core\Ads\AdSlot;
 use RuangLulus\Core\Assistant\AssistantApi;
@@ -43,7 +45,11 @@ use RuangLulus\Core\Front\RewardPages;
 use RuangLulus\Core\Front\RootFiles;
 use RuangLulus\Core\Front\Seo;
 use RuangLulus\Core\Front\Shortcodes;
+use RuangLulus\Core\Growth\ArticleExtras;
 use RuangLulus\Core\Growth\DailyRun;
+use RuangLulus\Core\Growth\NewContent;
+use RuangLulus\Core\Growth\Newsletter;
+use RuangLulus\Core\Growth\Traffic;
 use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
 use RuangLulus\Core\Knowledge\ArticleSeeder;
@@ -104,6 +110,10 @@ final class Plugin
         AdSlot::register();
         Attribution::register();
         RootFiles::register();
+        Traffic::register();
+        NewContent::register();
+        Newsletter::register();
+        ArticleExtras::register();
 
         if (is_admin()) {
             CategoryFields::register();
@@ -117,6 +127,8 @@ final class Plugin
             AdsPage::register();
             CampaignsPage::register();
             BusinessPage::register();
+            ArticleWriterPage::register();
+            VisitorsPage::register();
         }
 
         // File plugin bisa diperbarui tanpa aktivasi ulang, jadi versinya dicek di sini.
@@ -144,6 +156,8 @@ final class Plugin
         AttemptCron::unschedule();
         ReportMail::unschedule();
         DailyRun::unschedule();
+        NewContent::unschedule();
+        Newsletter::unschedule();
         flush_rewrite_rules();
         // Data tidak dihapus. Menonaktifkan plugin tidak boleh menghilangkan data siswa.
     }

@@ -8,6 +8,7 @@ use RuangLulus\Core\Access\Roles;
 use RuangLulus\Core\Assistant\UsageLog;
 use RuangLulus\Core\Database\Table;
 use RuangLulus\Core\Contact\MessageRepository;
+use RuangLulus\Core\Growth\Newsletter;
 use RuangLulus\Core\Payments\OrderRepository;
 use RuangLulus\Core\Support\RateLimiter;
 use RuangLulus\Core\Support\Time;
@@ -58,6 +59,7 @@ final class AccountCleanup
         MessageRepository::purgeOld();
         UsageLog::purgeOld();
         RateLimiter::purgeExpired();
+        Newsletter::purgePending();
     }
 
     private static function deleteUserData(int $userId): void

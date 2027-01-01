@@ -61,6 +61,21 @@ $facts = array_filter([
                 <h2>Tentang berkas ini</h2>
             <?php endif; ?>
             <?php the_content(); ?>
+            <?php
+            $gift = $ebook->isReadingOnly() ? rl_ebook_gift($ebook) : null;
+
+            if ($gift !== null) :
+                ?>
+                <aside class="rl-hadiah">
+                    <p>E-book gratis untukmu</p>
+                    <h2><?php echo esc_html($gift->title); ?></h2>
+                    <?php if ($gift->summary !== '') : ?>
+                        <p><?php echo esc_html($gift->summary); ?></p>
+                    <?php endif; ?>
+                    <a class="rl-btn" href="<?php echo esc_url(rl_ebook_offer($gift)->url); ?>">Unduh gratis, tanpa daftar</a>
+                </aside>
+            <?php endif; ?>
+            <?php echo rl_share_html($ebook->title, $ebook->url), rl_newsletter_html(); ?>
         </div>
         <aside>
             <?php if ($facts !== []) : ?>
@@ -82,7 +97,7 @@ $facts = array_filter([
     </div>
     <?php if ($related !== []) : ?>
         <section class="rl-w rl-toko rl-ebook-lain">
-            <h2>Bacaan lainnya</h2>
+            <h2><?php echo $ebook->isReadingOnly() ? 'Artikel terkait' : 'Bacaan lainnya'; ?></h2>
             <?php rl_theme_ebook_grid($related); ?>
         </section>
     <?php endif; ?>

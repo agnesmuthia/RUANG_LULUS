@@ -75,6 +75,7 @@ final class Menu
         $pages = [
             [self::SLUG, 'Ringkasan', $view, null],
             [GrowthPage::SLUG, 'SEO Harian', Capability::ManageSettings->value, GrowthPage::render(...)],
+            [VisitorsPage::SLUG, 'Tumbuhkan pengunjung', Capability::ManageSettings->value, VisitorsPage::render(...)],
             ['edit-tags.php?taxonomy=' . CategoryTaxonomy::NAME, 'Kategori Ujian', Capability::ManageCategories->value, null],
             ['rl-soal', 'Bank Soal', Capability::ManageQuestions->value, QuestionsPage::render(...)],
             ['rl-tinjau', 'Tinjau Soal', Capability::ManageQuestions->value, ReviewPage::render(...)],
