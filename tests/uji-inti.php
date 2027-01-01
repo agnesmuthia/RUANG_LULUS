@@ -103,6 +103,42 @@ $check('akun baru hanya berperan siswa', $user->roles === [Roles::STUDENT] && ! 
 $check('nama pengguna tidak muncul di alamat halaman penulis', ! str_contains($user->user_nicename, $adult['username']));
 $check('dewasa bisa masuk dengan nama pengguna', wp_authenticate($adult['username'], $adult['password']) instanceof WP_User);
 $check('nama pengguna yang sudah dipakai ditolak, juga beda huruf besar', isset(Registration::validate($form(['username' => strtoupper($adult['username'])]))['username']));
+$serupa = static fn (string $name): bool => isset(Registration::validate($form(['username' => $name]))['username']);
+$base = $adult['username'];
+$check('nama yang hanya beda titik, garis bawah, minus, atau angka tambahan boleh', ! array_any([substr($base, 0, 3) . '.' . substr($base, 3), substr($base, 0, 3) . '_' . substr($base, 3), substr($base, 0, 3) . '-' . substr($base, 3), $base . '7'], $serupa));
+$api = static function (string $name): array {
+    $request = new WP_REST_Request('GET', '/ruang-lulus/v1/nama-pengguna');
+    $request->set_query_params(['nama' => $name]);
+
+    return (array) rest_do_request($request)->get_data();
+};
+// Pemeriksaan langsung hanya aktif saat pendaftaran dibuka, jadi halamannya disiapkan sementara.
+$privacyBefore = (int) get_option('wp_page_for_privacy_policy');
+$temporary = [];
+$page = static function (string $slug) use (&$temporary): int {
+    return $temporary[] = wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_name' => $slug, 'post_title' => $slug]);
+};
+
+if (get_privacy_policy_url() === '') {
+    update_option('wp_page_for_privacy_policy', $page('privasi-uji'));
+}
+
+$terms = get_page_by_path('syarat-layanan');
+$termsStatus = $terms?->post_status;
+
+if ($terms === null) {
+    $page('syarat-layanan');
+} elseif ($termsStatus !== 'publish') {
+    wp_update_post(['ID' => $terms->ID, 'post_status' => 'publish']);
+}
+
+$check('pemeriksaan langsung menolak nama yang hanya beda huruf besar dan menerima yang baru', ($api(strtoupper($base))['boleh'] ?? null) === false && ($api('baru' . substr($base, 3))['boleh'] ?? null) === true);
+array_walk($temporary, static fn (int $id) => wp_delete_post($id, true));
+update_option('wp_page_for_privacy_policy', $privacyBefore);
+
+if ($terms !== null && $termsStatus !== 'publish') {
+    wp_update_post(['ID' => $terms->ID, 'post_status' => $termsStatus]);
+}
 $check('mendaftar memakai nama akun aktif tidak mengubahnya', Registration::register(['password' => 'sandi penyerang'] + $adult) === null
     && wp_authenticate($adult['username'], $adult['password']) instanceof WP_User);
 $code = $made['code'];

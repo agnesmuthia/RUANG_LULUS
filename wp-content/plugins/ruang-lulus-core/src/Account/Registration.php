@@ -64,10 +64,10 @@ final class Registration
             $errors['full_name'] = 'Tulis nama dengan huruf saja. Beri spasi setelah titik, misalnya M. Rizky.';
         }
 
-        if (preg_match('/^' . self::USERNAME_PATTERN . '$/D', $data['username']) !== 1) {
-            $errors['username'] = 'Pakai 3 sampai 30 huruf atau angka tanpa spasi. Boleh titik, garis bawah, atau tanda minus.';
-        } elseif (in_array(strtolower($data['username']), self::RESERVED, true) || self::isTaken($data['username'], $data['password'])) {
-            $errors['username'] = 'Nama pengguna ini sudah dipakai. Coba tambahkan angka.';
+        $usernameProblem = self::usernameProblem($data['username'], $data['password']);
+
+        if ($usernameProblem !== '') {
+            $errors['username'] = $usernameProblem;
         }
 
         if (mb_strlen($data['password']) < self::MIN_PASSWORD_LENGTH) {
@@ -114,11 +114,11 @@ final class Registration
         $existing = get_user_by('login', $data['username']);
         $isMinor = self::age($data['birth_date']) < Settings::ADULT_AGE;
 
-        if ($existing instanceof WP_User) {
-            if (self::isTaken($data['username'], $data['password'])) {
-                return null;
-            }
+        if (self::usernameProblem($data['username'], $data['password']) !== '') {
+            return null;
+        }
 
+        if ($existing instanceof WP_User) {
             self::delete($existing->ID);
         }
 
@@ -157,14 +157,25 @@ final class Registration
         return ['user' => $user, 'code' => $code, 'emailed' => Mailer::askGuardian($user, $data['guardian_email'])];
     }
 
-    /** Nama pengguna akun yang masih menunggu wali bisa didaftarkan ulang, tetapi hanya oleh yang tahu kata sandinya. */
-    private static function isTaken(string $username, string $password): bool
+    /**
+     * Alasan sebuah nama pengguna tidak boleh dipakai, atau teks kosong bila boleh. Huruf besar dan kecil dianggap sama.
+     * Akun yang masih menunggu wali bisa didaftarkan ulang dengan nama yang sama, tetapi hanya oleh yang tahu kata sandinya.
+     */
+    public static function usernameProblem(string $username, string $password = ''): string
     {
-        $user = get_user_by('login', $username);
+        if (preg_match('/^' . self::USERNAME_PATTERN . '$/D', $username) !== 1) {
+            return 'Pakai 3 sampai 30 huruf atau angka tanpa spasi. Boleh titik, garis bawah, atau tanda minus.';
+        }
 
-        return $user instanceof WP_User
-            && (AccountStatus::of($user->ID) !== AccountStatus::PendingGuardian
-                || ! wp_check_password($password, $user->user_pass, $user->ID));
+        $user = get_user_by('login', $username);
+        $canRetry = $user instanceof WP_User
+            && $password !== ''
+            && AccountStatus::of($user->ID) === AccountStatus::PendingGuardian
+            && wp_check_password($password, $user->user_pass, $user->ID);
+
+        return in_array(strtolower($username), self::RESERVED, true) || ($user instanceof WP_User && ! $canRetry)
+            ? 'Nama pengguna ini sudah ada yang menggunakan. Silakan ganti dengan nama pengguna baru.'
+            : '';
     }
 
     public static function resend(WP_User $user): bool

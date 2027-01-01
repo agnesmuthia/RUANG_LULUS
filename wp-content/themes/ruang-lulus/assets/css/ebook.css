@@ -61,3 +61,19 @@
 .rl .rl-toko .rl-rak-judul { margin-top: 44px; }
 .rl .rl-toko .rl-pilah + .rl-pilah { margin-top: 10px; }
 .rl .rl-toko > p { margin-top: 20px; }
+/* Ajakan di bawah artikel: e-book gratis, bagikan, dan newsletter. */
+.rl .rl-hadiah { margin-top: 40px; padding: 24px; border-radius: var(--rl-r-kartu); background: var(--rl-ungu-muda); }
+.rl .rl-hadiah h2 { margin: 4px 0 8px; font-size: 24px; }
+.rl .rl-hadiah .rl-btn { margin-top: 16px; }
+.rl .rl-bagikan { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }
+.rl .rl-bagikan p { flex-basis: 100%; margin: 0; font-weight: 600; }
+.rl .rl-bagikan .rl-btn { min-height: 44px; padding: 8px 16px; font-size: 15px; }
+.rl .rl-kabar { margin-top: 40px; padding: 24px; border: 1.5px solid var(--rl-garis); border-radius: var(--rl-r-kartu); }
+.rl .rl-kabar h2 { margin: 0 0 6px; font-size: 24px; }
+.rl .rl-kabar > label:not(.rl-kabar-setuju) { display: block; margin: 16px 0 6px; font-weight: 600; }
+.rl .rl-kabar > div { display: flex; flex-wrap: wrap; gap: 10px; }
+.rl .rl-kabar input[type="email"] { flex: 1 1 220px; min-width: 0; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--rl-garis); border-radius: var(--rl-r-kontrol); font: inherit; }
+.rl .rl-kabar .rl-kabar-setuju { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14px; color: var(--rl-redup); }
+.rl .rl-kabar-jebakan { position: absolute; left: -9999px; }
+.rl .rl-kabar-jawaban { margin-top: 12px; font-weight: 600; color: var(--rl-toska-tua); }
+.rl .rl-kabar-jawaban:empty { display: none; }

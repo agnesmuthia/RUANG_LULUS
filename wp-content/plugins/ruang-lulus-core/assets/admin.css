@@ -91,3 +91,22 @@
 .rl-bisnis .is-dipilih td { font-weight: 700; }
 @media (max-width: 1100px) { .rl-bisnis { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .rl-utama strong { font-size: 36px; } }
+/* Tumbuhkan pengunjung dan penulis artikel. */
+.rl-saluran { min-width: 620px; max-width: 900px; }
+.rl-lajur { display: inline-block; width: var(--p); max-width: 140px; height: 10px; margin-right: 4px; border-radius: 0 4px 4px 0; background: #6b4ef0; }
+.rl-pilih-halaman { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rl-pilih-halaman select { max-width: 100%; }
+.rl-ide { display: flex; flex-wrap: wrap; gap: 8px; }
+.rl-pekan { max-width: 760px; padding: 10px 14px; margin: 8px 0; border: 1px solid #c3c4c7; border-radius: 8px; background: #fff; }
+.rl-pekan summary { cursor: pointer; font-weight: 600; }
+.rl-pekan li { display: flex; justify-content: space-between; gap: 12px; padding: 8px; border-top: 1px solid #dcdcde; margin: 0; }
+.rl-pekan label { display: flex; gap: 10px; align-items: flex-start; }
+.rl-pekan li.is-hari-ini { background: #efecff; border-radius: 6px; }
+#rl-batang-maju { width: 100%; max-width: 760px; accent-color: #6b4ef0; }
+.rl-penulis { display: grid; gap: 24px; max-width: none; }
+.rl-penulis .card { margin: 0 0 16px; max-width: none; }
+.rl-penulis-samping li { margin-bottom: 8px; }
+.rl-penulis-isi > p > input[type="text"] { width: 100%; max-width: none; }
+.rl-penulis-isi > p > small { display: block; }
+#rl-saran-judul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+@media (min-width: 1100px) { .rl-penulis { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }

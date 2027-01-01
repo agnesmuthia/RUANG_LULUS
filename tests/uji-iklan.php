@@ -100,13 +100,13 @@ $_COOKIE[Attribution::COOKIE] = $ad->code;
 $check('peramban yang sama tidak dihitung dua kali', $request($ad->code) === 204 && $visits() === 3);
 $check('kode yang tidak dikenal diabaikan tanpa pesan', $request('kode-asing') === 204 && $visits() === 3);
 $signUp = static function (int $age) use ($terms): WP_User {
-    $email = 'uji-iklan-' . wp_generate_password(8, false) . '@example.com';
-    $input = ['full_name' => 'Uji Iklan', 'email' => $email, 'password' => 'kalimat sandi coba', 'birth_date' => gmdate('Y-m-d', strtotime("-{$age} years -1 day")), 'guardian_email' => 'wali-' . $email, 'goal' => (int) $terms['asn/cpns'], 'agree' => true];
+    $username = 'uji-iklan-' . strtolower(wp_generate_password(8, false));
+    $input = ['full_name' => 'Uji Iklan', 'username' => $username, 'password' => 'kalimat sandi coba', 'birth_date' => gmdate('Y-m-d', strtotime("-{$age} years -1 day")), 'guardian_email' => "wali-{$username}@example.com", 'goal' => (int) $terms['asn/cpns'], 'agree' => true];
     Registration::register($input);
     // Mendaftar ulang sebelum akunnya aktif.
     Registration::register($input);
 
-    return get_user_by('email', $email);
+    return get_user_by('login', $username);
 };
 $adult = $signUp(25);
 $minor = $signUp(15);

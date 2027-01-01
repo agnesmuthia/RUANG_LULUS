@@ -13,6 +13,7 @@ use RuangLulus\Core\Catalog\Category;
 use RuangLulus\Core\Learning\Bookmarks;
 use RuangLulus\Core\Learning\StudentStats;
 use RuangLulus\Core\Contact\MessageKind;
+use RuangLulus\Core\Growth\Newsletter;
 use RuangLulus\Core\Contact\MessageRepository;
 use RuangLulus\Core\Marketing\Attribution;
 use RuangLulus\Core\Payments\OrderRepository;
@@ -50,13 +51,26 @@ final class PrivacyTools
         });
     }
 
+    /** @return list<array<string, mixed>> */
+    private static function newsletter(string $email): array
+    {
+        $row = Newsletter::find($email);
+
+        return $row === null ? [] : [[
+            'group_id' => 'ruang-lulus-newsletter',
+            'group_label' => 'Newsletter',
+            'item_id' => "kabar-{$row->id}",
+            'data' => [['name' => 'Email', 'value' => $row->email], ['name' => 'Status', 'value' => $row->status === 'active' ? 'Berlangganan' : 'Belum dikonfirmasi']],
+        ]];
+    }
+
     /** @return array{data: list<array<string, mixed>>, done: bool} */
     private static function export(string $email): array
     {
         $user = get_user_by('email', $email);
 
         if (! $user) {
-            return ['data' => self::messages($email), 'done' => true];
+            return ['data' => [...self::newsletter($email), ...self::messages($email)], 'done' => true];
         }
 
         $targets = array_map(static fn (Category $target): string => $target->name, Profile::targets($user->ID));
@@ -74,7 +88,7 @@ final class PrivacyTools
                     ['name' => 'Asal iklan', 'value' => Attribution::originOf($user->ID)],
                     ['name' => 'Target harian', 'value' => Profile::dailyGoal($user->ID) . ' soal'],
                 ],
-            ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::orders($user->ID), ...self::ebooks($user->ID), ...self::bookmarks($user->ID), ...self::rewards($user->ID), ...self::messages($email)],
+            ], ...self::attempts($user->ID), ...self::entitlements($user->ID), ...self::orders($user->ID), ...self::ebooks($user->ID), ...self::bookmarks($user->ID), ...self::rewards($user->ID), ...self::newsletter($email), ...self::messages($email)],
             'done' => true,
         ];
     }
@@ -192,13 +206,14 @@ final class PrivacyTools
         $isStudent = $user && in_array(Roles::STUDENT, $user->roles, true);
 
         $messages = MessageRepository::deleteByEmail($email);
+        $isSubscriber = Newsletter::remove($email);
 
         if ($isStudent) {
             Registration::delete($user->ID);
         }
 
         return [
-            'items_removed' => $isStudent || $messages > 0,
+            'items_removed' => $isStudent || $isSubscriber || $messages > 0,
             'items_retained' => false,
             'messages' => [],
             'done' => true,

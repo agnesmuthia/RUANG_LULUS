@@ -16,6 +16,7 @@ use RuangLulus\Core\Exams\JobExams;
 use RuangLulus\Core\Front\Pages;
 use RuangLulus\Core\Front\Shortcodes;
 use RuangLulus\Core\Front\View;
+use RuangLulus\Core\Growth\ArticleExtras;
 use RuangLulus\Core\Growth\Keywords;
 use RuangLulus\Core\Guide\CivilGuide;
 use RuangLulus\Core\Knowledge\Article;
@@ -250,6 +251,21 @@ function rl_current_ebook(): ?Ebook
 function rl_ebook_offer(Ebook $ebook): Offer
 {
     return Offer::for($ebook, get_current_user_id());
+}
+
+function rl_ebook_gift(Ebook $article): ?Ebook
+{
+    return ArticleExtras::giftFor($article);
+}
+
+function rl_share_html(string $title, string $url): string
+{
+    return ArticleExtras::shareButtons($title, $url);
+}
+
+function rl_newsletter_html(): string
+{
+    return ArticleExtras::newsletterForm();
 }
 
 function rl_ebooks_url(): string

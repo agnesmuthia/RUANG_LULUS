@@ -36,6 +36,7 @@ ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-osn.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-bentuk.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-seo.mjs
 ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-iklan.mjs
+ALAMAT=http://ruang-lulus.local ADMIN=admin SANDI=... node tests/uji-tumbuh.mjs
 ALAMAT=http://ruang-lulus.local node tests/uji-panduan.mjs
 ALAMAT=http://ruang-lulus.local node tests/uji-menu.mjs
 ALAMAT=http://ruang-lulus.local PRO=... GRATIS=... SANDI=... node tests/uji-belajar.mjs

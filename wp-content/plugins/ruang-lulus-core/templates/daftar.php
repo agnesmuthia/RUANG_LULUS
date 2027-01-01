@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 
 use RuangLulus\Core\Account\Registration;
+use RuangLulus\Core\Account\UsernameApi;
 use RuangLulus\Core\Catalog\Catalog;
 use RuangLulus\Core\Front\FormState;
 use RuangLulus\Core\Front\Pages;
@@ -19,8 +20,10 @@ if (FormState::old('kode') !== '') {
 
     return;
 }
+
+wp_enqueue_script_module('rl-nama-pengguna', plugins_url('assets/nama-pengguna.js', RL_CORE_FILE), [], (string) filemtime(RL_CORE_DIR . '/assets/nama-pengguna.js'));
 ?>
-<form class="rl-form" method="post" data-rl-daftar data-usia-dewasa="<?php echo esc_attr((string) Settings::ADULT_AGE); ?>">
+<form class="rl-form" method="post" data-rl-daftar data-cek-nama="<?php echo esc_url(UsernameApi::url()); ?>" data-usia-dewasa="<?php echo esc_attr((string) Settings::ADULT_AGE); ?>">
     <?php
     View::alert();
     View::action('daftar');
